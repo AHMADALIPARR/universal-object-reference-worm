@@ -1,36 +1,28 @@
 <!-- Copyright (C) 2026 AHMADALIPARR -->
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
-# Zeta Mirror
+# Zeta Mirror — Headless Computational Engine
 
-Semantic digital twin of the zeta-mirror candidate ontology, on the
-Sovereign Knowledge Engine backend, with the OWL-LISP Semantic
-Lowering Bridge (OLSL) compiling candidates into verified WASM
-executions. 493 files, 76,366 lines.
+The zeta-mirror candidate ontology as a headless computational
+engine. No frontend, no browser, no web server, no hosted service.
+The CLI is the interface.
 
-Live: https://ahmadaliparr.github.io/zeta-mirror/
+```
+zeta-mirror.owl
+  -> Clojure     graph ingestion, orchestration, scheduling
+  -> Lisp        symbolic computation, semantic lowering
+  -> AssemblyScript / WASM   typed numerical kernels
+  -> JIT         compilation and specialization
+  -> CLI         invocation, inspection, verification
+```
 
-## What this is
+## The ontology
 
-Three parts, one repo:
-
-1. **The ontology** (`zeta-mirror.owl`) — 16 candidates (ZM-01..ZM-16),
-   epoch 12, 136 individuals, 1,494 RDF triples. Each candidate links
-   to its fitness vector, mirror analysis, reported evidence, spectral
-   seed, classification, domains, assumptions, counterexamples, and
-   oracle gates.
-2. **The backend** — the Sovereign Knowledge Engine: a McCarthy LISP
-   machine, EmojiScript bytecode, LTMS, and a Rust/WASM runtime
-   (`backend/`, `clojure/`, `src/`, `native/`). Curated from
-   SNAPKITTYWEST/snapkitty-clojure-lisp-bridge (master `6a631b18`),
-   excluding the committed build output (`native/target/`,
-   `native/build/`, `native/pkg/`, `*.rlib`, `*.pdb`, `*.dll`).
-3. **The bridge** (`olsl/`) — the OWL-LISP Semantic Lowering Bridge:
-   OWL is the knowledge representation, Lisp is the instruction
-   representation, Clojure is the orchestration plane, and JIT/WASM
-   provide the computational substrate.
-
-## The candidates
+`zeta-mirror.owl` — 16 candidates (ZM-01..ZM-16), epoch 12,
+136 individuals, 1,494 RDF triples. Each candidate links to its
+fitness vector, mirror analysis, reported evidence, spectral seed,
+classification, domains, assumptions, counterexamples, and oracle
+gates. The file is the input; it is never written by the engine.
 
 | | |
 | --- | --- |
@@ -46,33 +38,76 @@ Dependency cycles are reported, not hidden: ZM-01 <-> ZM-06,
 ZM-03 <-> ZM-08, ZM-05 <-> ZM-09. Two further candidates
 (ZM-14, ZM-16) are blocked behind the ZM-03 cycle. The scheduler
 orders the other 8: ZM-02, ZM-04, ZM-07, ZM-10, ZM-11, ZM-12,
-ZM-13, ZM-15.
+ZM-13, ZM-15. The condensed DAG has 13 components and no cycles.
 
-## The frontend
+## The CLI
 
-`index.html` + `graph.json` (136 nodes, 279 links), Three.js 0.169.0.
-An illustrative 3D brain — the two-hemisphere point-cloud map — in
-the WASM runtime's console style (near-black, glowing cyan/violet,
-mono type). Search, verdict and domain filters, candidate list, and a
-node inspector that resolves linked fitness, mirror analysis,
-evidence, and seed nodes. A 2D canvas fallback renders when WebGL
-is unavailable. `template.html` is the build template; `index.html`
-is the generated page.
+`./olsl.sh` is the whole interface. It resolves `wasmtime`,
+`java`, the Clojure jars, and `dot` from PATH or from
+`~/.tools/`. Every command performs its advertised computation.
 
-## The OLSL bridge
-
+```sh
+./olsl.sh build                      # compile the AS engine, rebuild zeta-zeros.wasm
+./olsl.sh ingest zeta-mirror.owl     # read the ontology: triples, candidates, edges
+./olsl.sh graph validate             # 10 checks against the ontology
+./olsl.sh graph topo                 # deterministic topological order
+./olsl.sh graph inspect ZM-02        # the candidate's normalized EDN map
+./olsl.sh tensor inspect             # adjacency, fitness, spectral tensors
+./olsl.sh tensor export              # tensors as EDN, to olsl/state/tensors.edn
+./olsl.sh compile ZM-02              # lower the candidate to IR, type-check it
+./olsl.sh run ZM-02                  # run the independent oracle
+./olsl.sh verify --all               # the full acceptance chain
+./olsl.sh spectral inspect           # the ten zeta zeros from WASM memory
+./olsl.sh search --seed zeta --epochs 12
+./olsl.sh search --seed sobol --epochs 12
+./olsl.sh compare                    # zeta search vs sobol search
+./olsl.sh evidence export            # ZM-02 receipt + writeback + evidence graph
+./olsl.sh replay                     # verify + both searches, twice, identical
+./olsl.sh dot                        # 9 DOT graphs + 9 SVG renders, from runtime state
 ```
-zeta-mirror.owl
-  -> owl-reader.clj        RDF triples (JDK DOM parser, no dependencies)
-  -> graph-normalizer.clj  immutable EDN candidate maps
-  -> dag-scheduler.clj     dependency order; cycles reported, not hidden
-  -> semantic-ir.lisp      mathematical expressions -> typed S-expressions
-  -> operator-registry.lisp  symbols -> runtime functions
-  -> type-checker.lisp    types, dimensions, operator arity
-  -> wasm-abi.clj         marshal arguments and results (f64 / i64)
-  -> oracle.lisp          evaluate mathematical invariants
-  -> writeback.clj        append verified results to the OWL graph
-```
+
+`compile` and `run` exit non-zero for candidates with no lowered
+IR program or no implemented oracle — only ZM-02 has either. The
+other 15 keep their reported verdict and `NOT_VERIFIED` status;
+no verdict is overridden.
+
+## The engine
+
+`olsl/` holds the engine. AssemblyScript owns numerical computation
+and typed WASM memory; Clojure owns graph orchestration;
+Lisp owns symbolic expressions and oracle instruction semantics.
+
+| File | Purpose |
+| --- | --- |
+| `engine.ts` | Entry, argv dispatch, the 82-check verification harness |
+| `lisp.ts` | The Lisp reader + evaluator (the bridge runtime's confirmed surface) |
+| `crt.ts` | The independent i64 CRT oracle for ZM-02 |
+| `graph.ts` | Tarjan SCC, condensed DAG, Kahn topo, fitness, Sobol, search, DOT |
+| `wasi.ts` | Raw WASI preview1 imports (fd_write, args, proc_exit, clock) |
+| `graph-data.ts` | Lowered ontology data (generated, stdlib-only, from the OWL) |
+| `lisp-sources.ts` | The five Lisp files verbatim (generated) |
+| `zeros-bytes.ts` | The 215-byte zeta-zeros.wasm (generated) |
+| `zeta-zeros.lisp` | The spectral seeds: the ten zeta zeros |
+| `semantic-ir.lisp` | The typed IR: ten primitives, node constructors |
+| `operator-registry.lisp` | Map mathematical symbols to runtime functions |
+| `type-checker.lisp` | Validate types, dimensions, operator arity |
+| `oracle.lisp` | Evaluate mathematical invariants (CRT, gcd, pairwise-coprime) |
+| `owl-reader.clj` | Deserialize RDF triples (JDK DOM, no dependencies) |
+| `graph-normalizer.clj` | Convert RDF into immutable EDN structures |
+| `dag-scheduler.clj` | Resolve dependency ordering; cycles reported, not hidden |
+| `wasm-abi.clj` | The memory layout contract (offsets, page size) |
+| `writeback.clj` | Append verified results to the OWL graph |
+| `verify.clj` | Execute the Clojure side against the ontology (16 checks) |
+| `integrate.clj` | Append a receipt to a copy of the OWL, prove it landed (12 checks) |
+| `graph.clj` | The Clojure CLI driver: ingest / validate / topo / inspect |
+| `evidence-dot.clj` | The evidence-provenance DOT, from actual runtime state |
+| `zeta-zeros.wat` / `zeta-zeros.wasm` | The zeros module (generated, 215 bytes) |
+| `build.mjs` | Build `.wat` + `.wasm` from the defparameter (build-time only) |
+| `receipt.edn` | The ZM-02 verification receipt (generated by `evidence export`) |
+
+The only JavaScript in the tree is `build.mjs`, a build-time
+script. There is no JavaScript at runtime. The runtime is
+`wasmtime` + `java` + `clojure` + `dot`.
 
 ### The IR
 
@@ -106,7 +141,7 @@ representation:
  :reported-verdict :admit
  :verification-state :pending
  :dependencies []
- :assumptions [:pairwise-coprime]}
+ :assumptions [:pairwise-coprime :bounded-inputs]}
 ```
 
 The Lisp bridge lowers it into typed S-expressions:
@@ -123,95 +158,176 @@ The Lisp bridge lowers it into typed S-expressions:
 The OWL evidence pins the numbers: `a = 123456789`,
 `b = 987654321`, `M = 948892238557`, `(a + b) mod M = 1111111110`.
 M factors as 977 x 983 x 991 x 997, and the CRT reconstruction of
-the residues equals 1111111110 — checked in BigInt and in the Lisp
-oracle under i64.
+the residues equals 1111111110 — checked in the native i64 oracle
+and in the Lisp oracle under i64.
 
-### The zeta zeros in WASM linear memory
+### WASM linear memory
 
-The ten spectral seeds are the imaginary parts of the first ten
-non-trivial Riemann zeta zeros. They live in WASM linear memory at
-offset 0 (10 x f64, 80 bytes), built by `olsl/build.mjs` from the
-`defparameter` in `olsl/zeta-zeros.lisp` — one source of truth.
-The module (`olsl/zeta-zeros.wasm`, 215 bytes) exports `memory`,
-`zero(i)` (0-based), `zero-count()` (10), and `seed-gamma(i)`
-(1-based, traps outside 1..10). Memory layout: zeros at 0, scratch
-at 4096, result at 8192.
+The verify module runs with initial memory 32 pages and maximum
+256 pages; the full verification workload uses about 8 MiB.
+The zeta-zeros module is one 64 KiB page, f64 little-endian.
+
+| Offset | Size | Contents |
+| --- | --- | --- |
+| 0 | 80 | the zeta zeros: 10 x f64 |
+| 4096 | ... | scratch: marshalled arguments (i64 moduli, f64 operands) |
+| 8192 | ... | result: one f64, or one i64 receipt code |
+
+The module exports `memory`, `zero(i)` (0-based f64),
+`zero-count()` (10), and `seed-gamma(i)` (1-based seed index,
+traps outside 1..10). The zeros are built by `olsl/build.mjs`
+from the `defparameter` in `olsl/zeta-zeros.lisp` — one source of
+truth — and the engine re-parses the data segment and compares all
+ten f64s bit-for-bit against the defparameter decimals.
+
+### The search
+
+The spectral search is defined here, not in the ontology. State is
+a candidate's fitness F plus its spectral coordinate (gamma,
+phase), starting at its seed. Score is
+
+```
+score(c) = F_c - 0.5 * (|dGamma| + |dPhase|)
+```
+
+Each epoch: perturb survivors by deterministic offsets (seed
+`zeta`: offsets from the zeta zeros; seed `sobol`: offsets from a
+2-D Sobol sequence), take one gradient-ascent step
+(eta = 0.1 / (1 + epoch)), then contract: drop survivors below
+the median score. Deterministic; 12 epochs by default.
+`search --seed zeta --epochs 12` leaves survivor ZM-01
+(best 0.9606); `--seed sobol` leaves ZM-06 (best 0.9484);
+the two survivor sets have 0 in common.
+
+## Graphs
+
+`./olsl.sh dot` generates nine DOT graphs from actual runtime
+state and renders each to SVG with Graphviz, into `graphs/`:
+`dependency_dag`, `scc`, `tensors`, `search_zeta`,
+`search_sobol`, `contraction`, `oracle_verdicts`, `jit_flow`,
+`evidence`. They are local artifacts, regenerated from the
+running engine — not published anywhere.
 
 ## Verification
 
 ```sh
-cd olsl
-node build.mjs    # rebuild zeta-zeros.wat + zeta-zeros.wasm from the defparameter
-node verify.mjs   # 94 checks: rebuild determinism, WASM memory, CRT, seeds,
-                  #   Lisp execution, parens, headers, inventory
-java -cp /usr/share/java/clojure.jar clojure.main verify.clj
-                  # 16 checks: 1494 triples, ZM-02 EDN, scheduling,
-                  #   WASM bytes, writeback on a copy (original untouched)
-./run-integration.sh
-                  # 12 checks end to end: oracle verdict -> receipt.edn ->
-                  #   writeback on a copy, proven by re-reading the copy
+./olsl.sh verify --all
 ```
 
-Results: `verify.mjs` 94/94, `verify.clj` 16/16, integration 12/12,
-all exit 0.
-The frontend check (`node check.js` in scratch, headless Chrome)
-reaches Three.js / WebGL interactive mode, 16 candidate buttons,
-ZM-01 formal/verdict/fitness in the inspector, UNRESOLVED filter
-3, search `tensor` 3, no page errors besides the favicon 404.
+The chain, in order:
+
+1. **AssemblyScript engine** — 82 checks under wasmtime:
+   WASM magic/version, one data segment at offset 0, the ten
+   zeros bit-for-bit, phase == fractional part of gamma, the
+   candidate/seed mapping, CRT native (M factors into 977 983
+   991 997, pairwise coprime, product == M, reconstruction ==
+   1111111110, direct mod == 1111111110), the five Lisp files
+   loading, the 29 original Lisp battery assertions, the 11
+   quotation regression checks, overflow / non-coprime /
+   zero-modulus / invalid-index / malformed-expression /
+   memory-bounds assertions, 13 SCCs (3 pairs + 10 singletons),
+   condensed topo covering all 13 components, fitness in range
+   with F the 6-decimal rounding of recomputedF, and both
+   searches deterministic and contracting.
+2. **Structure gate** — AGPL headers on every file that can take
+   one (66 headed, 10 data/generated skipped), parens balanced
+   in all `.lisp` and `.clj` files, all 27 key files present.
+3. **Clojure** — `verify.clj`, 16 checks: 1494 triples, the
+   ZM-02 EDN map, the schedule (8 order cleanly, the 3 cycles
+   block 8), the WASM bytes, the writeback on a copy (9 triples
+   appended, original untouched, copy parses at 1503 triples).
+4. **Integration** — `evidence export` + `integrate.clj`,
+   12 checks: the AS native oracle verdict -> `receipt.edn`
+   (compiler hash, WASM module hash, input hash, result
+   1111111110, tolerance 0, verdict PASS) -> writeback on a
+   copy, proven by re-reading the copy.
+
+Current results: **82/82, structure PASS, 16/16, 12/12, exit 0.**
 
 Each verification carries the candidate ID, compiler hash, WASM
 module hash, input hash, numerical results, tolerance, and
 independent verdict. The original verdict remains intact through
-verification.
+verification. Reported verdicts and independently verified
+verdicts are kept separate.
+
+## The Lisp quotation fix
+
+`backend/lisp-rs/parser.rs` had two parse paths. The live path
+(`parse_and_alloc`, used by `machine.rs`) lowered `'` correctly.
+The dead path (`parse` / `parse_expr`, zero callers) dropped the
+quoted expression and returned the bare symbol `quote`, and its
+list builder dropped every item. `parse` now delegates to
+`parse_and_alloc`; the dead list builder is deleted. The fix is
+source-correct against the heap/eval API; the Rust crate has not
+been compiled on this host (no cargo/rustc here). Quotation is
+verified in the AssemblyScript evaluator instead: `'x`,
+`'(1 2 3)`, `'(a (b c))`, `(quote (a b c))`, `''x`, `'()` all
+lower to the equivalent explicit `quote` AST, nested expressions
+and empty lists preserved, symbolic identity preserved.
+
+## Runtime limits found while building this
+
+- **No floats, no vectors in the Lisp runtime.** Its values are
+  nil, bool, i64, string, symbol, cons, closure. The
+  `defparameter` with `d0` doubles is the canonical typed
+  definition and the single source of truth for the WAT builder,
+  but it is not evaluable by the runtime. The f64 zeros live in
+  WASM linear memory, and the Lisp side holds the exact decimals
+  as strings plus the 1-based seed indices.
+- **No dotted pairs.** The parser has no `.` handling, so
+  `(a . 1)` is a three-element list, not a pair. The tables use
+  two-element lists (`(const 0)`, `(zm-02 2)`).
+- **Type tests are `null?` and `atom?` only.** The checker can
+  tell a list from an atom but cannot tell an integer from a
+  symbol from a string. Fine types (i64 vs f64 vs symbol) are
+  enforced in the Clojure EDN and at the WASM ABI, where they
+  exist.
+- **i64 only, and it held.** The Lisp oracle covers i64-sized
+  moduli. The CRT sum reduces mod M at every step, and the
+  evidence-sized check passed in the Lisp oracle itself: M
+  factors as 977 x 983 x 991 x 997, and `crt-check` on the
+  evidence numbers returned true with no overflow.
+- **The `.clj` files are executed, not just read.** They use only
+  `clojure.core` and the JDK (`javax.xml`). `verify.clj` runs
+  them against the ontology (16/16), and `integrate.clj` runs
+  the end-to-end writeback (12/12).
+- **The three dependency cycles are reported, not hidden**
+  (`dag-scheduler.clj`): ZM-01 <-> ZM-06, ZM-03 <-> ZM-08,
+  ZM-05 <-> ZM-09.
 
 ## Files
 
 | Area | Files | Contents |
 | --- | --- | --- |
-| `zeta-mirror.owl` | 1 | The ontology (untouched input; its SHA is shown in the footer) |
-| `index.html`, `template.html`, `graph.json` | 3 | The Pages frontend (generated from the OWL) |
-| `olsl/` | 20 | The bridge: 5 Lisp, 5 Clojure, WAT + WASM, build/verify/integration scripts, receipt, README |
-| `backend/` | — | lisp-rs (Rust evaluator/parser/machine), relational-engine |
-| `clojure/` | — | The Lisp machine in Clojure, sovereign runtime |
-| `src/`, `native/` | — | SnapKitty sources, Rust/WASM bindings (build output excluded) |
-| `lean-formalization/`, `coq/`, `pli-formalization/`, `skclisp-formal/` | — | Formalization sources |
-| `docs/` | — | The WASM runtime consoles (`sovereign-runtime.html`, `ltms-console.html`, `soulvm-debugger.html`) |
-| `BUILD_SEQUENCE.md` | 1 | The remaining build sequence, with done items checked |
+| `zeta-mirror.owl` | 1 | The ontology (untouched input) |
+| `olsl/` | 29 | The engine: AssemblyScript, Lisp, Clojure, WASM, receipt |
+| `backend/lisp-rs/` | 16 | The Rust Lisp evaluator/parser/machine (source only) |
+| `clojure/` | 4 | The Lisp machine in Clojure, sovereign runtime |
+| `native/` | 13 | Rust/WASM bindings, asm digest verifiers (build output excluded) |
+| `graphs/` | 18 | 9 DOT + 9 SVG, generated from runtime state |
+| `olsl.sh`, `build.sh` | 2 | The CLI and the build, at the root |
+| `BUILD_SEQUENCE.md` | 1 | The build sequence, with done items checked |
+| `SOVEREIGN_KNOWLEDGE_ENGINE.md` | 1 | The upstream bridge's own documentation |
 
-Total: 493 files, 76,366 lines, 8.1 MB. AGPL-3.0-only headers on
-436 files; the rest cannot take one (JSON, generated, binary, data,
-config) and are listed by the header pass in the build notes.
+Core tree: 71 files, 35,649 lines. AGPL-3.0-only headers on
+66 files; the rest cannot take one (OWL, WASM, WAT, JSON, EDN,
+DOT, SVG, Cargo.lock, binding.gyp) and are listed by the
+structure gate in `olsl.sh`.
 
 Not placed: `skclisp-formal/synthesize_lean.py` from the source
 bridge is a Python script and stays out per the zero-Python rule.
-
-## Findings
-
-Recorded, not worked around in silence (`olsl/README.md` has the
-detail):
-
-- The bridge parser's `quote` is simplified: it parses the quoted
-  expression and drops it, returning the bare symbol `quote`. The
-  OLSL data tables need working quote; the fix belongs in the
-  parser (`backend/lisp-rs/parser.rs`).
-- The Lisp runtime has no floats and no vectors (values are nil,
-  bool, i64, string, symbol, cons, closure). The `defparameter`
-  with `d0` doubles is the canonical definition only; the f64 zeros
-  live in WASM memory, and Lisp holds the exact decimals as strings
-  plus the 1-based seed indices.
-- The type tests are `null?` and `atom?` only. Fine types (i64 vs
-  f64 vs symbol) are enforced in the Clojure EDN and at the WASM
-  ABI, where they exist.
-- No dotted pairs in the parser. The tables here use two-element
-  lists.
+`backend/bob/`, `backend/snap-os/`, `orchestrator/`, `docs/`,
+`src/`, `coq/`, `governance/`, `lean-formalization/`,
+`dsssl-synthesis/`, `pli-formalization/`, `skclisp-formal/` and
+the rest of the bridge dump were removed from this tree; every
+removed file still lives in the source bridge repo.
 
 ## Build sequence
 
-`BUILD_SEQUENCE.md` tracks the nine remaining items from the
-semantic-graph-compiler plan. All nine are done and verified; the
-last one, independent oracle integration, is the end-to-end driver
-`olsl/run-integration.sh` (oracle verdict -> `receipt.edn` ->
-writeback on a copy, 12/12).
+`BUILD_SEQUENCE.md` tracks the build sequence. All nine items
+from the semantic-graph-compiler plan are done and verified, and
+the headless migration (AssemblyScript engine, CLI, DOT graphs,
+quotation fix, repo slim-down) is done on top of them.
 
 ## License
 

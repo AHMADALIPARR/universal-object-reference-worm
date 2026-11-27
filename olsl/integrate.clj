@@ -2,11 +2,11 @@
 ; SPDX-License-Identifier: AGPL-3.0-only
 
 ;; integrate.clj -- The Clojure half of the end-to-end oracle
-;; integration. Reads the receipt that oracle-receipt.mjs wrote
-;; (receipt.edn), appends it to a COPY of the ontology with
+;; integration. Reads the receipt that `olsl.sh evidence export`
+;; wrote (receipt.edn), appends it to a COPY of the ontology with
 ;; writeback/append-verified, and re-reads the copy to prove the
 ;; status triple and the receipt triples landed. The original OWL
-;; is never written. Run from the repo root, after oracle-receipt.mjs:
+;; is never written. Run from the repo root, after evidence export:
 ;;   java -cp /usr/share/java/clojure.jar clojure.main olsl/integrate.clj
 ;; Exit 0 only when every check passes.
 

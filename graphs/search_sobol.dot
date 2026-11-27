@@ -1,0 +1,14 @@
+digraph search_sobol {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Spectral search trajectory (sobol)";
+  "e1" [label="epoch 1\nalive 8\nbest ZM-01\n0.96896"];
+  "e2" [label="epoch 2\nalive 4\nbest ZM-01\n0.9595849999999999"];
+  "e1" -> "e2";
+  "e3" [label="epoch 3\nalive 2\nbest ZM-01\n0.9522933333333329"];
+  "e2" -> "e3";
+  "e4" [label="epoch 4\nalive 1\nbest ZM-06\n0.9484129583333292"];
+  "e3" -> "e4";
+}
+

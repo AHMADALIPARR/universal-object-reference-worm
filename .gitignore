@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 node_modules/
 out/
-.shadow-cljs/
-.cpcache/
-.nrepl-port
 *.js.map
 
 # Rust / wasm-pack build output (generated, never committed)
 native/target/
 native/build/
 native/pkg/
+
+# CLI runtime state (generated, never committed)
+olsl/state/

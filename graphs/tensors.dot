@@ -1,0 +1,46 @@
+digraph tensors {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Tensor relationships";
+  "adjacency_16x16" [label="adjacency\n16 x 16"];
+  "fitness_16x7" [label="fitness\n16 x 7"];
+  "seeds_16x4" [label="spectral seeds\n16 x 4"];
+  "zeros_10" [label="zeta zeros\n10 x f64"];
+  "adjacency_16x16" -> "fitness_16x7" [label="candidate index"];
+  "seeds_16x4" -> "fitness_16x7" [label="candidate index"];
+  "zeros_10" -> "seeds_16x4" [label="seedIndex"];
+  "ZM-01" [label="ZM-01\nF=0.96896"];
+  "fitness_16x7" -> "ZM-01" [style=dotted];
+  "ZM-02" [label="ZM-02\nF=0.955491"];
+  "fitness_16x7" -> "ZM-02" [style=dotted];
+  "ZM-03" [label="ZM-03\nF=0.946635"];
+  "fitness_16x7" -> "ZM-03" [style=dotted];
+  "ZM-04" [label="ZM-04\nF=0.949011"];
+  "fitness_16x7" -> "ZM-04" [style=dotted];
+  "ZM-05" [label="ZM-05\nF=0.951783"];
+  "fitness_16x7" -> "ZM-05" [style=dotted];
+  "ZM-06" [label="ZM-06\nF=0.961564"];
+  "fitness_16x7" -> "ZM-06" [style=dotted];
+  "ZM-07" [label="ZM-07\nF=0.947888"];
+  "fitness_16x7" -> "ZM-07" [style=dotted];
+  "ZM-08" [label="ZM-08\nF=0.953263"];
+  "fitness_16x7" -> "ZM-08" [style=dotted];
+  "ZM-09" [label="ZM-09\nF=0.950674"];
+  "fitness_16x7" -> "ZM-09" [style=dotted];
+  "ZM-10" [label="ZM-10\nF=0.950776"];
+  "fitness_16x7" -> "ZM-10" [style=dotted];
+  "ZM-11" [label="ZM-11\nF=0.23"];
+  "fitness_16x7" -> "ZM-11" [style=dotted];
+  "ZM-12" [label="ZM-12\nF=0.2205"];
+  "fitness_16x7" -> "ZM-12" [style=dotted];
+  "ZM-13" [label="ZM-13\nF=0.23"];
+  "fitness_16x7" -> "ZM-13" [style=dotted];
+  "ZM-14" [label="ZM-14\nF=0.707735"];
+  "fitness_16x7" -> "ZM-14" [style=dotted];
+  "ZM-15" [label="ZM-15\nF=0.716079"];
+  "fitness_16x7" -> "ZM-15" [style=dotted];
+  "ZM-16" [label="ZM-16\nF=0.710526"];
+  "fitness_16x7" -> "ZM-16" [style=dotted];
+}
+

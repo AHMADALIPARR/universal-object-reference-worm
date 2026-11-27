@@ -1,0 +1,14 @@
+digraph search_zeta {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Spectral search trajectory (zeta)";
+  "e1" [label="epoch 1\nalive 8\nbest ZM-01\n0.9608006427125"];
+  "e2" [label="epoch 2\nalive 4\nbest ZM-01\n0.955046451423187"];
+  "e1" -> "e2";
+  "e3" [label="epoch 3\nalive 2\nbest ZM-01\n0.9621275592316462"];
+  "e2" -> "e3";
+  "e4" [label="epoch 4\nalive 1\nbest ZM-01\n0.9605851361647086"];
+  "e3" -> "e4";
+}
+

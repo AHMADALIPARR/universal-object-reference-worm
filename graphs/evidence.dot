@@ -1,0 +1,14 @@
+digraph evidence {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#e8f4f8", fontname="Helvetica"];
+  candidate [label="ZM-02\n:isomorphism / epoch 12\ndomains: number-theory, semiconductor"];
+  reported [label="reported verdict\n:admit", fillcolor="#fff3cd"];
+  independent [label="independent status\n:pending", fillcolor="#f8d7da"];
+  evidence [label="reported evidence\nSymPy CRT round-trip exact over M=948892238557: (123456789+987654321) mod M = 1111111110 =...", fillcolor="#d4edda"];
+  receipt [label="independent receipt\nresult 1111111110 / tolerance 0\nverdict :pass\ncompiler 73d016e379ed\nwasm 79387f5eda6f\ninput 089b5ad49680", fillcolor="#d4edda"];
+  candidate -> reported [label="hasReportedVerdict"];
+  candidate -> independent [label="independentStatus"];
+  candidate -> evidence [label="hasReportedEvidence"];
+  receipt -> candidate [label="verifies", color="#28a745"];
+  receipt -> independent [label="writeback flips to VERIFIED", color="#28a745"];
+}

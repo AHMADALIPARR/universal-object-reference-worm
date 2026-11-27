@@ -1,0 +1,23 @@
+digraph oracle_verdicts {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Oracle verdicts (reported vs independently verified)";
+  "ZM-01" [label="ZM-01\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-02" [label="ZM-02\nreported ADMIT\nVERIFIED"];
+  "ZM-03" [label="ZM-03\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-04" [label="ZM-04\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-05" [label="ZM-05\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-06" [label="ZM-06\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-07" [label="ZM-07\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-08" [label="ZM-08\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-09" [label="ZM-09\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-10" [label="ZM-10\nreported ADMIT\nNOT_VERIFIED"];
+  "ZM-11" [label="ZM-11\nreported REJECT\nNOT_VERIFIED"];
+  "ZM-12" [label="ZM-12\nreported REJECT\nNOT_VERIFIED"];
+  "ZM-13" [label="ZM-13\nreported REJECT\nNOT_VERIFIED"];
+  "ZM-14" [label="ZM-14\nreported UNRESOLVED\nNOT_VERIFIED"];
+  "ZM-15" [label="ZM-15\nreported UNRESOLVED\nNOT_VERIFIED"];
+  "ZM-16" [label="ZM-16\nreported UNRESOLVED\nNOT_VERIFIED"];
+}
+

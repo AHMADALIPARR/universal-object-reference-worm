@@ -1,0 +1,33 @@
+digraph dependency_dag {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Semantic dependency DAG (reportedDependsOn)";
+  "ZM-01" [label="ZM-01\nADMIT"];
+  "ZM-02" [label="ZM-02\nADMIT"];
+  "ZM-03" [label="ZM-03\nADMIT"];
+  "ZM-04" [label="ZM-04\nADMIT"];
+  "ZM-05" [label="ZM-05\nADMIT"];
+  "ZM-06" [label="ZM-06\nADMIT"];
+  "ZM-07" [label="ZM-07\nADMIT"];
+  "ZM-08" [label="ZM-08\nADMIT"];
+  "ZM-09" [label="ZM-09\nADMIT"];
+  "ZM-10" [label="ZM-10\nADMIT"];
+  "ZM-11" [label="ZM-11\nREJECT"];
+  "ZM-12" [label="ZM-12\nREJECT"];
+  "ZM-13" [label="ZM-13\nREJECT"];
+  "ZM-14" [label="ZM-14\nUNRESOLVED"];
+  "ZM-15" [label="ZM-15\nUNRESOLVED"];
+  "ZM-16" [label="ZM-16\nUNRESOLVED"];
+  "ZM-01" -> "ZM-06";
+  "ZM-03" -> "ZM-08";
+  "ZM-05" -> "ZM-09";
+  "ZM-06" -> "ZM-01";
+  "ZM-08" -> "ZM-03";
+  "ZM-09" -> "ZM-05";
+  "ZM-14" -> "ZM-03";
+  "ZM-15" -> "ZM-10";
+  "ZM-16" -> "ZM-03";
+  "ZM-16" -> "ZM-10";
+}
+

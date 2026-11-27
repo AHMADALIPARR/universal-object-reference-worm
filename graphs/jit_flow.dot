@@ -1,0 +1,18 @@
+digraph jit_flow {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="JIT instruction flow (IR nodes)";
+  "n0" [label="(depend zm-02 (ref pairwise-coprime) (ref moduli))"];
+  "n1" [label="(bind m (reduce multiply (ref moduli)))"];
+  "n0" -> "n1";
+  "n2" [label="(bind residues (apply map-mod-add (ref a) (ref b) (ref moduli)))"];
+  "n1" -> "n2";
+  "n3" [label="(assert (apply crt-reconstruct (ref residues) (ref moduli)) (apply mod (apply + (ref a) (ref b)) (ref m)))"];
+  "n2" -> "n3";
+  "n4" [label="(verify zm-02)"];
+  "n3" -> "n4";
+  "n5" [label="(seal zm-02)"];
+  "n4" -> "n5";
+}
+

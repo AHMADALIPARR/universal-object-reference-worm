@@ -1,0 +1,45 @@
+digraph scc {
+  rankdir=LR;
+  node [shape=box, fontname="monospace"];
+  edge [fontname="monospace"];
+  label="Strongly connected components";
+  subgraph cluster_c0 {
+    label="cycle 0";
+    style=filled; color="#ffe0e0";
+    "ZM-06";
+    "ZM-01";
+  }
+  "ZM-02";
+  subgraph cluster_c2 {
+    label="cycle 2";
+    style=filled; color="#ffe0e0";
+    "ZM-08";
+    "ZM-03";
+  }
+  "ZM-04";
+  subgraph cluster_c4 {
+    label="cycle 4";
+    style=filled; color="#ffe0e0";
+    "ZM-09";
+    "ZM-05";
+  }
+  "ZM-07";
+  "ZM-10";
+  "ZM-11";
+  "ZM-12";
+  "ZM-13";
+  "ZM-14";
+  "ZM-15";
+  "ZM-16";
+  "ZM-01" -> "ZM-06";
+  "ZM-03" -> "ZM-08";
+  "ZM-05" -> "ZM-09";
+  "ZM-06" -> "ZM-01";
+  "ZM-08" -> "ZM-03";
+  "ZM-09" -> "ZM-05";
+  "ZM-14" -> "ZM-03";
+  "ZM-15" -> "ZM-10";
+  "ZM-16" -> "ZM-03";
+  "ZM-16" -> "ZM-10";
+}
+
