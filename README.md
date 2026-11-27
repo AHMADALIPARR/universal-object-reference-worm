@@ -252,18 +252,15 @@ verdicts are kept separate.
 
 ## The Lisp quotation fix
 
-`backend/lisp-rs/parser.rs` had two parse paths. The live path
-(`parse_and_alloc`, used by `machine.rs`) lowered `'` correctly.
-The dead path (`parse` / `parse_expr`, zero callers) dropped the
-quoted expression and returned the bare symbol `quote`, and its
-list builder dropped every item. `parse` now delegates to
-`parse_and_alloc`; the dead list builder is deleted. The fix is
-source-correct against the heap/eval API; the Rust crate has not
-been compiled on this host (no cargo/rustc here). Quotation is
-verified in the AssemblyScript evaluator instead: `'x`,
+Quotation is verified in the AssemblyScript evaluator
+(`olsl/lisp.ts`, 11 regression checks inside the 82): `'x`,
 `'(1 2 3)`, `'(a (b c))`, `(quote (a b c))`, `''x`, `'()` all
 lower to the equivalent explicit `quote` AST, nested expressions
-and empty lists preserved, symbolic identity preserved.
+and empty lists preserved, symbolic identity preserved. The old
+bridge's Rust parser (`backend/lisp-rs/parser.rs`) had a dead
+path that dropped the quoted expression; that whole Rust runtime
+is gone from this tree — Lisp is the kernel, and it runs on the
+AssemblyScript evaluator and the Clojure machine, not on Rust.
 
 ## Runtime limits found while building this
 
@@ -301,18 +298,22 @@ and empty lists preserved, symbolic identity preserved.
 | --- | --- | --- |
 | `zeta-mirror.owl` | 1 | The ontology (untouched input) |
 | `olsl/` | 29 | The engine: AssemblyScript, Lisp, Clojure, WASM, receipt |
-| `backend/lisp-rs/` | 16 | The Rust Lisp evaluator/parser/machine (source only) |
 | `clojure/` | 4 | The Lisp machine in Clojure, sovereign runtime |
-| `native/` | 13 | Rust/WASM bindings, asm digest verifiers (build output excluded) |
 | `graphs/` | 18 | 9 DOT + 9 SVG, generated from runtime state |
 | `olsl.sh`, `build.sh` | 2 | The CLI and the build, at the root |
 | `BUILD_SEQUENCE.md` | 1 | The build sequence, with done items checked |
 | `SOVEREIGN_KNOWLEDGE_ENGINE.md` | 1 | The upstream bridge's own documentation |
 
-Core tree: 71 files, 35,649 lines. AGPL-3.0-only headers on
-66 files; the rest cannot take one (OWL, WASM, WAT, JSON, EDN,
-DOT, SVG, Cargo.lock, binding.gyp) and are listed by the
-structure gate in `olsl.sh`.
+Core tree: 42 files, 30,358 lines. AGPL-3.0-only headers on
+37 files; the rest cannot take one (OWL, WASM, WAT, JSON, EDN,
+DOT, SVG) and are listed by the structure gate in `olsl.sh`.
+
+No Rust in this tree. The old bridge's Rust runtime
+(`backend/lisp-rs/`, 16 files) and its Rust/WASM bindings
+(`native/`, 13 files) were removed: Lisp is the kernel, and it
+runs on the AssemblyScript evaluator (`olsl/lisp.ts`) and the
+Clojure machine (`clojure/ahmad_lisp_machine.clj`). Both
+directories still live in the source bridge repo.
 
 Not placed: `skclisp-formal/synthesize_lean.py` from the source
 bridge is a Python script and stays out per the zero-Python rule.

@@ -2,12 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // lisp.ts -- the Lisp reader + evaluator, in AssemblyScript.
-// Exactly the bridge runtime's confirmed surface (backend/lisp-rs):
-// special forms quote if lambda define set! begin let cond and or;
-// builtins cons car cdr + - * / eq? = null? atom? list not print < >.
-// Values: nil, bool, i64, string, symbol, cons, closure.
-// No floats, no vectors, no eval/apply, no dotted pairs -- the same
-// limits as the Rust runtime.
+// The Lisp kernel: special forms quote if lambda define set! begin
+// let cond and or; builtins cons car cdr + - * / eq? = null? atom?
+// list not print < >. Values: nil, bool, i64, string, symbol, cons,
+// closure. No floats, no vectors, no eval/apply, no dotted pairs.
 //
 // Errors: AssemblyScript has no exceptions, so errors are values.
 // A failed operation returns an error Val (tag T_ERROR, message in
@@ -16,8 +14,7 @@
 // Overflow and division by zero are errors, never silent wraps.
 // The reader lowers 'x into (quote x), the same tree as the
 // explicit form, with nested expressions, empty lists and symbolic
-// identity preserved. This is the fixed quotation the bridge parser
-// now implements (backend/lisp-rs/parser.rs).
+// identity preserved.
 
 // --- value tags ---
 export const T_NIL: i32 = 0;

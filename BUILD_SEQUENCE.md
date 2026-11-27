@@ -51,14 +51,12 @@ computational engine with a native CLI:
   and the 8 DOT generators all run as compiled WASM under
   wasmtime. No JavaScript at runtime; the only JavaScript left
   in the tree is `olsl/build.mjs`, build-time only.
-- **Lisp quotation fixed** (`backend/lisp-rs/parser.rs`): the
-  live path always lowered `'` correctly; the dead path dropped
-  the quoted expression. `parse` now delegates to
-  `parse_and_alloc`; the dead list builder is deleted. The fix
-  is source-correct against the heap/eval API; the Rust crate
-  has not been compiled on this host (no cargo). Quotation is
-  verified in the AssemblyScript evaluator (11 regression
-  checks inside the 82).
+- **Lisp quotation fixed** in the AssemblyScript evaluator:
+  `'x`, `'(1 2 3)`, `'(a (b c))`, `(quote (a b c))`, `''x`,
+  `'()` all lower to the equivalent explicit `quote` AST
+  (11 regression checks inside the 82). The old bridge's Rust
+  parser had a dead path that dropped the quoted expression;
+  that whole Rust runtime is gone from this tree.
 - **CLI** (`olsl.sh`, at the root): the 15 contract commands —
   ingest, graph validate/topo/inspect, tensor inspect/export,
   compile, run, verify --all, spectral inspect, search

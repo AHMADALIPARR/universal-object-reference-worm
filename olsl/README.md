@@ -236,17 +236,14 @@ worked around in silence:
   runtime. The f64 zeros live in WASM linear memory, as directed,
   and the Lisp side holds the exact decimals as strings plus the
   1-based seed indices.
-- **Quote is fixed in the bridge parser**
-  (`../backend/lisp-rs/parser.rs`). The live path
-  (`parse_and_alloc`) always lowered `'` correctly; the dead path
-  (`parse` / `parse_expr`, zero callers) dropped the quoted
-  expression and returned the bare symbol `quote`. `parse` now
-  delegates to `parse_and_alloc` and the dead list builder is
-  deleted. The fix is source-correct against the heap/eval API;
-  the Rust crate has not been compiled on this host (no cargo).
-  Quotation is verified in the AssemblyScript evaluator: `'x`,
-  `'(1 2 3)`, `'(a (b c))`, `(quote (a b c))`, `''x`, `'()` all
-  lower to the equivalent explicit `quote` AST.
+- **Quote is verified in the AssemblyScript evaluator**
+  (`lisp.ts`): `'x`, `'(1 2 3)`, `'(a (b c))`,
+  `(quote (a b c))`, `''x`, `'()` all lower to the equivalent
+  explicit `quote` AST (11 regression checks inside the 82).
+  The old bridge's Rust parser had a dead path that dropped
+  the quoted expression; that whole Rust runtime is gone from
+  this tree — Lisp is the kernel, and it runs on this evaluator
+  and the Clojure machine, not on Rust.
 - **No dotted pairs.** The parser accumulates list items and has no
   `.` handling, so `(a . 1)` is a three-element list, not a pair.
   The tables here use two-element lists (`(const 0)`, `(zm-02 2)`).

@@ -5,8 +5,8 @@
 ;;
 ;; Each entry is (SYMBOL IMPL ARITY DOMAIN): the symbol, where it runs,
 ;; its arity, and its value domain. IMPL is one of:
-;;   builtin  -- a form the Lisp runtime already evaluates
-;;              (confirmed in backend/lisp-rs/eval.rs and machine.rs:
+;;   builtin  -- a form the Lisp kernel already evaluates
+;;              (the AssemblyScript evaluator, lisp.ts:
 ;;               cons car cdr + - * / eq? = null? atom? list not print
 ;;               < >, and the special forms quote if lambda define set!
 ;;               begin let cond and or)
