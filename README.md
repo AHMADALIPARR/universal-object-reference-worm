@@ -6,7 +6,7 @@
 Semantic digital twin of the zeta-mirror candidate ontology, on the
 Sovereign Knowledge Engine backend, with the OWL-LISP Semantic
 Lowering Bridge (OLSL) compiling candidates into verified WASM
-executions. 488 files, 75,982 lines.
+executions. 493 files, 76,366 lines.
 
 Live: https://ahmadaliparr.github.io/zeta-mirror/
 
@@ -142,14 +142,18 @@ at 4096, result at 8192.
 ```sh
 cd olsl
 node build.mjs    # rebuild zeta-zeros.wat + zeta-zeros.wasm from the defparameter
-node verify.mjs   # 84 checks: rebuild determinism, WASM memory, CRT, seeds,
+node verify.mjs   # 94 checks: rebuild determinism, WASM memory, CRT, seeds,
                   #   Lisp execution, parens, headers, inventory
 java -cp /usr/share/java/clojure.jar clojure.main verify.clj
                   # 16 checks: 1494 triples, ZM-02 EDN, scheduling,
                   #   WASM bytes, writeback on a copy (original untouched)
+./run-integration.sh
+                  # 12 checks end to end: oracle verdict -> receipt.edn ->
+                  #   writeback on a copy, proven by re-reading the copy
 ```
 
-Results: `verify.mjs` 84/84, `verify.clj` 16/16, both exit 0.
+Results: `verify.mjs` 94/94, `verify.clj` 16/16, integration 12/12,
+all exit 0.
 The frontend check (`node check.js` in scratch, headless Chrome)
 reaches Three.js / WebGL interactive mode, 16 candidate buttons,
 ZM-01 formal/verdict/fitness in the inspector, UNRESOLVED filter
@@ -166,7 +170,7 @@ verification.
 | --- | --- | --- |
 | `zeta-mirror.owl` | 1 | The ontology (untouched input; its SHA is shown in the footer) |
 | `index.html`, `template.html`, `graph.json` | 3 | The Pages frontend (generated from the OWL) |
-| `olsl/` | 16 | The bridge: 5 Lisp, 5 Clojure, WAT + WASM, build/verify scripts, README |
+| `olsl/` | 20 | The bridge: 5 Lisp, 5 Clojure, WAT + WASM, build/verify/integration scripts, receipt, README |
 | `backend/` | — | lisp-rs (Rust evaluator/parser/machine), relational-engine |
 | `clojure/` | — | The Lisp machine in Clojure, sovereign runtime |
 | `src/`, `native/` | — | SnapKitty sources, Rust/WASM bindings (build output excluded) |
@@ -174,7 +178,7 @@ verification.
 | `docs/` | — | The WASM runtime consoles (`sovereign-runtime.html`, `ltms-console.html`, `soulvm-debugger.html`) |
 | `BUILD_SEQUENCE.md` | 1 | The remaining build sequence, with done items checked |
 
-Total: 488 files, 75,982 lines, 8.1 MB. AGPL-3.0-only headers on
+Total: 493 files, 76,366 lines, 8.1 MB. AGPL-3.0-only headers on
 436 files; the rest cannot take one (JSON, generated, binary, data,
 config) and are listed by the header pass in the build notes.
 
@@ -204,10 +208,10 @@ detail):
 ## Build sequence
 
 `BUILD_SEQUENCE.md` tracks the nine remaining items from the
-semantic-graph-compiler plan. Eight are done and verified; one
-remains: independent oracle integration — wiring the verified
-oracle verdict into the writeback receipt in a single end-to-end
-driver (the oracle and the writeback each pass on their own).
+semantic-graph-compiler plan. All nine are done and verified; the
+last one, independent oracle integration, is the end-to-end driver
+`olsl/run-integration.sh` (oracle verdict -> `receipt.edn` ->
+writeback on a copy, 12/12).
 
 ## License
 

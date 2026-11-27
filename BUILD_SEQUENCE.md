@@ -26,17 +26,17 @@ items below can be trusted to plug in.
 ## Remaining
 
 - [x] RDF-to-EDN adapter — `olsl/owl-reader.clj` + `olsl/graph-normalizer.clj`, executed under Clojure 1.11.1: 1494 triples, ZM-02 normalizes to the expected EDN map (verify.clj 16/16)
-- [x] Typed semantic IR — `olsl/semantic-ir.lisp`, 10 primitives, ZM-02 program well-typed (verify.mjs 84/84)
-- [x] Lisp operator registry — `olsl/operator-registry.lisp`, lookups verified (verify.mjs 84/84)
+- [x] Typed semantic IR — `olsl/semantic-ir.lisp`, 10 primitives, ZM-02 program well-typed (verify.mjs 94/94)
+- [x] Lisp operator registry — `olsl/operator-registry.lisp`, lookups verified (verify.mjs 94/94)
 - [x] DAG scheduling and composite-component evaluation — `olsl/dag-scheduler.clj`, executed: 8 order cleanly, the 3 cycles block 8 (cycles + dependents), no unresolved deps (verify.clj 16/16)
 - [x] WASM argument marshalling — `olsl/wasm-abi.clj` + `zeta-zeros.wasm`, zeros read back exact from linear memory
-- [ ] Independent oracle integration — `olsl/oracle.lisp` executed and passing (verify.mjs) and `olsl/writeback.clj` executed and passing (verify.clj); what remains is wiring the oracle verdict into the writeback receipt in a single end-to-end driver
+- [x] Independent oracle integration — end-to-end driver `olsl/run-integration.sh`: `oracle-receipt.mjs` runs the BigInt CRT oracle (verdict :pass, receipt.edn with compiler/wasm/input hashes) and `integrate.clj` appends it to a copy and proves it landed (12/12, original OWL untouched)
 - [x] Spectral tensor projection — 10 zeta zeros in WASM linear memory at offset 0 + PROJECT primitive, verified
 - [x] OWL evidence writeback — `olsl/writeback.clj`, executed: 9 triples appended on a copy (original untouched), copy parses at 1503 triples, receipt has 8 triples, status flips to VERIFIED (verify.clj 16/16)
-- [x] Deterministic replay tests — `olsl/verify.mjs` (84/84) + `olsl/verify.clj` (16/16): rebuild byte-identical, CRT replay, Lisp battery, Clojure battery
+- [x] Deterministic replay tests — `olsl/verify.mjs` (94/94) + `olsl/verify.clj` (16/16) + `olsl/run-integration.sh` (12/12): rebuild byte-identical, CRT replay, Lisp battery, Clojure battery, end-to-end integration
 
-Done 2026-11-27: the OLSL bridge (`olsl/`, 15 files). The ZM-02 CRT
-invariant proved with the OWL's own numbers: M = 977 x 983 x 991 x 997,
+Done 2026-11-27: the OLSL bridge (`olsl/`, 20 files) and all nine
+remaining items. The ZM-02 CRT invariant proved with the OWL's own numbers: M = 977 x 983 x 991 x 997,
 (a+b) mod M = 1111111110 == CRT reconstruction. Two findings recorded
 in `olsl/README.md`: the bridge parser's quote arm drops the quoted
 expression (needs a parser fix), and the Lisp runtime has no floats

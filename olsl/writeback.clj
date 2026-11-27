@@ -60,7 +60,7 @@
       {:s (str zeta-ns rid) :p (str zeta-ns "tolerance")
        :o {:literal (str (:tolerance receipt))}}
       {:s (str zeta-ns rid) :p (str zeta-ns "independentVerdict")
-       :o {:literal (name (:verdict receipt))}}]}))
+       :o {:literal (clojure.string/upper-case (name (:verdict receipt)))}}]}))
 
 (defn- prefix-for
   "The XML prefix bound to NAMESPACE-URI in the file text, or nil when

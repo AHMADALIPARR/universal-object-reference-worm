@@ -479,7 +479,8 @@ for (const f of olslFiles) {
 const expected = ["zeta-zeros.lisp", "semantic-ir.lisp", "operator-registry.lisp", "type-checker.lisp",
   "oracle.lisp", "owl-reader.clj", "graph-normalizer.clj", "dag-scheduler.clj",
   "wasm-abi.clj", "writeback.clj", "zeta-zeros.wat", "zeta-zeros.wasm",
-  "build.mjs", "verify.mjs", "README.md"];
+  "build.mjs", "verify.mjs", "verify.clj", "oracle-receipt.mjs",
+  "integrate.clj", "run-integration.sh", "receipt.edn", "README.md"];
 for (const f of expected) {
   check(`olsl file present: ${f}`, existsSync(join(dir, f)));
 }
