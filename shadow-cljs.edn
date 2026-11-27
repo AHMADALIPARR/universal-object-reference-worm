@@ -1,0 +1,18 @@
+; Copyright (C) 2026 AHMADALIPARR
+; SPDX-License-Identifier: AGPL-3.0-only
+{:deps true
+ :builds
+ {:server {:target :node-script
+           :output-to "out/server.js"
+           :output-dir "out"
+           :main snapkitty.lisp.mcp/start!
+           :compiler-options {:optimizations :advanced}}
+  :test {:target :node-test
+         :output-to "out/tests.js"
+         :test-dir "test"
+         :ns-regexp "-test$"}
+  :browser {:target :browser
+            :output-dir "docs/js"
+            :asset-path "/snapkitty-clojure-lisp-bridge/js"
+            :modules {:main {:init-fn snapkitty.lisp.integration.world/init!}}
+            :compiler-options {:optimizations :advanced}}}}

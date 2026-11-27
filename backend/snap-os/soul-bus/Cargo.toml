@@ -1,0 +1,11 @@
+# Copyright (C) 2026 AHMADALIPARR
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "soul-bus"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+soul-agent = { path = "../soul-agent" }
+craft-crypto = { path = "../craft-crypto" }
+soulvm = { path = "../soulvm" }
