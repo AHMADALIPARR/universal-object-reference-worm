@@ -226,17 +226,18 @@ structure_gate() {
   # 5. Janet synthesis: the native Janet equivalence tests (K1
   # Lisp machine, 37 checks; K2 resonance, 36 checks; K3
   # chunking, 13 checks; K4 dedup, 17 checks; K5 SHA-1/uuid,
-  # 16 checks; K6 SHA-256, 10 checks) must pass. A failing
-  # test fails the gate.
-  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ]; then
-    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6
+  # 16 checks; K6 SHA-256, 10 checks; K7 embedding, 19
+  # checks) must pass. A failing test fails the gate.
+  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ] && [ -f "$ROOT/janet/test-embedding.janet" ]; then
+    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6 janet_out7
     if janet_out=$(cd "$ROOT/janet" && "$JANET" test.janet 2>&1) \
        && janet_out2=$(cd "$ROOT/janet" && "$JANET" test-resonance.janet 2>&1) \
        && janet_out3=$(cd "$ROOT/janet" && "$JANET" test-chunking.janet 2>&1) \
        && janet_out4=$(cd "$ROOT/janet" && "$JANET" test-dedup.janet 2>&1) \
        && janet_out5=$(cd "$ROOT/janet" && "$JANET" test-sha1.janet 2>&1) \
-       && janet_out6=$(cd "$ROOT/janet" && "$JANET" test-sha256.janet 2>&1); then
-      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1))"
+       && janet_out6=$(cd "$ROOT/janet" && "$JANET" test-sha256.janet 2>&1) \
+       && janet_out7=$(cd "$ROOT/janet" && "$JANET" test-embedding.janet 2>&1); then
+      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1); $(echo "$janet_out7" | tail -1))"
     else
       echo "FAIL structure: Janet synthesis tests failed:"
       echo "$janet_out" | sed 's/^/  /'
@@ -245,6 +246,7 @@ structure_gate() {
       echo "$janet_out4" | sed 's/^/  /'
       echo "$janet_out5" | sed 's/^/  /'
       echo "$janet_out6" | sed 's/^/  /'
+      echo "$janet_out7" | sed 's/^/  /'
       fail_count=$((fail_count + 1))
     fi
   else

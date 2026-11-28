@@ -39,15 +39,17 @@ appropriate.
 | K4 — Chunk overlap dedup | `dashboard/views/documents.cljs` + `random.cljs` | `dedup.janet` | 17/17 in `test-dedup.janet` |
 | K5 — SHA-1 UUID-v5-style IDs | `src/doomsun/solarium/util.cljs` | `uuid-v5.janet` + `sha1.janet` | 16/16 in `test-sha1.janet` |
 | K6 — SHA-256 digest helpers | `mcp/util.cljs` + `dump/serializer.cljs` + `dump/restore.cljs` | `sha256-digest.janet` | 10/10 in `test-sha256.janet` |
-| K7–K124 | see `audit/kernels.md` | not yet translated | — |
+| K7 — Embedding mean-pool + L2-normalize | `embedding/pipeline.cljs` + `embedding/model.cljs` | `embedding.janet` | 19/19 in `test-embedding.janet` |
+| K8–K124 | see `audit/kernels.md` | not yet translated | — |
 
 K1 is the flagship: the Lisp machine is the kernel that
 powered the bridge. K2 is the φ-power / TRS arithmetic. K3
 is the paragraph-aware text chunker. K4 is the chunk overlap
 dedup. K5 is the SHA-1 UUID. K6 is the SHA-256 digest
-helpers. The remaining 118 kernels are mapped in the audit
-and translated in the same pattern, one file per kernel
-family, each with its own equivalence tests.
+helpers. K7 is the embedding mean-pool + L2-normalize. The
+remaining 117 kernels are mapped in the audit and translated
+in the same pattern, one file per kernel family, each with
+its own equivalence tests.
 
 ## K1 — Lisp machine evaluator
 Original: `clojure/ahmad_lisp_machine.clj` — `evaluate`,
@@ -374,3 +376,48 @@ payload, stage-4 verify on match and on mismatch (throws
 the two digests differing, the restore-style verify of a
 serializer digest failing as it must, and the same-encoding
 verify passing.
+
+## K7 — Embedding invocation: mean-pool + L2-normalize
+
+Original: `src/doomsun/solarium/embedding/pipeline.cljs`
+(`embed-texts`, `embed-single`) and
+`src/doomsun/solarium/embedding/model.cljs` (`get-pipeline`).
+
+Janet: `embedding.janet`.
+
+### Deviations from the original (each documented in-code)
+
+- **D1 — the transformer is NOT reimplemented in Janet
+  (audit K7 point 13).** The mean-pool + L2-normalize math
+  runs inside `@huggingface/transformers` in the original;
+  the Janet version keeps that boundary as a NATIVE
+  INTERFACE: the embedding runtime is injected as a function
+  (text -> sequence of token-embedding vectors), and this
+  module applies the mean-pool + normalize contract to its
+  output. No model is downloaded, no transformer is
+  reimplemented, and no fake embedding is substituted.
+- **D2 — mean-pool + L2-normalize are implemented here as
+  pure functions** (`mean-pool`, `l2-normalize`) and tested
+  directly. This is the contract the pipeline fulfills: one
+  768-dim unit-norm vector per input text.
+- **D3 — the lazy singleton (pipeline-atom) is a runtime
+  concern, not a computation.** The Janet `embed-texts` /
+  `embed-single` take the runtime as an argument, so the
+  caching policy lives with the caller. No global mutable
+  pipeline atom is created here.
+- **D4 — fp32 vs double.** The original requests fp32 dtype
+  and converts the output to JS doubles via `.tolist` (audit
+  K7 point 5). Janet numbers are doubles throughout, so the
+  mean-pool and normalize run in double precision. The
+  unit-norm and cosine-similarity properties are exact in
+  either precision; the values agree to fp32 tolerance.
+
+### Verification (19/19 in `test-embedding.janet`)
+
+Mean-pool on 2x2, 3x3, single, and empty inputs; L2 norm
+and normalize (including the 3-4-5 triangle and the zero
+vector guard); cosine similarity (orthogonal, self, 45°);
+and `embed-one` / `embed-texts` against a stub runtime that
+returns fixed token embeddings — verifying the contract (one
+768-dim unit-norm vector per text, correct mean-pooled
+values), not a model.
