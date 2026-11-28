@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A JIT request is valid only if the SoulIR is sealed, the opt level is permitted (0 always, 1 needs trust >= 64, 2 needs trust >= 128), and 0 < gas <= allocation, with gas estimated at 10 per instruction.
 
 # kernels/constraints/jit-compile-policy.janet — K78: JIT
 # compile policy (opt level + gas budget).

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: djb2-hash is deterministic with h0 = 5381 and h(i+1) = ((h(i) * 33) XOR code(i)) mod 2^32 over UTF-16 code units, so the same string always yields the same 32-bit hash.
 
 # kernels/arithmetic/djb2.janet — K40: djb2 string hash
 # (WORM seal component).

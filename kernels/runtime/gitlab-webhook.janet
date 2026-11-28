@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-token accepts exactly when token equals secret, returning false on any length mismatch or nil, and handle-webhook dispatches only after a valid token, with an invalid token always yielding 401 and no dispatch.
 
 # kernels/runtime/gitlab-webhook.janet — K65: GitLab webhook
 # → ROBOB → Abzu → GitLab API.

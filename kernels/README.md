@@ -133,7 +133,7 @@ mathematical answers — results are computed, then asserted.
 | K108 — Receipt signing + Lean certificate generation | `dsssl-synthesis/refine-eval-append.mjs`; `verify_receipt.mjs`; `lean/append_certificate.lean` | `lowering/receipt-signing.janet` | 33/33 |
 | K109 — Receipt verification | `dsssl-synthesis/verify_receipt.mjs` | `lowering/receipt-verification.janet` | 15/15 |
 | K110 — Partition-number ASP recurrence (Euler pentagonal) | `skclisp-formal/partition_proof.lp`; `SELF_MODIFYING_PROOF.md` | `arithmetic/partition-numbers.janet` | 29/29 |
-| K111 — Lean proof synthesizer (ASP trace → Lean 4 sketch) | `skclisp-formal/synthesize_lean.py`; `run_partition_proof.sh` | `lowering/lean-synthesizer.janet` | 24/24 |
+| K111 — Lean proof synthesizer (ASP trace → complete Lean 4 proof) | `skclisp-formal/synthesize_lean.py`; `run_partition_proof.sh` | `lowering/lean-synthesizer.janet` | 36/36 |
 | K88 — BLAKE3 hash (pure Janet) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/blake3.janet` | 26/26 |
 | K89 — BLAKE3 verify (WASM wrapper) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/blake3-verify.janet` | 11/11 |
 | K90 — BLAKE3 verify (NASM stub, real verification) | `native/digest-verifier.asm` | `arithmetic/blake3-verify-stub.janet` | 13/13 |

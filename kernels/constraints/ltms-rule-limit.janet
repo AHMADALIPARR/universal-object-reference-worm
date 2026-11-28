@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: No module ever holds more than 80 rules: add-rule returns [:err ...] at the limit instead of adding, and complexity is count/80 with refactor flagged above 0.7.
 
 # kernels/constraints/ltms-rule-limit.janet — K34: LTMS
 # rule-limit guard + complexity metric.

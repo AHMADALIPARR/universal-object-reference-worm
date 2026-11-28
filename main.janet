@@ -386,7 +386,7 @@
   {:k 108 :title "Receipt signing + Lean certificate generation" :module "kernels/lowering/receipt-signing.janet" :test "kernels/lowering/test-receipt-signing.janet" :status :verified}
   {:k 109 :title "Receipt verification" :module "kernels/lowering/receipt-verification.janet" :test "kernels/lowering/test-receipt-verification.janet" :status :verified}
   {:k 110 :title "Partition-number ASP recurrence (Euler pentagonal)" :module "kernels/arithmetic/partition-numbers.janet" :test "kernels/arithmetic/test-partition-numbers.janet" :status :verified}
-  {:k 111 :title "Lean proof synthesizer (ASP trace \xE2\x86\x92 Lean 4 sketch)" :module "kernels/lowering/lean-synthesizer.janet" :test "kernels/lowering/test-lean-synthesizer.janet" :status :verified}
+  {:k 111 :title "Lean proof synthesizer (ASP trace \xE2\x86\x92 complete Lean 4 proof)" :module "kernels/lowering/lean-synthesizer.janet" :test "kernels/lowering/test-lean-synthesizer.janet" :status :verified}
   {:k 112 :title "Lisp machine step dispatch + run loop" :module "kernels/symbolic/lisp-step-dispatch.janet" :test "kernels/symbolic/test-lisp-step-dispatch.janet" :status :verified}
   {:k 113 :title "Mutation gate + journal + rollback/replay" :module "kernels/memory/mutation-gate-journal.janet" :test "kernels/memory/test-mutation-gate-journal.janet" :status :verified}
   {:k 114 :title "World construction, validation, allocation" :module "kernels/memory/world-construction.janet" :test "kernels/memory/test-world-construction.janet" :status :verified}

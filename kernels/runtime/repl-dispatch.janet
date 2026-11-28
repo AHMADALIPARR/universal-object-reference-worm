@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: History contains exactly the successfully parsed paren commands in arrival order, with parse errors, EmojiScript, and bare Lisp never recorded, and :clear leaves only its own entry.
 
 # kernels/runtime/repl-dispatch.janet — K35: REPL command
 # dispatch + history.

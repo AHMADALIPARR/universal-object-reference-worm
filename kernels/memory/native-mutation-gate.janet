@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The gate passes (error 255) iff all 8 checks pass in order, and the first failing check determines the error code.
 
 # kernels/memory/native-mutation-gate.janet — K27: NASM native
 # mutation gate + Blake3/Ed25519 bindings.

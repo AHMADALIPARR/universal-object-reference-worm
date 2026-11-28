@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The gravity thresholds partition every score into exactly one status - :alive iff score >= 0.6, :broken iff 0.3 <= score < 0.6, :orphan iff score < 0.3 - and classify-gravity agrees with K39 gravity-status on all scores.
 
 # kernels/arithmetic/prolog-gravity.janet — K49: Prolog
 # gravity classification and governance gating.

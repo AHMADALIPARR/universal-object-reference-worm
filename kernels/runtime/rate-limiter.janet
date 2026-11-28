@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: 0 <= tokens <= capacity at all times; refill is monotone in elapsed time and a failed rate-limited call leaves the limiter unchanged.
 
 # kernels/runtime/rate-limiter.janet — K10 token-bucket rate limiter.
 #

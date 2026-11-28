@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A collection reclaims exactly the unmarked objects, every marked root survives, and swept payloads are zeroed.
 
 # kernels/memory/immix-gc.janet — K86: Immix GC heap.
 #

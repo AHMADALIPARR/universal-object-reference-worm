@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Every record's seal is SHA-256 of its preimage, so forge-audit returns exactly the ids whose records were tampered with.
 
 # kernels/memory/forge-registry.janet — K56: FORGE
 # collision registry.

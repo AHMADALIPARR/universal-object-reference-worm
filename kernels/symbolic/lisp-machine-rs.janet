@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Evaluation is lexically scoped and deterministic: a lambda body runs in its defining environment extended by its parameters, car(cons a b) = a and cdr(cons a b) = b, and the same expression in the same environment always yields the same value.
 
 # kernels/symbolic/lisp-machine-rs.janet — K51: Lisp
 # tree-walking evaluator (Rust machine).

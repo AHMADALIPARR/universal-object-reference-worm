@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Unification is sound: the returned substitution makes the two terms equal when walked under it, and the occurs check rejects every cyclic binding.
 
 # kernels/symbolic/minikanren-unify.janet — K104:
 # miniKanren unification core (unify / deref /

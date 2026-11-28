@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: p(0) = 1 and for n >= 1, p(n) = sum over k != 0 with g_k <= n of (-1)^(k+1) * p(n - g_k), where g_k = k(3k-1)/2 for k = 1,-1,2,-2,... (generalised pentagonal numbers 1,2,5,7,12,15,...).
 
 # kernels/arithmetic/partition-numbers.janet — K110:
 # Partition-number ASP recurrence (Euler pentagonal

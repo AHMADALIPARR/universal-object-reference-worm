@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: synthesize-and-verify returns its input unchanged only when it is well-formed and hole-free (valid-ast?), and returns nil otherwise -- it never returns an ill-formed or hole-containing AST as verified.
 
 # kernels/algebra/liquid-haskell.janet — K72: LiquidHaskell
 # relational spec.

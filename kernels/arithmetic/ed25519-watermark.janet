@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-mark accepts iff the entry's full signature verifies for the signed data ENTITY:file:contentSha:ts recomputed from the entry's own fields, where contentSha = SHA-256(content).
 
 # kernels/arithmetic/ed25519-watermark.janet — K47:
 # Ed25519 signing + SHA-256 content hash (watermarking).

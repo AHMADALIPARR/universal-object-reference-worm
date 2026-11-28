@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: An accepted mutation advances the generation by exactly 1 and appends exactly one journal event; a rejected mutation leaves the world unchanged (atomicity).
 
 # kernels/memory/mutation-gate-journal.janet — K113:
 # Mutation gate + journal + rollback/replay.

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: compile-to-ir assigns SSA value ids sequentially from 0 in emission order, and the returned value is the top of the simulated stack (or 0 when the stack is empty).
 
 # kernels/arithmetic/emojiscript-ir.janet — EmojiScript
 # parse_bytecode + compile_to_ir (K99).

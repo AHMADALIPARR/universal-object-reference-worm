@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Evaluation is deterministic, and for list xs, car(cons x xs) = x and cdr(cons x xs) = xs.
 
 # kernels/symbolic/soulvm-evaluator.janet — K121: SoulVM /
 # sovereign-runtime evaluator (JS Lisp + EmojiScript).

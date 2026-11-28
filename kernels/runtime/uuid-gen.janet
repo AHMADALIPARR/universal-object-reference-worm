@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Every generated UUID matches the 8-4-4-4-12 lowercase-hex shape with version nibble 4 and variant nibble 8/9/a/b, and uuid-v4? accepts exactly those strings.
 
 # kernels/runtime/uuid-gen.janet — K37: UUID generation.
 #

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-receipt reports :all true iff all five checks hold -- signature (over the message that must equal the claimed receipt-content hash), receipt-content hash, Lean certificate hash, AST hash and code hash.
 
 # kernels/lowering/receipt-verification.janet — K109:
 # Receipt verification (independent checker).

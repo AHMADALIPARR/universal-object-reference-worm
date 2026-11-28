@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The stack is balanced - every binary op pops two values and pushes one - division is floor division (rounding toward -inf), and :Ret halts with the stack top as the result.
 
 # kernels/symbolic/emojiscript-vm-orch.janet — K46:
 # EmojiScript stack virtual machine (orchestrator's

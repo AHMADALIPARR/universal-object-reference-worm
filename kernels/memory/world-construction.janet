@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: allocate-object assigns strictly increasing fresh ids, and get-object returns exactly the object stored under each id.
 
 # kernels/memory/world-construction.janet — K114: World
 # construction, validation, and allocation.

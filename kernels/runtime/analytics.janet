@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The sum of the docs-by-date counts equals the number of points with a :created_at, and chunk-sizes has exactly one entry per input point.
 
 # kernels/runtime/analytics.janet — K13 analytics
 # aggregation: date frequencies + chunk-size distribution.

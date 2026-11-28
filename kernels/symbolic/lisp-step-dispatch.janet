@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The step function is a total deterministic function on (state, input) - step(s, i) = step(s, i): the same state and input always yield the same next state, world, and result.
 
 # kernels/symbolic/lisp-step-dispatch.janet — K112: Lisp
 # machine step dispatch + run loop (the VM core).

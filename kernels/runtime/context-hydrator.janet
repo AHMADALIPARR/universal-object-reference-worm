@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: hydrator-get returns exactly the last snapshot hydrated for a soul, age is max(0, now minus timestamp) so it never goes negative, and a missing soul is always stale.
 
 # kernels/runtime/context-hydrator.janet — K79: Context
 # hydrator.

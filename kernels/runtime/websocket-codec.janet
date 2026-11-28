@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: decode-frame of encode-frame of a text returns the original text, and decode-frames consumes exactly the complete frames, leaving only incomplete trailing bytes in :rest.
 
 # kernels/runtime/websocket-codec.janet — K45: WebSocket
 # frame codec (orchestrator relay).

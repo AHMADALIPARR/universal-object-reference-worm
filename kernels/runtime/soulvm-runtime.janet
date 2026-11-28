@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Minted capability rights are always a subset of the parent rights, so rights can only shrink on delegation, and gas-estimate is exactly 10 per instruction in the function body.
 
 # kernels/runtime/soulvm-runtime.janet — K85: SoulVM runtime
 # + Cranelift JIT + bridge + genesis.

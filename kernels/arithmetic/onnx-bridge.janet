@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Model embeddings are L2-normalized (unit length, so cosine similarity is the dot product), and semantic-search returns candidates with similarity > threshold sorted in descending similarity order.
 
 # kernels/arithmetic/onnx-bridge.janet — K122: ONNX
 # embedding bridge (tokenize -> mean-pool -> cosine

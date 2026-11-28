@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: execute! appends exactly one generation per request, sealed as SHA-256 of its FORGE-OUT preimage, so a fixed clock makes generation deterministic.
 
 # kernels/memory/forge-engine.janet — K57: FORGE
 # generation engine.

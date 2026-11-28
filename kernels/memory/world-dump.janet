@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Every vault dump's prev-seal equals its predecessor's seal, and vault-verify-chain holds iff every seal recomputes and the links match.
 
 # kernels/memory/world-dump.janet — K55: World dump / vault /
 # checkpoint chain.

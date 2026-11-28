@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A chain verifies iff every entry's seal/sha recomputes from its fields and its :prev equals the previous entry's seal (genesis head for entry 0) - append-only predecessor continuity.
 
 # kernels/arithmetic/worm-seal.janet — K41: SHA-256 hash-chain
 # seal and verification (WORM ledger).

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The gate passes (error 255) iff checks 1, 2, 3, and 8 pass — checks 4-7 are unimplemented and never fail — and the first failing check determines the error code.
 
 # kernels/memory/mutation-validate-gate.janet — 8-point mutation
 # validation gate (K96).

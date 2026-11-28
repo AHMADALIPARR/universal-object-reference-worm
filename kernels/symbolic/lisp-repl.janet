@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: History contains exactly the successful evaluations, in input order, and every run ends by attempting an exit checkpoint, even on quit, EOF, or error.
 
 # kernels/symbolic/lisp-repl.janet — K67: Lisp REPL.
 #

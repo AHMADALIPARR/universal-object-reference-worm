@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The journal is append-only and accepts only gate-passing events (generation-before < generation-after, digests differ, non-empty operation), with strictly increasing mutation ids.
 
 # kernels/memory/mutation-journal.janet — K24: Mutation
 # journal gate.

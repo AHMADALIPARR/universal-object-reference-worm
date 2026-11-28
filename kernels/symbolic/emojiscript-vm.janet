@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The stack is balanced: every binary op pops exactly two values and pushes exactly one, :Ret halts with the stack top as the result, and :steps counts exactly the instructions executed.
 
 # kernels/symbolic/emojiscript-vm.janet — K19: EmojiScript
 # stack VM.

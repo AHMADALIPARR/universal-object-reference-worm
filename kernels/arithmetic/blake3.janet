@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: blake3 is a pure deterministic function of its input, always returning exactly 32 bytes, matching the official BLAKE3 test vectors at every tested length.
 
 # kernels/arithmetic/blake3.janet — pure-Janet BLAKE3 (K88).
 #

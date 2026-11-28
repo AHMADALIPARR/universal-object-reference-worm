@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: total-lines equals the sum of per-language lines, files equals the sum of per-language file counts, each real path is counted at most once, and languages rank by lines descending with ties by name ascending.
 
 # kernels/runtime/repo-metrics.janet — K50: Repository
 # metric aggregation (line/file counting + git stats).

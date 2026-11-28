@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A shut-down agent never becomes alive again and rejects every load and call, and broadcast returns exactly one result per registered soul in ascending soul-id order, with one failed soul never affecting the others.
 
 # kernels/runtime/soul-agent.janet — K83: Soul agent + bus.
 #

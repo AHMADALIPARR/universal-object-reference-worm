@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-ed25519-stub accepts iff [S]B = R + [k]A with k = SHA-512(R || A || M) mod L (RFC 8032), for a 64-byte signature and 32-byte public key - real verification, not the NASM stub's assume-valid.
 
 # kernels/arithmetic/ed25519-verify-stub.janet — Ed25519
 # verification for the NASM STUB (K93), implemented as REAL

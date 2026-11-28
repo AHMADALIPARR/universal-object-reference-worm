@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The stack is balanced across a well-formed program: every word consumes and produces a fixed number of stack items, and underflow errors instead of corrupting the stack.
 
 # kernels/symbolic/forth-vm.janet — K42: Forth stack virtual
 # machine.

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Each doc_id appears at most once in the results, results are sorted by score descending, and every snippet is at most 503 characters.
 
 # kernels/runtime/search-dedup.janet — K11 search dedup +
 # rank + snippet truncate.

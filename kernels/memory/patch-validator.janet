@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A patch applies iff every opcode is in the 31-opcode whitelist and the new instructions differ from the old.
 
 # kernels/memory/patch-validator.janet — K25: Opcode
 # whitelist patch validation.

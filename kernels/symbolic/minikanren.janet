@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: evalo is the relational semantics of the expression language: every value it returns is a value the expression evaluates to in the given environment, and unify never mutates its input substitution.
 
 # kernels/symbolic/minikanren.janet — K59: miniKanren
 # relational evaluator evalo + unify.

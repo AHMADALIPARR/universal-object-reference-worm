@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The grove/sexpr conversion is a round-trip: grove->sexpr(parse-grove(sexpr->sgml(s))) = s for every well-formed s-expression, and a mismatched or unclosed tag errors instead of returning a partial tree.
 
 # kernels/symbolic/sgml-grove.janet — K103: SGML grove parser
 # (SGML -> tree / S-expr).

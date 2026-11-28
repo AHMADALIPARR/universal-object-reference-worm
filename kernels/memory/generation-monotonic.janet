@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: generation-monotonic? returns true iff after > before under signed 64-bit comparison.
 
 # kernels/memory/generation-monotonic.janet — generation
 # monotonicity helper (K97).

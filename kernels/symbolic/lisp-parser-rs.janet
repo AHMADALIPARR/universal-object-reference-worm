@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Parsing allocates a proper heap Cons chain containing exactly the parsed forms in order, every cell index resolves to an allocated cell, and interning assigns each distinct symbol one stable id.
 
 # kernels/symbolic/lisp-parser-rs.janet — K52: Lisp
 # s-expression parser (Rust machine).

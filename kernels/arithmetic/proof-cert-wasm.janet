@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A certificate is valid iff it is exactly 157 bytes with theorem_id in [0x0001, 0x000B], theorems_covered != 0, machine_state_invariants != 0, optimization_level <= 2, and backend in {"x86_64", "aarch64", "wasm32"} (error 0 = valid, 1 = gate failure, 2 = wrong size).
 
 # kernels/arithmetic/proof-cert-wasm.janet — proof certificate
 # validation (K98).

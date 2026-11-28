@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Allocated blocks are pairwise disjoint and size-aligned, and freeing a block returns it to the free set where buddy pairs coalesce into larger blocks.
 
 # kernels/memory/buddy-alloc.janet — K82: Buddy allocator.
 #

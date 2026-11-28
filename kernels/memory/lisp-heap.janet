@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A sweep frees exactly the unmarked non-nil cells, every marked cell survives, and freed indices return to the free list for reuse.
 
 # kernels/memory/lisp-heap.janet — K53: Lisp agent heap,
 # mark-and-sweep.

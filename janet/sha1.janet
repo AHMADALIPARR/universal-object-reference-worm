@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: sha1-hex is deterministic: the same input always yields the same 160-bit digest, matching the FIPS 180-1 test vectors.
 
 # janet/sha1.janet — SHA-1 (FIPS 180-1), pure Janet.
 #

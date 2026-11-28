@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: compile-lisp maps each form structurally -- an s-expression compiles to its head with its arguments compiled recursively -- so the compiled tree has exactly the shape of the source form.
 
 # kernels/transforms/form-compiler.janet — K17: Form→knowledge
 # compiler.

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: phi^n = F(n)*phi + F(n-1) for all n >= 0; N(A*phi + B) = -A^2 + A*B + B^2.
 
 # janet/resonance.janet — K2: Fibonacci φ-power / TRS exact
 # arithmetic.

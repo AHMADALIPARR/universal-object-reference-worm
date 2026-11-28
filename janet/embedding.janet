@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: l2-normalize(v) has unit L2 norm (||v||_2 = 1 for nonzero v), so embed-one/embed-texts return one unit-norm vector per text and cosine-similarity of normalized vectors equals their dot product.
 
 # janet/embedding.janet — K7: Embedding invocation: mean-pool
 # + L2-normalize, 768-dim fp32.

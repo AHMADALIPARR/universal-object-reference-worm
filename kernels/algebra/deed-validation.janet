@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: validate-deed is valid iff all eight checks V1-V8 pass, in particular allowed and restricted actions are disjoint, the seal covers every spec-required field, and no blocked action appears in allowed.
 
 # kernels/algebra/deed-validation.janet — K44: Deed
 # validation rule evaluation (V1–V8).

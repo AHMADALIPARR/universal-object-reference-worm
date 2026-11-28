@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Reference integrity of evaluation: evaluation introduces no dangling reference - every reference introduced resolves to an existing object with the digest it names.
 
 # kernels/symbolic/lisp-bridge-js.janet — K66: JS Lisp evaluator.
 #

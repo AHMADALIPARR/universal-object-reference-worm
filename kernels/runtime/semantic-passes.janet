@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: run-all-passes always runs telemetry, policy, sealing, then rights in that order, with sealing running even on DENIED, and policy decides ALLOWED exactly when the violation list is empty.
 
 # kernels/runtime/semantic-passes.janet — K74: Semantic passes
 # router.

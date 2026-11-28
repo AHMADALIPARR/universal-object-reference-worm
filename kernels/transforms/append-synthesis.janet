@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: append-lists satisfies [] ++ ys = ys and (h::t) ++ ys = h :: (t ++ ys), and validate-candidate reports SAT iff the candidate AST holds on every example -- its :is-correct flag is never consulted.
 
 # kernels/transforms/append-synthesis.janet — K107:
 # Append synthesis + structural validation.

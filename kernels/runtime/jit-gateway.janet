@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The verify endpoint always returns valid false, so an unverified claim is never reported valid, and a seal is reported verified true only when the injected bifrost spawn succeeds.
 
 # kernels/runtime/jit-gateway.janet — K63: JIT HTTP gateway.
 #

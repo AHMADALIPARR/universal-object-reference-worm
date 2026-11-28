@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: embed returns one fixed-dim vector equal to the element-wise mean of last_hidden_state over the sequence dimension, and load-model! creates a session only if SHA-256(model) equals the expected hash.
 
 # janet/onnx-embedding.janet — K8: ONNX MiniLM embedding,
 # 384-dim.

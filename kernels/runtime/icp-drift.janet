@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: detect-drift reports drifted exactly when a stored baseline hash differs from the current hash, with no baseline meaning no drift, and identical snapshots always hash identically.
 
 # kernels/runtime/icp-drift.janet — K48: ICP state-drift
 # detection (hash comparison).

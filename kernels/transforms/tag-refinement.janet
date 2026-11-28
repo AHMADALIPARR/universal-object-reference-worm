@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: self-correct returns valid only when all refinement errors are resolved within 5 iterations, never auto-patches a sealed tag, and clamps any corrected confidence into [0, 1].
 
 # kernels/transforms/tag-refinement.janet — K71: Tag refinement
 # + self-correction.

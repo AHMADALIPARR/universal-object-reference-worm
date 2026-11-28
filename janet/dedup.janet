@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: find-overlap returns the longest suffix of a that is a prefix of b, so deduplicate-chunks joins adjacent chunks with the overlap counted exactly once.
 
 # janet/dedup.janet — K4: Chunk overlap dedup / longest
 # suffix-prefix join.

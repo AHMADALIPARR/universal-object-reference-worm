@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Confidence decays as conf * exp(-0.0001 * age) with age clamped at 0, so a non-negative confidence stays non-negative and halves every ln 2 / 0.0001 ms, and is outdated below 0.15.
 
 # kernels/constraints/ltms-decay.janet — K32: LTMS
 # exponential confidence decay.

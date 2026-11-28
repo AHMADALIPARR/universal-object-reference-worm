@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: deserialize(serialize(cert)) is the identity on a valid 157-byte certificate, and valid? holds exactly when the hash is 32 bytes, the signature 64, the public key 32, coverage is non-zero, the backend is x86_64 or aarch64, and the opt level is in 0..2.
 
 # kernels/constraints/proof-cert-codec.janet — K118: Lean
 # proof-certificate codec (157-byte binary format).

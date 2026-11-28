@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A handler only ever runs on validated params containing exactly the schema fields, with unknown keys stripped and defaults applied, and any validation failure or handler throw becomes a tool-error, never a crash.
 
 # kernels/runtime/mcp-dispatch.janet — K36: MCP tool
 # dispatch + zod validation.

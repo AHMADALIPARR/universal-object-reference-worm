@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The pipeline is a hash chain: each phase's tag carries the previous phase's content id, the receipt verifies the five-phase chain, and compile-forward/compile-backward are inverses on single-operation arithmetic forms.
 
 # kernels/symbolic/relational-pipeline.janet — K60:
 # relational tag pipeline + EmojiScript stack VM.

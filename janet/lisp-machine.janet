@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Evaluation is deterministic: (quote x) returns x unevaluated, car(cons a b) = a and cdr(cons a b) = b, and +, -, * are exact checked i64 arithmetic (overflow errors, never wraps).
 
 # janet/lisp-machine.janet — K1: Lisp machine evaluator.
 #

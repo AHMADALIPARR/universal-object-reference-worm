@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: dump is a deterministic function of the world: equal worlds produce equal dumps and equal SHA-256 payload digests.
 
 # kernels/memory/world-serializer.janet — K21: Deterministic
 # world serializer.

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: A successful 8-gate append increments the ledger generation by exactly 1, marks the entry :verified with hash = SHA-256 of its 160-byte canonical serialization, and a sealed ledger accepts no further appends.
 
 # kernels/constraints/jit-ledger.janet — K30: JIT ledger:
 # event hashing, signing, 8-gate append, JSONL codec, stats.

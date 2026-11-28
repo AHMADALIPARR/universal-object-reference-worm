@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: render escapes & < > " ' in that order with & first, so no user text can break out of an element or attribute, and void elements are emitted with no closing tag.
 
 # kernels/transforms/hiccup.janet — K14 Hiccup HTML renderer
 # + escaping.

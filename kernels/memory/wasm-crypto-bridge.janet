@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: compile-with-proof-browser returns "compiled" iff the proof certificate, the Blake3 digest, and the Ed25519 signature all validate.
 
 # kernels/memory/wasm-crypto-bridge.janet — K28: WASM crypto
 # bridge: Blake3 / Ed25519 / proof certificates.

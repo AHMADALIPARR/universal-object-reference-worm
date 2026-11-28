@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The value and frame stacks are LIFO: pop-value/pop-frame after a push returns the pushed value and restores the prior state.
 
 # kernels/memory/explicit-state.janet — K23: Explicit
 # machine state + stack ops.

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-chain accepts iff the first entry's prev-hash is the 64-zero genesis, every later entry's prev-hash equals its predecessor's this-hash, and every this-hash equals SHA-256("prev:ts:json(data)").
 
 # kernels/arithmetic/gitlab-worm-chain.janet — K64: GitLab
 # WORM chain.

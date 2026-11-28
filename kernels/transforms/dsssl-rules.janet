@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: eval-rule preserves the context: process-children returns exactly the children after the leading :key value pairs, and a refinement node becomes VERIFIED-AST-NODE iff its :status is CANDIDATE_2, else MUTATE-BACKTRACK-NODE.
 
 # kernels/transforms/dsssl-rules.janet — K106:
 # DSSSL rule evaluator (S-expr rule language).

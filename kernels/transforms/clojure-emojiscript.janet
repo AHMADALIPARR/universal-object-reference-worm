@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: compile-clojure resolves every Jump/JumpIf label to its recorded bytecode index (erroring on an unknown label), and link-for-k19 replaces each Push index with the actual constant value, so no label or index survives into the linked bytecode.
 
 # kernels/transforms/clojure-emojiscript.janet — K120:
 # Clojure -> EmojiScript compiler.

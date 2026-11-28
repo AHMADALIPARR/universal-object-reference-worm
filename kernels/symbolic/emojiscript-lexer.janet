@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Lexing is deterministic and arity-exact: each emoji sigil maps to exactly one opcode, and every arg-consuming op consumes exactly its declared number of preceding Push values, in source order.
 
 # kernels/symbolic/emojiscript-lexer.janet — K18: EmojiScript
 # lexer.

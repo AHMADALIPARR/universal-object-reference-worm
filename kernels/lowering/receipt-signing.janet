@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: The receipt-content hash is SHA-256 over version, algorithm, synthesis and hashes with the timestamp excluded, and the signature is over that hash -- so the same content always yields the same hash and signature message regardless of when it was built.
 
 # kernels/lowering/receipt-signing.janet — K108:
 # Receipt signing + Lean certificate generation.

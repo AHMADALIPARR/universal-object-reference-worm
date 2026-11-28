@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Every event CID is the SHA-256 of its canonical envelope bytes, and a WORM blob once sealed can never be overwritten -- re-reading it re-checks that its bytes still hash to its CID.
 
 # kernels/constraints/bifrost-audit.janet — K77: Bifrost
 # audit chain (CID / seal / DAG / WORM / verify).

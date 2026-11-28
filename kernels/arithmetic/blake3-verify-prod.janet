@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-blake3-prod returns valid iff BLAKE3(payload) equals the expected 32-byte digest byte-for-byte (error 0 = match, 1 = mismatch, 2 = invalid input).
 
 # kernels/arithmetic/blake3-verify-prod.janet — BLAKE3 verification
 # for the NASM PRODUCTION variant (K91), implemented in Janet.

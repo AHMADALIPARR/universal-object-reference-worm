@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Downgrade is monotone and non-negative: the result is always >= 0, shift 0 returns the 32-bit-coerced rights unchanged, and a larger shift never increases the result.
 
 # kernels/symbolic/capability-downgrade.janet — K20:
 # Capability downgrade shift.

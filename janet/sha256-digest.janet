@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: sha256 is deterministic (same input always yields the same 256-bit hex digest) and stage-4-verify-integrity passes exactly when the recomputed digest equals the expected digest.
 
 # janet/sha256-digest.janet — K6: SHA-256 digest helpers.
 #

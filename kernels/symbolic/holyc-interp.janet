@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Execution is sequential and deterministic: statements run in source order, a variable read after assignment returns the assigned value, and the seal is the hash of exactly the log lines produced.
 
 # kernels/symbolic/holyc-interp.janet — K58: HolyC
 # mini-interpreter.

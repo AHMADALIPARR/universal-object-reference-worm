@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-blake3-stub returns valid iff BLAKE3(payload) equals the expected 32-byte digest byte-for-byte (error 0 = match, 1 = mismatch, 2 = invalid input) - real verification, not the NASM stub's assume-valid.
 
 # kernels/arithmetic/blake3-verify-stub.janet — BLAKE3 verification
 # for the NASM STUB (K90), implemented as REAL verification.

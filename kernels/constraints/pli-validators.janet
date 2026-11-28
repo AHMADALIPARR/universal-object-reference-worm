@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Object IDs are valid only in 1..2147483647, generations only when strictly increasing, and primitive kinds 1..7 are disjoint from composite kinds 8..16.
 
 # kernels/constraints/pli-validators.janet — K119: PL/I
 # primitive-type validators + invariant checkers + tests.

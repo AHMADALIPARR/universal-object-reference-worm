@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: merge-tags returns distinct(existing ++ new) in first-occurrence order and remove-tags drops exactly the tags in the remove-set, preserving the order of the rest.
 
 # kernels/transforms/tags.janet — K12 tag frequency
 # aggregation + set merge/remove.

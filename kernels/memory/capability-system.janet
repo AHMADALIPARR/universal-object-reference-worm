@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Rights never amplify: restrict, mint, and seal only remove rights, never add one the source lacked.
 
 # kernels/memory/capability-system.janet — K87: Silverback
 # capability system.

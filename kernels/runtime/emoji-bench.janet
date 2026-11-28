@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: total-time-ms equals end minus start, avg-time-ms equals total divided by iterations, ops-per-sec equals 1000 times iterations divided by total (0 when total is 0), and :result is the last execution result.
 
 # kernels/runtime/emoji-bench.janet — K38: Emoji benchmark
 # timing.

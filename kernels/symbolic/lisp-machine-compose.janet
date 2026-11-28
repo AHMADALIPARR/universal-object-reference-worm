@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Checkpoint/restore is the identity on observable machine state: restoring a checkpoint returns a machine with the same tick, definitions, and evaluation results.
 
 # kernels/symbolic/lisp-machine-compose.janet — K81:
 # LispMachine composition.

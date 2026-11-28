@@ -58,11 +58,21 @@
 % (the relative consult below requires the working directory to
 % be proofs/grh-graph, where uorw-embeddings.pl lives).
 :- consult('uorw-embeddings.pl').
+% Kernel contracts (K1-K124 computational substrate): structured
+% contract facts, compatibility, interference obligations, and
+% safety/liveness properties. The contracts file is the source
+% of truth for what each kernel guarantees and what status each
+% guarantee carries (declared / tested / kernel_verified).
+:- consult('uorw-contracts.pl').
 
 :- dynamic(uc_proved/1).
 :- dynamic(uc_prop_status/2).
 :- dynamic(uc_derived/2).
 :- dynamic(uc_var_counter/1).
+% Synthesized artifacts (knowledge accumulation): a synthesized
+% artifact plus its derivation, recorded so later synthesis can
+% build on it. uc_synthesized(Artifact, Derivation).
+:- dynamic(uc_synthesized/2).
 
 % ------------------------------------------------------------------
 % List helpers (own implementations; no library modules).
@@ -997,6 +1007,50 @@ uc_mark_proved(Prop) :-
     assertz(uc_proved(Prop)).
 uc_status(Prop,Status) :-
     ( uc_prop_status(Prop,Status) -> true ; Status=unchecked ).
+
+% ------------------------------------------------------------------
+% Kernel contracts (uorw-contracts.pl): status roles enforced here.
+%   kernel_verified = foundation, usable as a premise, but ONLY
+%     within the proved scope recorded in the contract.
+%   tested = constraint: must be respected, never a proof step.
+%   declared = obligation: blocks any verified claim that depends
+%     on it.
+% A verified component contract alone does NOT establish that a
+% generated composition is correct (see uc_composition_correct/1
+% in uorw-contracts.pl): composition correctness needs the
+% compatibility implications AND the interference obligations.
+% ------------------------------------------------------------------
+% uc_contract_invariant_kernel(Prop, Kernel): Prop is (unifiable
+% with) the invariant of Kernel's contract.
+uc_contract_invariant_kernel(Prop, Kernel) :-
+    contract(Kernel, spec(Invariant, _, _, _, _, _, _), _, _),
+    copy_term(Invariant, InvCopy),
+    unify_with_occurs_check(InvCopy, Prop).
+% uc_seed_contract_foundations/0: seed the kernel_verified
+% contracts' invariants into uc_proved/1, so the composer may use
+% them as premises (within proved scope). Tested contracts are
+% constraints, not premises; declared contracts are obligations,
+% not premises. Only kernel_verified is seeded.
+uc_seed_contract_foundations :-
+    forall(uc_foundation(_Kernel, Invariant), uc_mark_proved(Invariant)).
+% uc_report_kernel_checked/1 (guarded): a proposition that IS a
+% kernel contract's invariant may be marked kernel-checked only
+% when that contract is kernel_verified. A tested or declared
+% contract's invariant cannot be kernel-checked -- the guard fails
+% and the proposition stays unchecked. Propositions that are not
+% a kernel contract's invariant are unaffected (the external
+% interface's report stands, as before).
+uc_report_kernel_checked_guarded(Prop) :-
+    ( uc_contract_invariant_kernel(Prop, Kernel) ->
+        contract_status(Kernel, kernel_verified)
+    ; true ),
+    uc_set_status(Prop,'kernel-checked'),
+    uc_mark_proved(Prop).
+% uc_record_synthesis/3 (knowledge accumulation) is defined in
+% uorw-contracts.pl (consulted above): it records a synthesized
+% artifact plus its derivation in the graph, so later synthesis
+% can build on it. The artifact is usable as a premise only when
+% its status is kernel_verified (uc_synthesized_usable/1).
 
 % ------------------------------------------------------------------
 % Demo driver. uc_demo/0: loads the graph, builds retrieval,

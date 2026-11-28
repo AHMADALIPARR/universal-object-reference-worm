@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Inversion is an involution that swaps children at every node: invert(invert(t)) = t, left_out = right_in and right_out = left_in at each node, and the multiset of values is preserved.
 
 # kernels/symbolic/tree-invert.janet — K61: tree-invert
 # synthesis demo.

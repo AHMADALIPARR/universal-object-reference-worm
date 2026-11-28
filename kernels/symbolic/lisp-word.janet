@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Environment lookup is lexically scoped: env-get follows the parent chain to the defining frame, define binds only in its own frame, set! writes the frame that defined the name, and interning is a bijection between names and ids.
 
 # kernels/symbolic/lisp-word.janet — K54: Lisp environment
 # store + word/symbol model.

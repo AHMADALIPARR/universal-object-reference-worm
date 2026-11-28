@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: verify-ed25519-prod accepts iff [S]B = R + [k]A with k = SHA-512(R || A || M) mod L (RFC 8032), for a 64-byte signature and 32-byte public key (error 0 = valid, 1 = invalid, 2 = invalid input).
 
 # kernels/arithmetic/ed25519-verify-prod.janet — Ed25519
 # verification for the NASM PRODUCTION variant (K94),

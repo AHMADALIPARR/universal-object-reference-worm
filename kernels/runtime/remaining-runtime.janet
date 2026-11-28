@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: blake3-verify reports valid only when blake3 of the payload equals the expected digest, with error-code 0 on match, 1 on mismatch, and 2 on invalid input.
 
 # kernels/runtime/remaining-runtime.janet — K124:
 # remaining runtime kernels in scope.

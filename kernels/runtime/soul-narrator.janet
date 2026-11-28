@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: narrate is a total deterministic function on the seven known event kinds, so the same event always yields the same string, and it errors only on an unknown kind.
 
 # kernels/runtime/soul-narrator.janet — K84: Soul narrator.
 #

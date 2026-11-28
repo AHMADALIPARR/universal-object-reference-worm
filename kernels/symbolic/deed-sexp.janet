@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Parsing is structure-preserving: a balanced s-expression parses to the nested list of exactly its atoms in order, and unbalanced input errors instead of returning a partial tree.
 
 # kernels/symbolic/deed-sexp.janet — K43: S-expression
 # parsing (deed rules and crawl data).

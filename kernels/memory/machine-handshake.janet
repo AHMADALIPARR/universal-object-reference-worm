@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: batch-eval's chain seal is the first 16 hex chars of SHA-256 over the ":"-joined per-evaluation seals, so identical sources in identical order give an identical chain seal.
 
 # kernels/memory/machine-handshake.janet — K73: Machine-client
 # handshake / seal chain.

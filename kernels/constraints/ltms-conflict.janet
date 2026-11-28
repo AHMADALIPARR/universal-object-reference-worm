@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: resolve-conflict always returns the fact with highest priority, then highest confidence, with exact ties going to the earliest fact in input order (nil when no fact claims the value).
 
 # kernels/constraints/ltms-conflict.janet — K31: LTMS
 # conflict resolution.

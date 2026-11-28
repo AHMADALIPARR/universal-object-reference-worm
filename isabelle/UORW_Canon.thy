@@ -263,12 +263,28 @@ argument for @{term enc} below.\<close>
 lemma enc_size_table:
   assumes "(k, v) \<in> set (sort_entries kvs)"
   shows "size v < size (CTable kvs)"
-  using assms by (simp add: set_sort_entries)
+proof -
+  have hmem : "(k, v) \<in> set kvs" using assms by (simp add: set_sort_entries)
+  have hle : "size v \<le> size_list (size_prod (\<lambda>x. 0) size) kvs"
+    by (rule size_list_estimation'[OF hmem]) simp
+  have hsize : "size (CTable kvs) = Suc (size_list (size_prod (\<lambda>x. 0) size) kvs)" by simp
+  show ?thesis using hle hsize by arith
+qed
 
 lemma enc_size_seq:
   assumes "v \<in> set vs"
   shows "size v < size (CSeq vs)"
-  using assms by simp
+proof -
+  have hle : "size v \<le> size_list size vs"
+    by (rule size_list_estimation'[OF assms]) simp
+  have hsize : "size (CSeq vs) = Suc (size_list size vs)" by simp
+  show ?thesis using hle hsize by arith
+qed
+
+lemma size_CTable: "size (CTable kvs) = Suc (size_list (size_prod (\<lambda>x. 0) size) kvs)"
+  by simp
+lemma size_CSeq: "size (CSeq vs) = Suc (size_list size vs)"
+  by simp
 
 function enc :: "cval \<Rightarrow> nat list" where
   "enc CNil = [0]"
@@ -283,7 +299,7 @@ function enc :: "cval \<Rightarrow> nat list" where
 | "enc (CSeq vs) = 8 # u32be (length vs) @ concat (map enc vs)"
   by pat_completeness auto
 termination
-  by (relation "measure size") (auto simp add: set_sort_entries enc_size_table enc_size_seq)
+  by (relation "measure size") (auto simp add: set_sort_entries size_CTable[symmetric] size_CSeq[symmetric] enc_size_table enc_size_seq)
 
 text \<open>A canonical value has its table keys sorted, recursively.\<close>
 

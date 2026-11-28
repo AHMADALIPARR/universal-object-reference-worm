@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: ancestors returns the concept together with its full transitive closure under is-a, sorted, with cycles terminated by the visited set.
 
 # kernels/constraints/ltms-subsumption.janet — K33: LTMS
 # subsumption transitive closure.

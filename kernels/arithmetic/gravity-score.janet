@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: gravity = (lines * dep_fan_out * recursion_depth) / total_lines (0 when total_lines is 0), and the status thresholds partition every score into exactly one of :alive (>= 0.6), :broken ([0.3, 0.6)), :orphan (< 0.3).
 
 # kernels/arithmetic/gravity-score.janet — K39: Gravity scoring
 # (repo load-bearing score).

@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: validate-mutation is valid iff all 8 gates hold at once - event_id != 0, generation <= 0x7FFFFFFF, source/bytecode/native hashes 32 bytes, signature 64 bytes, source != bytecode and bytecode != native, and source hash not all-zeros (error 0 = valid, 1 = any gate fails).
 
 # kernels/arithmetic/validate-mutation.janet — 8-point mutation
 # validation gate (K95).

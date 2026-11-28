@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: sigil-program-lower maps each SigilOp to exactly one SoulFunc op in order (push to i64-const, bin-op to the matching i64/f64 op, jump to br, cap-gate to cap-check), preserving program order.
 
 # kernels/runtime/dialect-compilers.janet — K80: Dialect
 # compilers (EmojiScript / PoetCode / Scratch → SoulFunc).

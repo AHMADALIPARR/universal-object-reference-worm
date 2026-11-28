@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Every chunk after the first begins with the last `overlap` bytes of the previous chunk (overlap carry), and text of length <= max-chars returns unchanged as a single chunk.
 
 # janet/chunking.janet — K3: Paragraph-aware text chunker
 # with overlap.

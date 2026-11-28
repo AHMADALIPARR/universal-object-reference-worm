@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Each broadcast writes exactly one identical SSE frame to every live client on the channel, and only clients whose write throws are removed.
 
 # kernels/runtime/sse.janet — K15 SSE broadcast + polling.
 #

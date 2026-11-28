@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: restore(dump(w)) = w for every well-formed world, and any stage failure returns {:error ...} instead of a partial world.
 
 # kernels/memory/world-restore.janet — K22: Defensive
 # restore, 5-stage validation.

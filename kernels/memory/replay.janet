@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Replaying a journal from a base world reproduces the exact state, each accepted event advancing the generation by exactly 1; rollback restores only a strictly earlier generation.
 
 # kernels/memory/replay.janet — K26: Deterministic replay +
 # rollback.

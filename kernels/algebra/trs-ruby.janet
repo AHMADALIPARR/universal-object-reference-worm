@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: TRS is the sum over the four symbols of bias * phi^(depth+1) with phi = (1+sqrt 5)/2, and compute-norm is TRS times its phi-hat conjugate sum.
 
 # kernels/algebra/trs-ruby.janet — K62: TRS / φ
 # orchestrator arithmetic.

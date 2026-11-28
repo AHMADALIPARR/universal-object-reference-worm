@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: Parsing is structure-preserving: a balanced s-expression parses to the tree of exactly its forms in order, interning maps each distinct symbol to one stable id, and unbalanced input errors instead of returning a partial tree.
 
 # kernels/symbolic/sexp-reader.janet — K16: S-expression reader.
 #

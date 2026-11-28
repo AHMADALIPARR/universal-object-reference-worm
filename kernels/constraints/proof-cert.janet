@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: validate-proof-cert accepts only when the signature verifies, every bytecode-required theorem is covered, invariant bits 0-2 are all set, and the backend is x86_64 or aarch64.
 
 # kernels/constraints/proof-cert.janet — K29: proof-certificate
 # validation + theorem bitmask + JIT cost model.

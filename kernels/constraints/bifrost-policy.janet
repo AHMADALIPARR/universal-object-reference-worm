@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: decide and valid-event? agree by construction, and a JIT compile is valid only when its SoulIR CID is WORM-sealed and its WASM CID is not yet sealed.
 
 # kernels/constraints/bifrost-policy.janet — K76: Bifrost
 # policy decision.

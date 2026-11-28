@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: synthesize-bindings returns the first candidate whose binding makes the root grove evaluate to the target (default 20), and unify-hole extends the environment only on agreement, returning nil on contradiction.
 
 # kernels/transforms/dsssl-synthesis.janet — K105:
 # DSSSL synthesis kernel (grove eval + candidate

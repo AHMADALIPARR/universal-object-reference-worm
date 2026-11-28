@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: cosine-similarity(a, b) = dot(a,b) / (||a|| * ||b||) in [-1, 1], with cos(a,a) = 1, orthogonal vectors scoring 0, opposite vectors -1, and invariance under positive scaling.
 
 # janet/qdrant-search.janet — K9: Cosine vector search
 # (Qdrant).

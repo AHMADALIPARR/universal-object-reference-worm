@@ -1,5 +1,6 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
+# INVARIANT: decode(encode(v)) = v for every supported value, and restore-world(dump-world(w)) reproduces w structurally, with dump bytes deterministic (no timestamps or host addresses).
 
 # kernels/memory/dump-restore.janet — K115: Canonical dump
 # encoding + defensive restore.
