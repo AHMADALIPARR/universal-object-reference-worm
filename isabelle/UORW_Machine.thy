@@ -278,7 +278,7 @@ next
     then show ?thesis by simp
   next
     case False
-    then have "replay s (e # es) = None" by (simp add: replay.simps)
+    then have "replay s (e # es) = None" by (simp add: replay.simps False)
     then show ?thesis using Cons.prems by simp
   qed
 qed

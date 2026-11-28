@@ -254,7 +254,7 @@ proof -
     qed
     have e2: "(cs @ [r]) ! (length cs - 1) = last cs"
     proof -
-      have hlt: "length cs - Suc 0 < length cs" using pos by arith
+      have hlt: "length cs - 1 < length cs" using pos by arith
       have "(cs @ [r]) ! (length cs - 1) = cs ! (length cs - 1)"
         by (simp only: nth_append hlt if_True)
       also have "cs ! (length cs - 1) = last cs" by (simp add: last_conv_nth csne)

@@ -430,12 +430,35 @@ theorem decValsLoop_roundtrip (xs : List CVal) (fuel : Nat)
     have ih' := ih hLenXs hRTXs
     have hU32 : decU32 (u32be (encVal v).length ++ (encVal v ++ encVals xs))
         = some ((encVal v).length, encVal v ++ encVals xs) :=
-      decU32_u32be _ hLenV
+      decU32_u32be _ hLenV _
     have hBytes : decBytes (encVal v).length (encVal v ++ encVals xs)
         = some (encVal v, encVals xs) :=
       decBytes_prefix (encVal v) (encVals xs)
-    simp only [encVals, decValsLoop, List.length_cons, List.append_assoc,
-      hU32, hBytes, hRTV, ih']
+    show decValsLoop (decVal fuel) (xs.length + 1)
+        (u32be (encVal v).length ++ encVal v ++ encVals xs)
+        = some (v :: xs, [])
+    rw [List.append_assoc, decValsLoop, hU32]
+    show (match decBytes (encVal v).length (encVal v ++ encVals xs) with
+      | some (vbs, bs'') =>
+        match decVal fuel vbs with
+        | some (v, []) =>
+          match decValsLoop (decVal fuel) xs.length bs'' with
+          | some (xs, rest) => some (v :: xs, rest)
+          | none => none
+        | x => none
+      | none => none) = some (v :: xs, [])
+    rw [decBytes_prefix]
+    show (match decVal fuel (encVal v) with
+      | some (v, []) =>
+        match decValsLoop (decVal fuel) xs.length (encVals xs) with
+        | some (xs, rest) => some (v :: xs, rest)
+        | none => none
+      | x => none) = some (v :: xs, [])
+    rw [hRTV]
+    show (match decValsLoop (decVal fuel) xs.length (encVals xs) with
+      | some (xs, rest) => some (v :: xs, rest)
+      | none => none) = some (v :: xs, [])
+    rw [ih']
 
 /-- The table-entry loop inverts the table encoding. -/
 theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
@@ -468,7 +491,7 @@ theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
         (strBytes k ++ (u32be (encVal v).length ++ (encVal v ++ encEntries es))))
         = some ((strBytes k).length,
           strBytes k ++ (u32be (encVal v).length ++ (encVal v ++ encEntries es))) :=
-      decU32_u32be _ hKey
+      decU32_u32be _ hKey _
     have hBytesK : decBytes (strBytes k).length
         (strBytes k ++ (u32be (encVal v).length ++ (encVal v ++ encEntries es)))
         = some (strBytes k,
@@ -476,10 +499,65 @@ theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
       decBytes_prefix (strBytes k) _
     have hU32v : decU32 (u32be (encVal v).length ++ (encVal v ++ encEntries es))
         = some ((encVal v).length, encVal v ++ encEntries es) :=
-      decU32_u32be _ hLenV
+      decU32_u32be _ hLenV _
     have hBytesV : decBytes (encVal v).length (encVal v ++ encEntries es)
         = some (encVal v, encEntries es) :=
       decBytes_prefix (encVal v) (encEntries es)
     have hStr : bytesToStr (strBytes k) = k := bytesToStr_strBytes k hKeyAsciiV
-    simp only [encEntries, decEntriesLoop, List.length_cons, List.append_assoc,
-      hU32k, hBytesK, hU32v, hBytesV, hRTV, ih', hStr]
+    show decEntriesLoop (decVal fuel) (es.length + 1)
+        (u32be (strBytes k).length ++ strBytes k ++ u32be (encVal v).length ++
+          encVal v ++ encEntries es)
+        = some ((k, v) :: es, [])
+    rw [List.append_assoc, List.append_assoc, List.append_assoc, decEntriesLoop,
+      hU32k]
+    show (match decBytes (strBytes k).length
+        (strBytes k ++ (u32be (encVal v).length ++ (encVal v ++ encEntries es))) with
+      | some (kbs, bs'') =>
+        match decU32 bs'' with
+        | some (vlen, bs''') =>
+          match decBytes vlen bs''' with
+          | some (vbs, bs'''') =>
+            match decVal fuel vbs with
+            | some (v, []) =>
+              match decEntriesLoop (decVal fuel) es.length bs'''' with
+              | some (es, rest) => some ((bytesToStr kbs, v) :: es, rest)
+              | none => none
+            | x => none
+          | none => none
+        | none => none
+      | none => none) = some ((k, v) :: es, [])
+    rw [decBytes_prefix]
+    show (match decU32 (u32be (encVal v).length ++ (encVal v ++ encEntries es)) with
+      | some (vlen, bs''') =>
+        match decBytes vlen bs''' with
+        | some (vbs, bs'''') =>
+          match decVal fuel vbs with
+          | some (v, []) =>
+            match decEntriesLoop (decVal fuel) es.length bs'''' with
+            | some (es, rest) => some ((bytesToStr (strBytes k), v) :: es, rest)
+            | none => none
+          | x => none
+        | none => none
+      | none => none) = some ((k, v) :: es, [])
+    rw [hU32v]
+    show (match decBytes (encVal v).length (encVal v ++ encEntries es) with
+      | some (vbs, bs'''') =>
+        match decVal fuel vbs with
+        | some (v, []) =>
+          match decEntriesLoop (decVal fuel) es.length bs'''' with
+          | some (es, rest) => some ((bytesToStr (strBytes k), v) :: es, rest)
+          | none => none
+        | x => none
+      | none => none) = some ((k, v) :: es, [])
+    rw [decBytes_prefix]
+    show (match decVal fuel (encVal v) with
+      | some (v, []) =>
+        match decEntriesLoop (decVal fuel) es.length (encEntries es) with
+        | some (es, rest) => some ((bytesToStr (strBytes k), v) :: es, rest)
+        | none => none
+      | x => none) = some ((k, v) :: es, [])
+    rw [hRTV]
+    show (match decEntriesLoop (decVal fuel) es.length (encEntries es) with
+      | some (es, rest) => some ((bytesToStr (strBytes k), v) :: es, rest)
+      | none => none) = some ((k, v) :: es, [])
+    rw [ih', hStr]

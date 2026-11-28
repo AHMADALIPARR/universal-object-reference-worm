@@ -2,7 +2,7 @@
 (* SPDX-License-Identifier: AGPL-3.0-only *)
 
 theory UORW_Search
-  imports Main "HOL.Real" "HOL.Field_Simp"
+  imports Main "HOL.Real"
 begin
 
 text \<open>
@@ -105,7 +105,8 @@ lemma eta_bound:
   shows "0.1 / (1 + e) * 0.5 \<le> 0.05"
 proof -
   have hpos: "1 + e > 0" using assms by simp
-  have h1: "0.1 / (1 + e) * 0.5 = 0.05 / (1 + e)" by (field_simp; ring)
+  have h1: "0.1 / (1 + e) * 0.5 = 0.05 / (1 + e)"
+    by (simp add: divide_inverse mult_ac)
   have h2: "0.05 / (1 + e) \<le> 0.05"
   proof -
     have h: "0.05 / (1 + e) \<le> 0.05 \<longleftrightarrow> 0.05 \<le> 0.05 * (1 + e)"
