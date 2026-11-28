@@ -1,3 +1,6 @@
+;; Copyright (C) 2026 AHMADALIPARR
+;; SPDX-License-Identifier: AGPL-3.0-only
+
 ;; Smoke test for funtan/lattice.lisp — run with: sbcl --non-interactive --load test-lattice.lisp
 (load "funtan/lattice.lisp")
 
