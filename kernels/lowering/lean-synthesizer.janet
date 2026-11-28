@@ -190,7 +190,7 @@
   # kernel_verified.
   (let [n (length (trace :values))]
     (string "synthesized_artifact(partition_proof_n" n
-            ", deriv(k110_trace, " n "_values), declared).")))
+            ", deriv(k110_trace, values_" n "), declared).")))
 
 (def known-order [0 1 2 3 4 5 6 7 8 9 10 15 20])
 

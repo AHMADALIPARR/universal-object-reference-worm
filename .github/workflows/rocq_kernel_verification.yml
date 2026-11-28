@@ -35,6 +35,9 @@ jobs:
         opam install -y coq.8.18.0
         echo "COQ_PATH=$(opam config var lib)/coq" >> $GITHUB_ENV
         echo "$(opam config exec -- ocamlfind printconf bin)" >> $GITHUB_PATH
+        # coqc lives in the opam switch bin dir, not necessarily in the
+        # ocamlfind bin dir; add it so the next step finds coqc.
+        echo "$(opam config var bin)" >> $GITHUB_PATH
 
     - name: Verify Coq installation
       run: |
