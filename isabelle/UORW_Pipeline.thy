@@ -59,13 +59,22 @@ digest.\<close>
 lemma state_digest_differs:
   assumes "inj_sdigest d" "s \<noteq> s'"
   shows "d s \<noteq> d s'"
-  using assms by (simp add: inj_sdigest_def)
+proof
+  assume h: "d s = d s'"
+  have "s = s'" using assms h by (simp add: inj_sdigest_def)
+  then show False using assms by simp
+qed
 
 lemma state_digest_lisp_differs:
   assumes "inj_sdigest d" "clisp s \<noteq> clisp s'"
   shows "d s \<noteq> d s'"
 proof -
-  have "s \<noteq> s'" using assms by simp
+  have hne: "s \<noteq> s'"
+  proof
+    assume heq: "s = s'"
+    then have "clisp s = clisp s'" by simp
+    then show False using assms(2) by simp
+  qed
   then show ?thesis using assms(1) by (simp add: state_digest_differs)
 qed
 
@@ -73,7 +82,12 @@ lemma state_digest_crt_differs:
   assumes "inj_sdigest d" "ccrt s \<noteq> ccrt s'"
   shows "d s \<noteq> d s'"
 proof -
-  have "s \<noteq> s'" using assms by simp
+  have hne: "s \<noteq> s'"
+  proof
+    assume heq: "s = s'"
+    then have "ccrt s = ccrt s'" by simp
+    then show False using assms(2) by simp
+  qed
   then show ?thesis using assms(1) by (simp add: state_digest_differs)
 qed
 
@@ -135,9 +149,60 @@ integrity alone (all steps ok) is not enough; the digest comparison is
 required. This is G04.\<close>
 
 lemma admit_iff:
-  "replay_verdict_of steps computed committed = Admit \<longleftrightarrow>
-     all_steps_ok steps \<and> computed = committed"
-  by (simp add: replay_verdict_of_def failing_step_None split: option.splits)
+  "replay_verdict_of steps computed committed = Admit
+   \<longleftrightarrow>
+   all_steps_ok steps \<and> computed = committed"
+proof
+  assume admitted:
+    "replay_verdict_of steps computed committed = Admit"
+
+  have no_failure: "failing_step steps = None"
+  proof (cases "failing_step steps")
+    case None
+    show ?thesis by (rule None)
+  next
+    case (Some name)
+
+    have rejected:
+      "replay_verdict_of steps computed committed
+       = Reject name"
+      unfolding replay_verdict_of_def
+      using Some by simp
+
+    have impossible: "Reject name = Admit"
+      using rejected admitted by simp
+
+    from impossible show ?thesis by simp
+  qed
+
+  have steps_ok: "all_steps_ok steps"
+    by (rule iffD1[OF failing_step_None no_failure])
+
+  have digest_eq: "computed = committed"
+    using admitted no_failure
+    unfolding replay_verdict_of_def
+    by (cases "computed = committed") simp_all
+
+  show "all_steps_ok steps \<and> computed = committed"
+    by (rule conjI[OF steps_ok digest_eq])
+
+next
+  assume h:
+    "all_steps_ok steps \<and> computed = committed"
+
+  have steps_ok: "all_steps_ok steps"
+    by (rule conjunct1[OF h])
+
+  have digest_eq: "computed = committed"
+    by (rule conjunct2[OF h])
+
+  have no_failure: "failing_step steps = None"
+    by (rule iffD2[OF failing_step_None steps_ok])
+
+  show "replay_verdict_of steps computed committed = Admit"
+    unfolding replay_verdict_of_def
+    using no_failure digest_eq by simp
+qed
 
 text \<open>A named failure is always one of the steps that ran, and it is a
 step that failed.\<close>

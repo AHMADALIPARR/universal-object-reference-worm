@@ -1,0 +1,24 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "(cert : ProofCertificate) (hv : cert.isValid) :
+    deserializeList (serializeList cert) = some cert ∧
+    fromBase64String (toBase64String cert) = some cert ∧
+    ∀ bs : List UInt8, deserializeList bs = some cert →
+      serializeList cert = bs
+"
+ :proof-artifact {:ref "proofs/formal/lean/ProofCertificateFixed.lean"
+                 :oid "sha256:657c0160113286a30057c794fb03e0d791af742979486ac6f3ffe16e1bda9073"
+                 :bytes 56081}
+ :toolchain {:name "lean"
+             :version "4.34.1"
+             :commit "5045d0056413266e57c625dcd7c365b10e377c52"}
+ :source-digest "sha256:657c0160113286a30057c794fb03e0d791af742979486ac6f3ffe16e1bda9073"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms [propext Classical.choice Quot.sound]}
+ :receipt-hash "0df12d7e9174c10a336ee9cdcca56d505168f315af0f5bf006e4f4c51ff35762"
+ :verified-at "2026-11-28T08:27:38Z"}

@@ -1,0 +1,25 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "(es : List (String × CVal)) (fuel : Nat)
+    (hLen : ∀ p ∈ es, (encVal p.2).length < 2 ^ 32)
+    (hKeyLen : ∀ p ∈ es, p.1.toList.length < 2 ^ 32)
+    (hKeyAscii : ∀ p ∈ es, ∀ c ∈ p.1.toList, c.toNat < 256)
+    (hRT : ∀ p ∈ es, decVal fuel (encVal p.2) = some (p.2, [])) :
+    decEntriesLoop (decVal fuel) es.length (encEntries es) = some (es, [])
+"
+ :proof-artifact {:ref "proofs/formal/lean/UORWMachine.lean"
+                 :oid "sha256:1a376cb8b031f8d6f273bfee2761595c30c85f1c0002a6802876b0a4865f164a"
+                 :bytes 39841}
+ :toolchain {:name "lean"
+             :version "4.34.1"
+             :commit "5045d0056413266e57c625dcd7c365b10e377c52"}
+ :source-digest "sha256:1a376cb8b031f8d6f273bfee2761595c30c85f1c0002a6802876b0a4865f164a"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms [propext Classical.choice Quot.sound]}
+ :receipt-hash "7d70cdf99aef7b58ac896f31f0b5bdfa16fac1606872e314a397d3cbc23375e3"
+ :verified-at "2026-11-28T08:27:38Z"}

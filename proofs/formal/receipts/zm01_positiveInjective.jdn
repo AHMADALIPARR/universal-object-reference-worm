@@ -1,0 +1,20 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "(x y : Nat) (h : x * x = y * y) : x = y
+"
+ :proof-artifact {:ref "proofs/formal/lean/ZMCandidates.lean"
+                 :oid "sha256:34ad404216332de5e5ad8bdcbdee74600d0002b331962e297ca88fd127fbe160"
+                 :bytes 19947}
+ :toolchain {:name "lean"
+             :version "4.34.1"
+             :commit "5045d0056413266e57c625dcd7c365b10e377c52"}
+ :source-digest "sha256:34ad404216332de5e5ad8bdcbdee74600d0002b331962e297ca88fd127fbe160"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms [propext Quot.sound]}
+ :receipt-hash "a22a262e3ec71dd1912a43d6eee42f129e341e98e0f8a0c83930d2b4dbaa3077"
+ :verified-at "2026-11-28T08:27:38Z"}

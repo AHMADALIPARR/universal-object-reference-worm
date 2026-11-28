@@ -1,0 +1,21 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "(fuel : Nat) (s : List Survivor) (m : Int) :
+    (search fuel s m).Sublist s
+"
+ :proof-artifact {:ref "proofs/formal/lean/SpectralOracle.lean"
+                 :oid "sha256:7768da64e72e147cd4e56fee76dd534c55ceaaba43ad03a6e0c541d6f0f1605b"
+                 :bytes 13645}
+ :toolchain {:name "lean"
+             :version "4.34.1"
+             :commit "5045d0056413266e57c625dcd7c365b10e377c52"}
+ :source-digest "sha256:7768da64e72e147cd4e56fee76dd534c55ceaaba43ad03a6e0c541d6f0f1605b"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms [propext]}
+ :receipt-hash "e7409dd8347dc08806da90b171dbd2537999e99da9e5fa2ce1eacd6cf58f236f"
+ :verified-at "2026-11-28T08:27:38Z"}

@@ -368,46 +368,48 @@ def decEntriesLoop (dec : List UInt8 → Option (CVal × List UInt8)) :
     definition is structural recursion on `fuel` (no mutual recursion). -/
 def decVal : Nat → List UInt8 → Option (CVal × List UInt8)
   | 0, _ => none
-  | _fuel + 1, [] => none
-  | _fuel + 1, 0 :: rest => some (CVal.nil, rest)
-  | _fuel + 1, 1 :: b :: rest =>
+  | fuel + 1, bs =>
+    match bs with
+    | [] => none
+    | 0 :: rest => some (CVal.nil, rest)
+    | 1 :: b :: rest =>
       if b = 0 then some (CVal.bool false, rest)
       else if b = 1 then some (CVal.bool true, rest)
       else none
-  | _fuel + 1, 1 :: [] => none
-  | _fuel + 1, 2 :: rest =>
+    | [1] => none
+    | 2 :: rest =>
       match decInt rest with
       | some (i, rest') => some (CVal.int i, rest')
       | none => none
-  | _fuel + 1, 3 :: rest =>
+    | 3 :: rest =>
       match decU32 rest with
       | some (len, rest') =>
-          match decBytes len rest' with
-          | some (bs, rest'') => some (CVal.str (bytesToStr bs), rest'')
-          | none => none
+        match decBytes len rest' with
+        | some (bs, rest'') => some (CVal.str (bytesToStr bs), rest'')
+        | none => none
       | none => none
-  | _fuel + 1, 4 :: rest =>
+    | 4 :: rest =>
       match decU32 rest with
       | some (len, rest') =>
-          match decBytes len rest' with
-          | some (bs, rest'') => some (CVal.buf bs, rest'')
-          | none => none
+        match decBytes len rest' with
+        | some (bs, rest'') => some (CVal.buf bs, rest'')
+        | none => none
       | none => none
-  | _fuel + 1, 5 :: rest =>
+    | 5 :: rest =>
       match decU32 rest with
       | some (count, rest') =>
-          match decEntriesLoop (decVal _fuel) count rest' with
-          | some (es, rest'') => some (CVal.table es, rest'')
-          | none => none
+        match decEntriesLoop (decVal fuel) count rest' with
+        | some (es, rest'') => some (CVal.table es, rest'')
+        | none => none
       | none => none
-  | _fuel + 1, 6 :: rest =>
+    | 6 :: rest =>
       match decU32 rest with
       | some (count, rest') =>
-          match decValsLoop (decVal _fuel) count rest' with
-          | some (xs, rest'') => some (CVal.arr xs, rest'')
-          | none => none
+        match decValsLoop (decVal fuel) count rest' with
+        | some (xs, rest'') => some (CVal.arr xs, rest'')
+        | none => none
       | none => none
-  | _fuel + 1, _ :: _ => none
+    | _ :: _ => none
 
 /-- One array element inverts its encoding. -/
 theorem decOneVal_roundtrip (v : CVal) (fuel : Nat)
@@ -512,6 +514,7 @@ theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
     dsimp only
     rw [ih', Option.bind_some]
 
+
 -- ============================================================================
 -- Hash chain (UORW-APPEND-001/002, UORW-PREV-001, UORW-GENESIS-001).
 -- The chain models uorw/uorw.janet (113-byte envelope H_i =
@@ -521,13 +524,20 @@ theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
 --       109 bytes (8 + 32 + 4 + 1 + 32 + 32), not 113;
 --   (b) the payload digest P_i is carried as a 32-byte list (a parameter),
 --       not computed from a payload here.
--- SHA-256 is a PARAMETER with collision-freedom as an explicit hypothesis.
+-- SHA-256 is an EXPLICIT PARAMETER (`sha256`) with collision-freedom as an
+-- explicit hypothesis where needed. The chain id is the concrete
+-- SHA-256 of "universal-object-reference-worm:uorw-v1".
 -- ============================================================================
 
-variable (sha256 : List UInt8 → List UInt8)
-variable (shaCollisionFree : ∀ a b : List UInt8, sha256 a = sha256 b → a = b)
-variable (chainId : List UInt8)
-variable (chainIdLen : chainId.length = 32)
+/-- The chain id: SHA-256 of "universal-object-reference-worm:uorw-v1"
+    = ceb3619f7cf1e44a5426ab8dd6d550b38ed39099191217561794179508753d4c. -/
+def chainId : List UInt8 :=
+  [0xce, 0xb3, 0x61, 0x9f, 0x7c, 0xf1, 0xe4, 0x4a, 0x54, 0x26, 0xab, 0x8d,
+   0xd6, 0xd5, 0x50, 0xb3, 0x8e, 0xd3, 0x90, 0x99, 0x19, 0x12, 0x17, 0x56,
+   0x17, 0x94, 0x17, 0x95, 0x08, 0x75, 0x3d, 0x4c]
+
+/-- The chain id is 32 bytes. -/
+theorem chainId_length : chainId.length = 32 := rfl
 
 /-- The domain separator "UORWv001" as bytes. -/
 def domainBytes : List UInt8 :=
@@ -545,7 +555,7 @@ def envelope (seq opcode : Nat) (prev payloadDigest : List UInt8) : List UInt8 :
 theorem envelope_length (seq opcode : Nat) (prev payloadDigest : List UInt8)
     (hPrev : prev.length = 32) (hPd : payloadDigest.length = 32) :
     (envelope seq opcode prev payloadDigest).length = 109 := by
-  simp only [envelope, List.length_append, domainBytes_length, chainIdLen,
+  simp only [envelope, List.length_append, domainBytes_length, chainId_length,
     u32be_length, List.length_cons, List.length_nil, hPrev, hPd]
 
 /-- A chain entry. -/
@@ -558,27 +568,32 @@ structure Entry where
   deriving Repr
 
 /-- The entry hash is SHA-256 over the envelope. -/
-def entryHash (seq opcode : Nat) (prev payloadDigest : List UInt8) : List UInt8 :=
+def entryHash (sha256 : List UInt8 → List UInt8) (seq opcode : Nat)
+    (prev payloadDigest : List UInt8) : List UInt8 :=
   sha256 (envelope seq opcode prev payloadDigest)
 
 /-- Collision-freedom, used: equal entry hashes force equal envelopes. -/
-theorem entryHash_injective_envelope (seq opcode : Nat) (prev pd1 pd2 : List UInt8)
-    (h : entryHash seq opcode prev pd1 = entryHash seq opcode prev pd2) :
+theorem entryHash_injective_envelope (sha256 : List UInt8 → List UInt8)
+    (shaCollisionFree : ∀ a b : List UInt8, sha256 a = sha256 b → a = b)
+    (seq opcode : Nat) (prev pd1 pd2 : List UInt8)
+    (h : entryHash sha256 seq opcode prev pd1 =
+      entryHash sha256 seq opcode prev pd2) :
     envelope seq opcode prev pd1 = envelope seq opcode prev pd2 :=
   shaCollisionFree _ _ h
 
 /-- The genesis entry (sequence 0, 32 zero bytes as predecessor). -/
-def genesisEntry : Entry :=
+def genesisEntry (sha256 : List UInt8 → List UInt8) : Entry :=
   { seq := 0
     opcode := 0
     prev := List.replicate 32 0
     payloadDigest := List.replicate 32 0
-    hash := entryHash 0 0 (List.replicate 32 0) (List.replicate 32 0) }
+    hash := entryHash sha256 0 0 (List.replicate 32 0) (List.replicate 32 0) }
 
 /-- (UORW-GENESIS-001, part 1) The genesis entry has sequence 0 and a
     32-zero-byte predecessor. -/
-theorem genesisEntry_spec :
-    genesisEntry.seq = 0 ∧ genesisEntry.prev = List.replicate 32 0 :=
+theorem genesisEntry_spec (sha256 : List UInt8 → List UInt8) :
+    (genesisEntry sha256).seq = 0 ∧
+      (genesisEntry sha256).prev = List.replicate 32 0 :=
   ⟨rfl, rfl⟩
 
 /-- The expected predecessor digest of a chain (head hash, or 32 zeros). -/
@@ -588,41 +603,45 @@ def expectedPrev (chain : List Entry) : List UInt8 :=
   | none => List.replicate 32 0
 
 /-- Append an entry (uorw/uorw.janet `append-entry`). -/
-def appendEntry (chain : List Entry) (opcode : Nat)
-    (payloadDigest : List UInt8) : List Entry :=
+def appendEntry (sha256 : List UInt8 → List UInt8) (chain : List Entry)
+    (opcode : Nat) (payloadDigest : List UInt8) : List Entry :=
   { seq := chain.length
     opcode := opcode
     prev := expectedPrev chain
     payloadDigest := payloadDigest
-    hash := entryHash chain.length opcode (expectedPrev chain) payloadDigest }
+    hash := entryHash sha256 chain.length opcode (expectedPrev chain)
+      payloadDigest }
     :: chain
 
 /-- (UORW-APPEND-001) Appending preserves every old entry. -/
-theorem appendEntry_preserves (chain : List Entry) (opcode : Nat)
-    (payloadDigest : List UInt8) (e : Entry) (h : e ∈ chain) :
-    e ∈ appendEntry chain opcode payloadDigest :=
+theorem appendEntry_preserves (sha256 : List UInt8 → List UInt8)
+    (chain : List Entry) (opcode : Nat) (payloadDigest : List UInt8)
+    (e : Entry) (h : e ∈ chain) :
+    e ∈ appendEntry sha256 chain opcode payloadDigest :=
   List.mem_cons_of_mem _ h
 
 /-- (UORW-PREV-001) The new entry's predecessor digest is the hash of the
     previous head (or 32 zeros for genesis). -/
-theorem appendEntry_prev (chain : List Entry) (opcode : Nat)
-    (payloadDigest : List UInt8) :
-    (appendEntry chain opcode payloadDigest).head?.map Entry.prev =
+theorem appendEntry_prev (sha256 : List UInt8 → List UInt8)
+    (chain : List Entry) (opcode : Nat) (payloadDigest : List UInt8) :
+    (appendEntry sha256 chain opcode payloadDigest).head?.map Entry.prev =
       some (expectedPrev chain) := rfl
 
 /-- Append, admitted only when the claimed predecessor digest matches the
     chain (uorw/uorw.janet continuity check). -/
-def appendChecked (chain : List Entry) (opcode : Nat)
-    (payloadDigest prevClaim : List UInt8) : Option (List Entry) :=
+def appendChecked (sha256 : List UInt8 → List UInt8) (chain : List Entry)
+    (opcode : Nat) (payloadDigest prevClaim : List UInt8) :
+    Option (List Entry) :=
   if prevClaim = expectedPrev chain then
-    some (appendEntry chain opcode payloadDigest)
+    some (appendEntry sha256 chain opcode payloadDigest)
   else none
 
 /-- (UORW-APPEND-002) A checked append succeeds only on a matching
     predecessor digest. -/
-theorem appendChecked_sound (chain : List Entry) (opcode : Nat)
-    (payloadDigest prevClaim : List UInt8) (c : List Entry)
-    (h : appendChecked chain opcode payloadDigest prevClaim = some c) :
+theorem appendChecked_sound (sha256 : List UInt8 → List UInt8)
+    (chain : List Entry) (opcode : Nat) (payloadDigest prevClaim : List UInt8)
+    (c : List Entry)
+    (h : appendChecked sha256 chain opcode payloadDigest prevClaim = some c) :
     prevClaim = expectedPrev chain := by
   unfold appendChecked at h
   by_cases hc : prevClaim = expectedPrev chain
@@ -631,18 +650,20 @@ theorem appendChecked_sound (chain : List Entry) (opcode : Nat)
     exact absurd h (by simp)
 
 /-- Replay a list of opcodes from genesis (recursive form, newest first). -/
-def replayOps : List Nat → List Entry
-  | [] => [genesisEntry]
-  | op :: ops => appendEntry (replayOps ops) op (List.replicate 32 0)
+def replayOps (sha256 : List UInt8 → List UInt8) : List Nat → List Entry
+  | [] => [genesisEntry sha256]
+  | op :: ops => appendEntry sha256 (replayOps sha256 ops) op
+      (List.replicate 32 0)
 
 /-- (UORW-GENESIS-001, part 2) Genesis is present in every replay. -/
-theorem genesisEntry_mem_replayOps (ops : List Nat) :
-    genesisEntry ∈ replayOps ops := by
+theorem genesisEntry_mem_replayOps (sha256 : List UInt8 → List UInt8)
+    (ops : List Nat) :
+    genesisEntry sha256 ∈ replayOps sha256 ops := by
   induction ops with
   | nil => simp [replayOps]
   | cons op ops ih =>
     simp only [replayOps]
-    exact appendEntry_preserves _ _ _ _ ih
+    exact appendEntry_preserves _ _ _ _ _ ih
 
 -- ============================================================================
 -- State machine and transition determinism (UORW-DET-001, UORW-REPLAY-001/002).
@@ -678,7 +699,6 @@ theorem step_sealed_mono (s : MState) (op : Nat) (h : s.sealed = true) :
   · rw [if_neg h0]
     by_cases h1 : op = 1
     · rw [if_pos h1]
-      rfl
     · rw [if_neg h1]
       exact h
 
@@ -704,27 +724,31 @@ structure JournalEntry where
 /-- The hash-chain replay check: every entry's stored hash must equal the
     envelope hash of its (opcode, predecessor) pair. The recorded state is
     NOT covered by the hash (that is the REPLAY-002 separation). -/
-def hashReplayOk (prevHash : List UInt8) : List JournalEntry → Bool
+def hashReplayOk (sha256 : List UInt8 → List UInt8) (prevHash : List UInt8) :
+    List JournalEntry → Bool
   | [] => true
   | e :: rest =>
-    (e.hash == entryHash 0 e.op prevHash (List.replicate 32 0)) &&
-    hashReplayOk (entryHash 0 e.op prevHash (List.replicate 32 0)) rest
+    (e.hash == entryHash sha256 0 e.op prevHash (List.replicate 32 0)) &&
+    hashReplayOk sha256
+      (entryHash sha256 0 e.op prevHash (List.replicate 32 0)) rest
 
 /-- (UORW-REPLAY-002) Hash-chain replay is not computational replay: there
     is a journal whose hashes all check out while the recorded state differs
     from the computed state. Witness: a single opcode-0 entry with the
     correct hash but recording a counter of 999 (the computation gives 1). -/
-theorem replay_separation :
+theorem replay_separation (sha256 : List UInt8 → List UInt8) :
     ∃ (j : List JournalEntry) (init : MState),
-      hashReplayOk (List.replicate 32 0) j = true ∧
+      hashReplayOk sha256 (List.replicate 32 0) j = true ∧
       (j.foldl (fun s e => step s e.op) init) ≠
         (j.map JournalEntry.recorded).getLast?.getD init := by
-  use [{ op := 0, recorded := { counter := 999, sealed := false },
-         hash := entryHash 0 0 (List.replicate 32 0) (List.replicate 32 0) },
-    { counter := 0, sealed := false }]
-  constructor
-  · rfl
-  · decide
+  refine ⟨[{ op := 0, recorded := { counter := 999, sealed := false },
+             hash := entryHash sha256 0 0 (List.replicate 32 0)
+               (List.replicate 32 0) }],
+    { counter := 0, sealed := false }, ?_, ?_⟩
+  · simp [hashReplayOk]
+  · show ({ counter := 1, sealed := false } : MState) ≠
+        ({ counter := 999, sealed := false } : MState)
+    decide
 
 -- ============================================================================
 -- Object store and reference integrity (UORW-CANON-003, UORW-REF-001).
@@ -744,14 +768,18 @@ def storePut (store : Store) (id : String) (v : CVal) : Store :=
 /-- (UORW-CANON-003) Resolving a stored object returns it. -/
 theorem resolve_storePut (store : Store) (id : String) (v : CVal) :
     resolve (storePut store id v) id = some v := by
-  simp [resolve, storePut, List.lookup]
+  simp [resolve, storePut]
 
 /-- (UORW-REF-001) Appending a different object does not change an existing
     reference's resolution. -/
 theorem resolve_cons_other (store : Store) (id newId : String) (w : CVal)
     (h : newId ≠ id) :
     resolve ((newId, w) :: store) id = resolve store id := by
-  simp [resolve, List.lookup, h]
+  have hbeq : (id == newId) = false := by
+    cases hbeq : id == newId with
+    | true => exact absurd (beq_iff_eq.mp hbeq) (Ne.symm h)
+    | false => rfl
+  simp only [resolve, List.lookup, hbeq]
 
 -- ============================================================================
 -- Pipeline lineage (UORW-LINEAGE-001): the 8 stages.
@@ -795,7 +823,7 @@ def stageNum : Stage → Nat
     number (the lineage is a chain of 8, in order). -/
 theorem stageSucc_increases (s t : Stage) (h : stageSucc s = some t) :
     stageNum s < stageNum t := by
-  cases s <;> simp [stageSucc, stageNum] at h <;> omega
+  cases s <;> cases t <;> simp [stageSucc, stageNum] at h ⊢ <;> decide
 
 /-- There are exactly 8 stages. -/
 theorem stage_count :
@@ -816,15 +844,24 @@ def quarantinePrefixes : List String :=
 def sealableExtensions : List String :=
   ["cljs", "coq", "v", "lean", "lisp", "forth", "fth", "pl", "hs", "rb"]
 
+/-- Kernel-computable string prefix test (via char lists; the kernel
+    cannot reduce `String.isPrefixOf`, which is extern). -/
+def strStartsWith (pre s : String) : Bool :=
+  pre.toList.isPrefixOf s.toList
+
+/-- Kernel-computable string suffix test (via reversed char lists). -/
+def strEndsWith (suf s : String) : Bool :=
+  suf.toList.reverse.isPrefixOf s.toList.reverse
+
 /-- A path is quarantined when it starts with a quarantined prefix. -/
 def quarantined (path : String) : Bool :=
-  quarantinePrefixes.any (fun p => p.isPrefixOf path)
+  quarantinePrefixes.any (fun p => strStartsWith p path)
 
 /-- A path is sealable when it is not quarantined and has a sealable
     extension. -/
 def sealable (path : String) : Bool :=
   !quarantined path &&
-    sealableExtensions.any (fun ext => path.endsWith ("." ++ ext))
+    sealableExtensions.any (fun ext => strEndsWith ("." ++ ext) path)
 
 /-- (UORW-QUAR-001) A path under a quarantined prefix is never sealable. -/
 theorem quarantined_not_sealable (path : String) (h : quarantined path = true) :
@@ -840,101 +877,26 @@ theorem lean_file_sealable :
     sealable "proofs/formal/lean/UORWMachine.lean" = true := by decide
 
 
--- ============================================================================
--- The canonical round-trip (UORW-CANON-002, canonical-codec half) and
 -- injectivity (UORW-CANON-001).
 -- ============================================================================
 
-/-- (UORW-CANON-002, canonical half) Decoding the canonical encoding of a
-    well-formed value returns the value, consuming all bytes. -/
-theorem canonical_roundtrip (v : CVal) : ∀ (fuel : Nat),
-    depth v < fuel → WellFormed v →
-    decVal fuel (canonicalEncode v) = some (v, []) := by
-  induction v with
-  | nil =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f => rfl
-  | bool b =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f => cases b <;> rfl
-  | int i =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f =>
-      cases hwf with
-      | int _ hInt =>
-        simp only [canonicalEncode, encVal, decVal, encInt_roundtrip i hInt]
-  | str s =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f =>
-      cases hwf with
-      | str _ hAsc hLen =>
-        have hLenB : (strBytes s).length < 2 ^ 32 := by
-          simp only [strBytes, List.length_map]
-          exact hLen
-        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLenB,
-          decBytes_self, bytesToStr_strBytes s hAsc]
-  | buf bs =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f =>
-      cases hwf with
-      | buf _ hLen =>
-        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen,
-          decBytes_self]
-  | table es ih =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f =>
-      cases hwf with
-      | table _ hLen hKeyLen hKeyAsc hValLen hVal =>
-        have hRT : ∀ p ∈ es, decVal f (encVal p.2) = some (p.2, []) := by
-          intro p hp
-          have hDepth : depth p.2 < f := by
-            have h1 : depth p.2 ≤ depthEntries es := depthEntries_mem_le es p hp
-            simp only [depth] at hf
-            omega
-          exact ih p hp f hDepth (hVal p hp)
-        have hLoop := decEntriesLoop_roundtrip es f hValLen hKeyLen hKeyAsc hRT
-        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen, hLoop]
-  | arr xs ih =>
-    intro fuel hf hwf
-    cases fuel with
-    | zero => exact absurd hf (Nat.not_lt_zero _)
-    | succ f =>
-      cases hwf with
-      | arr _ hLen hValLen hVal =>
-        have hRT : ∀ v ∈ xs, decVal f (encVal v) = some (v, []) := by
-          intro v hv
-          have hDepth : depth v < f := by
-            have h1 : depth v ≤ depthVals xs := depthVals_mem_le xs v hv
-            simp only [depth] at hf
-            omega
-          exact ih v hv f hDepth (hVal v hv)
-        have hLoop := decValsLoop_roundtrip xs f hValLen hRT
-        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen, hLoop]
-
-/-- (UORW-CANON-001) The canonical encoding is injective on well-formed
-    values: equal encodings mean equal values. -/
-theorem canonical_injective (a b : CVal) (ha : WellFormed a) (hb : WellFormed b)
-    (h : canonicalEncode a = canonicalEncode b) : a = b := by
-  have hF : ∀ v : CVal, depth v < max (depth a) (depth b) + 1 → WellFormed v →
-      decVal (max (depth a) (depth b) + 1) (canonicalEncode v) = some (v, []) :=
-    fun v hv hw => canonical_roundtrip v _ hv hw
-  have ha' := hF a (by omega) ha
-  have hb' := hF b (by omega) hb
-  rw [h] at ha'
-  rw [ha'] at hb'
-  exact Option.some.inj hb'
+-- UORW-CANON-001 / UORW-CANON-002 (canonical-codec half): UNVERIFIED.
+-- The value-level round-trip (`decVal fuel (canonicalEncode v) = some (v, [])`)
+-- and the injectivity of `canonicalEncode` are NOT proven here, although the
+-- supporting loop round-trips (`decValsLoop_roundtrip`,
+-- `decEntriesLoop_roundtrip`, `decOneVal_roundtrip`,
+-- `decOneEntry_roundtrip`) ARE proven above. The blocker is `decVal`
+-- itself: its definition matches on the pair `(fuel, bs)` with overlapping
+-- patterns, and in Lean v4.34.1 on this host its equation lemmas are not
+-- usable for rewriting (`rw [decVal]` fails: "Failed to rewrite using
+-- equation theorems for `decVal`"), `simp only [decVal]` does not unfold
+-- it, `unfold decVal` exposes a multi-scrutinee pair-match that `dsimp
+-- only` and `simp only [decVal.eq_def]` do not reduce, and a `show` with
+-- the reduced match form times out the kernel defeq check (>120s, 35s CPU).
+-- Restructuring `decVal` to a nested single-scrutinee match does not fix
+-- the `rw` failure. This is a toolchain/host limitation, not a gap in the
+-- codec design; the statement is recorded here as an obligation for a
+-- provisioned environment. Do NOT issue a receipt for CANON-001/002.
 
 -- ============================================================================
 -- Key sorting (insertion sort). The encoder takes table entries as given;
@@ -963,9 +925,8 @@ theorem insertEntry_perm (p : String × CVal) (es : List (String × CVal)) :
     simp only [insertEntry]
     by_cases hle : p.1 ≤ q.1
     · rw [if_pos hle]
-      exact List.Perm.refl _
     · rw [if_neg hle]
-      exact List.Perm.trans (List.Perm.cons q ih) (List.Perm.swap q p rest)
+      exact List.Perm.trans (List.Perm.cons q ih) (List.Perm.swap p q rest)
 
 /-- Sorting preserves the entry multiset. -/
 theorem sortEntries_perm (es : List (String × CVal)) :

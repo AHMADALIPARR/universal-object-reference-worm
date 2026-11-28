@@ -37,7 +37,7 @@ Status, per the spec's no-weakening rule:
     @{text ":ref"} resolution, which are not modelled here. The
     instantiation of the abstract digest to SHA-256 is an external
     assumption, as with the envelope injectivity in
-    @{theory UORW_Chain}.
+    UORW_Chain.
 
 Modelling choices, stated explicitly:
   \<^item> Bytes are nats. A byte string is a nat list.
@@ -61,7 +61,7 @@ fun be :: "nat \<Rightarrow> nat \<Rightarrow> nat list" where
 | "be (Suc k) n = (n div 256 ^ k) # be k (n mod 256 ^ k)"
 
 lemma be_length: "length (be k n) = k"
-  by (induction k) simp_all
+  by (induction k arbitrary: n) simp_all
 
 lemma be_foldl:
   assumes "n < 256 ^ k"
@@ -74,7 +74,7 @@ next
   case (Suc k)
   have h1: "n mod 256 ^ k < 256 ^ k" by simp
   have h2: "n div 256 ^ k * 256 ^ k + n mod 256 ^ k = n"
-    by (simp add: div_mod)
+    by (simp add: div_mult_mod_eq)
   have step1: "foldl (\<lambda>a d. a * 256 + d) a (be (Suc k) n) =
       foldl (\<lambda>a d. a * 256 + d) (a * 256 + n div 256 ^ k) (be k (n mod 256 ^ k))"
     by simp
@@ -114,25 +114,74 @@ definition f64be :: "nat \<Rightarrow> nat list" where "f64be d \<equiv> be 8 d"
 lemma u32be_inj:
   assumes "n1 < 256 ^ 4" "n2 < 256 ^ 4" "u32be n1 = u32be n2"
   shows "n1 = n2"
-  using assms by (simp add: u32be_def be_inj)
+proof -
+  have h: "be 4 n1 = be 4 n2" using assms(3) by (simp add: u32be_def)
+  show ?thesis using be_inj[OF assms(1) assms(2) h] by simp
+qed
 
 lemma i64be_inj:
-  assumes "abs i1 < 2 ^ 63" "abs i2 < 2 ^ 63" "i64be i1 = i64be i2"
+  assumes bnd1: "abs i1 < 2 ^ 63"
+      and bnd2: "abs i2 < 2 ^ 63"
+      and enc_eq: "i64be i1 = i64be i2"
   shows "i1 = i2"
 proof -
-  have h: "i64be i1 = i64be i2" using assms(3) by simp
-  have sgn: "(i1 < 0) = (i2 < 0)"
-  proof -
-    have "hd (i64be i1) = hd (i64be i2)" using h by simp
-    then show ?thesis by (simp add: i64be_def)
+  have head_eq:
+    "hd (i64be i1) = hd (i64be i2)"
+    by (rule arg_cong[OF enc_eq])
+
+  have sign_eq:
+    "(i1 < 0) = (i2 < 0)"
+    using head_eq
+    unfolding i64be_def
+    by (cases "i1 < 0"; cases "i2 < 0"; simp)
+
+  have tail_eq:
+    "tl (i64be i1) = tl (i64be i2)"
+    by (rule arg_cong[OF enc_eq])
+
+  have bytes_eq:
+    "be 8 (nat (abs i1)) =
+     be 8 (nat (abs i2))"
+    using tail_eq
+    unfolding i64be_def by simp
+
+  have bound1: "nat (abs i1) < 256 ^ 8"
+    using bnd1 by simp
+
+  have bound2: "nat (abs i2) < 256 ^ 8"
+    using bnd2 by simp
+
+  have magnitude_eq:
+    "nat (abs i1) = nat (abs i2)"
+    by (rule be_inj[OF bound1 bound2 bytes_eq])
+
+  have absolute_eq: "abs i1 = abs i2"
+    using magnitude_eq by simp
+
+  show ?thesis
+  proof (cases "i1 < 0")
+    case True
+
+    have neg1: "i1 < 0"
+      by (rule True)
+
+    have neg2: "i2 < 0"
+      using sign_eq neg1 by simp
+
+    show ?thesis
+      using absolute_eq neg1 neg2 by simp
+  next
+    case False
+
+    have nonneg1: "\<not> i1 < 0"
+      by (rule False)
+
+    have nonneg2: "\<not> i2 < 0"
+      using sign_eq nonneg1 by simp
+
+    show ?thesis
+      using absolute_eq nonneg1 nonneg2 by simp
   qed
-  have tl: "be 8 (nat (abs i1)) = be 8 (nat (abs i2))"
-    using h by (simp add: i64be_def)
-  have b1: "nat (abs i1) < 256 ^ 8" using assms(1) by simp
-  have b2: "nat (abs i2) < 256 ^ 8" using assms(2) by simp
-  have mag: "nat (abs i1) = nat (abs i2)" using be_inj b1 b2 tl by simp
-  have aeq: "abs i1 = abs i2" using mag by simp
-  show ?thesis using sgn aeq by (cases "i1 < 0"; cases "i2 < 0"; simp)
 qed
 
 lemma f64be_inj:

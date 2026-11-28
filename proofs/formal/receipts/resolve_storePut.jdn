@@ -1,0 +1,21 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "(store : Store) (id : String) (v : CVal) :
+    resolve (storePut store id v) id = some v
+"
+ :proof-artifact {:ref "proofs/formal/lean/UORWMachine.lean"
+                 :oid "sha256:1a376cb8b031f8d6f273bfee2761595c30c85f1c0002a6802876b0a4865f164a"
+                 :bytes 39841}
+ :toolchain {:name "lean"
+             :version "4.34.1"
+             :commit "5045d0056413266e57c625dcd7c365b10e377c52"}
+ :source-digest "sha256:1a376cb8b031f8d6f273bfee2761595c30c85f1c0002a6802876b0a4865f164a"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms [propext Classical.choice Quot.sound]}
+ :receipt-hash "ae7701423829a5545148201c67b4fe618da8a547e0f6d6b08f45cec1e4f4ddcc"
+ :verified-at "2026-11-28T08:27:38Z"}

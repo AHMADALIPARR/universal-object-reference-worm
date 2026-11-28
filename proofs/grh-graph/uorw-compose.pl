@@ -438,7 +438,8 @@ uc_collapse_mons([As-mon(C,As)|Ms],P) :-
     uc_sum_mons(Ms,As,C,S,Rest),
     ( uc_rat_is_zero(S) -> P=Ps ; P=[mon(S,As)|Ps] ),
     uc_collapse_mons(Rest,Ps).
-uc_sum_mons([As-mon(C,As)|Ms],As,A,S,Rest) :- !,
+uc_sum_mons([K-mon(C,_)|Ms],As,A,S,Rest) :-
+    K == As, !,
     uc_rat_add(A,C,B), uc_sum_mons(Ms,As,B,S,Rest).
 uc_sum_mons(Rest,_,S,S,Rest).
 uc_poly_neg([],[]).
@@ -617,9 +618,9 @@ uc_retrieve_stmts(Query,K,Ids) :-
 % its alias statements available (e.g. the ZM-14 candidate also
 % retrieves the ZM-14-real consequence statement).
 uc_stmt_alias('ZM-14','ZM-14-real').
+uc_row_stmt_id(candidate(I),I) :- uc_stmt(I,_).
 uc_row_stmt_id(candidate(I),I2) :-
-    ( I2=I ; uc_stmt_alias(I,I2) ), uc_stmt(I2,_), !.
-uc_row_stmt_id(candidate(I),I) :- uc_stmt(I,_), !.
+    uc_stmt_alias(I,I2), uc_stmt(I2,_).
 uc_row_stmt_id(q5(I),I) :- uc_stmt(I,_), !.
 uc_row_stmt_id(receipt(I),I) :- uc_stmt(I,_), !.
 uc_row_stmt_id(theorem(_),_) :- fail.
@@ -700,12 +701,13 @@ uc_derive_implies(implies(A,B),Depth,NIn,NOut,Assumed,RuleIds,
 % Statement application: match the conclusion (or the body of a
 % forall/exists conclusion, i.e. forall-elimination / witness)
 % against the goal, then derive the instantiated hypotheses.
-uc_apply_stmt(Goal,Depth,NIn,NOut,Assumed,[Id|_],Deriv,Open) :-
+uc_apply_stmt(Goal,Depth,NIn,NOut,Assumed,RuleIds,Deriv,Open) :-
+    RuleIds=[Id|_],
     uc_stmt(Id,stmt(Hyps,Concl)),
     copy_term(stmt(Hyps,Concl),stmt(H2,C2)),
     uc_match_concl(C2,Goal),
     Depth>0, D1 is Depth-1,
-    uc_derive_hyps(H2,D1,NIn,NOut,Assumed,[Id|_],SubDerivs,Open),
+    uc_derive_hyps(H2,D1,NIn,NOut,Assumed,RuleIds,SubDerivs,Open),
     Deriv=deriv(apply(Id),SubDerivs,Goal).
 uc_apply_stmt(Goal,Depth,NIn,NOut,Assumed,[_|Ids],Deriv,Open) :-
     uc_apply_stmt(Goal,Depth,NIn,NOut,Assumed,Ids,Deriv,Open).
@@ -746,6 +748,20 @@ uc_compose(Goal,Query,MaxDepth,MaxNodes,Result) :-
     uc_append(Retrieved,Core,RuleIds0),
     uc_dedup(RuleIds0,RuleIds),
     uc_derive_rule(Goal,MaxDepth,MaxNodes,RuleIds,Result).
+% uc_compose_seed/6: as uc_compose/5 but the seed closure's
+% statements (and their aliases, e.g. ZM-14-real) are also in
+% the rule base, so a composition seeded from ZM-14 can actually
+% use ZM-14 and its consequence statements.
+uc_compose_seed(Goal,Query,SeedIds,MaxDepth,MaxNodes,Result) :-
+    uc_retrieve_stmts(Query,8,Retrieved),
+    uc_core_ids(Core),
+    uc_seed_stmt_ids(SeedIds,SeedStmts),
+    uc_append(Retrieved,Core,R1), uc_append(R1,SeedStmts,RuleIds0),
+    uc_dedup(RuleIds0,RuleIds),
+    uc_derive_rule(Goal,MaxDepth,MaxNodes,RuleIds,Result).
+uc_seed_stmt_ids(SeedIds,StmtIds) :-
+    findall(Id,(uc_member(S,SeedIds), uc_row_stmt_id(S,Id)),Ids0),
+    sort(Ids0,StmtIds).
 uc_dedup([],[]).
 uc_dedup([X|Xs],[X|Ys]) :- \+ uc_member(X,Xs), !, uc_dedup(Xs,Ys).
 uc_dedup([_|Xs],Ys) :- uc_dedup(Xs,Ys).
@@ -762,7 +778,7 @@ uc_compose_from_seed(SeedId,MaxDepth,MaxNodes,Results) :-
     uc_seed_ids(SeedId,SeedIds),
     findall(Name-R,
         ( uc_priority_goal(Name,Query,Goal),
-          uc_compose(Goal,Query,MaxDepth,MaxNodes,R) ),
+          once(uc_compose_seed(Goal,Query,SeedIds,MaxDepth,MaxNodes,R)) ),
         Results),
     uc_seed_report(SeedId,SeedIds).
 uc_seed_ids(SeedId,Ids) :-
@@ -797,47 +813,47 @@ uc_smt_app(F,Args,R) :-
     atom_concat('(',Inner,T), atom_concat(T,')',R).
 uc_smt_expr(T,A) :- uc_smt_expr_(T,id,A).
 uc_smt_expr_c(T,A) :- uc_smt_expr_(T,conj,A).
-uc_smt_expr_(T,_,A) :-
+uc_smt_expr_(T,M,A) :-
     ( var(T) -> fail
     ; number(T) -> uc_num_atom(T,A)
     ; T='$VAR'(N) -> uc_num_atom(N,NA), atom_concat(x,NA,A)
     ; T=rat(P,Q) -> uc_num_atom(P,PA), uc_num_atom(Q,QA), uc_smt_app('/',[PA,QA],A)
-    ; T=phi -> ( id -> A='(/ (+ 1 s5) 2)' ; A='(/ (- 1 s5) 2)' )
-    ; T=s5 -> ( id -> A='s5' ; A='(- s5)' )
+    ; T=phi -> ( M==id -> A='(/ (+ 1 s5) 2)' ; A='(/ (- 1 s5) 2)' )
+    ; T=s5 -> ( M==id -> A='s5' ; A='(- s5)' )
     ; atom(T) -> A=T
     ; T=q5(A0,B0) ->
-        uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB),
-        ( id -> uc_smt_app('*',[EB,'s5'],EBs), uc_smt_app('+',[EA,EBs],A)
+        uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB),
+        ( M==id -> uc_smt_app('*',[EB,'s5'],EBs), uc_smt_app('+',[EA,EBs],A)
         ; uc_smt_app('*',[EB,'s5'],EBs), uc_smt_app('-',[EA,EBs],A) )
-    ; T=add(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('+',[EA,EB],A)
-    ; T=sub(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('-',[EA,EB],A)
-    ; T=mul(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('*',[EA,EB],A)
-    ; T=neg(A0) -> uc_smt_expr_(A0,_,EA), uc_smt_app('-',[EA],A)
-    ; T=div(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('/',[EA,EB],A)
-    ; T=inv(A0) -> uc_smt_expr_(A0,_,EA), uc_smt_app('/',['1',EA],A)
-    ; T=pow(A0,N), integer(N), N>=0 -> uc_smt_pow(A0,N,_,A)
+    ; T=add(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('+',[EA,EB],A)
+    ; T=sub(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('-',[EA,EB],A)
+    ; T=mul(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('*',[EA,EB],A)
+    ; T=neg(A0) -> uc_smt_expr_(A0,M,EA), uc_smt_app('-',[EA],A)
+    ; T=div(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('/',[EA,EB],A)
+    ; T=inv(A0) -> uc_smt_expr_(A0,M,EA), uc_smt_app('/',['1',EA],A)
+    ; T=pow(A0,N), integer(N), N>=0 -> uc_smt_pow(A0,N,M,A)
     ; T=fib(N), integer(N) -> uc_fib(N,F), uc_num_atom(F,A)
     ; T=tr(X) ->
         uc_smt_expr(X,EX), uc_smt_expr_c(X,ECX), uc_smt_app('+',[EX,ECX],A)
     ; T=norm5(A0,B0) ->
-        uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB),
+        uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB),
         uc_smt_app('*',[EA,EA],A2), uc_smt_app('*',[EB,EB],B2),
         uc_smt_app('*',['5',B2],B5), uc_smt_app('-',[A2,B5],A)
-    ; T=eq(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('=',[EA,EB],A)
-    ; T=lt(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('<',[EA,EB],A)
-    ; T=le(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('<=',[EA,EB],A)
-    ; T=gt(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('>',[EA,EB],A)
-    ; T=ge(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('>=',[EA,EB],A)
-    ; T=neq(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('=',[EA,EB],E2), uc_smt_app('not',[E2],A)
-    ; T=and(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('and',[EA,EB],A)
-    ; T=or(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('or',[EA,EB],A)
-    ; T=not(A0) -> uc_smt_expr_(A0,_,EA), uc_smt_app('not',[EA],A)
-    ; T=implies(A0,B0) -> uc_smt_expr_(A0,_,EA), uc_smt_expr_(B0,_,EB), uc_smt_app('=>',[EA,EB],A)
+    ; T=eq(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('=',[EA,EB],A)
+    ; T=lt(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('<',[EA,EB],A)
+    ; T=le(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('<=',[EA,EB],A)
+    ; T=gt(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('>',[EA,EB],A)
+    ; T=ge(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('>=',[EA,EB],A)
+    ; T=neq(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('=',[EA,EB],E2), uc_smt_app('not',[E2],A)
+    ; T=and(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('and',[EA,EB],A)
+    ; T=or(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('or',[EA,EB],A)
+    ; T=not(A0) -> uc_smt_expr_(A0,M,EA), uc_smt_app('not',[EA],A)
+    ; T=implies(A0,B0) -> uc_smt_expr_(A0,M,EA), uc_smt_expr_(B0,M,EB), uc_smt_app('=>',[EA,EB],A)
     ; fail ).
 uc_smt_pow(_,0,_,'1') :- !.
-uc_smt_pow(A,1,_,E) :- !, uc_smt_expr(A,E).
-uc_smt_pow(A,N,_,E) :-
-    N>1, N1 is N-1, uc_smt_expr(A,EA), uc_smt_pow(A,N1,_,E1),
+uc_smt_pow(A,1,M,E) :- !, uc_smt_expr_(A,M,E).
+uc_smt_pow(A,N,M,E) :-
+    N>1, N1 is N-1, uc_smt_expr_(A,M,EA), uc_smt_pow(A,N1,M,E1),
     uc_smt_app('*',[EA,E1],E).
 uc_to_smt(Prop,SMT) :-
     copy_term(Prop,P2), numbervars(P2,0,_),

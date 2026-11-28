@@ -116,9 +116,14 @@ proof -
   qed
   have h2: "0.05 / (1 + e) \<le> 0.05"
   proof -
-    have h: "0.05 / (1 + e) \<le> 0.05 \<longleftrightarrow> 0.05 \<le> 0.05 * (1 + e)"
-      by (simp add: divide_le_eq hpos)
-    show ?thesis using h assms by simp
+    have h1e: "1 \<le> 1 + e" using assms by arith
+    have hle: "0.05 / (1 + e) \<le> 0.05 / 1"
+    proof (rule divide_left_mono)
+      show "1 \<le> 1 + e" using h1e by simp
+      show "(0::real) \<le> 0.05" by simp
+      show "0 < (1 + e) * 1" using hpos by simp
+    qed
+    show ?thesis by (rule le_trans[OF hle]) simp
   qed
   show ?thesis using h1 h2 by simp
 qed

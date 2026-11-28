@@ -345,15 +345,16 @@ next
   show ?case
   proof (cases "P x")
     case True
+    have hpx: "P x" using True by simp
     show ?thesis
     proof (cases "takeWhile P xs = []")
       case True
-      then have "takeWhile P (x # xs) = [x]" by (simp add: takeWhile.simps True)
-      then show ?thesis using True by simp
+      then have "takeWhile P (x # xs) = [x]" by (simp add: takeWhile.simps hpx)
+      then show ?thesis using hpx by simp
     next
       case False
       then have "last (takeWhile P (x # xs)) = last (takeWhile P xs)"
-        using True by simp
+        using hpx by simp
       then show ?thesis using Cons.IH False by simp
     qed
   next
@@ -369,27 +370,48 @@ journal's last generation is at or before the target. Mutation.lean
 states this as a comment; here it is proved.\<close>
 
 lemma rollback_soundness:
-  assumes "gen \<le> last_gen (jevents j)"
-  shows "\<exists>j'. rollback j gen = Some j' \<and> last_gen (jevents j') \<le> gen"
+  assumes bound: "gen \<le> last_gen (jevents j)"
+  shows "\<exists>j'. rollback j gen = Some j'
+         \<and> last_gen (jevents j') \<le> gen"
 proof -
-  have rb: "rollback j gen =
-      Some (j\<lparr>jevents := takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)\<rparr>)"
-    using assms by (simp add: rollback_def)
-  have lg: "last_gen (takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)) \<le> gen"
-  proof (cases "takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j) = []")
+  let ?P = "\<lambda>e. egen_after e \<le> gen"
+  let ?xs = "takeWhile ?P (jevents j)"
+  let ?j = "j\<lparr>jevents := ?xs\<rparr>"
+
+  have rb: "rollback j gen = Some ?j"
+    unfolding rollback_def
+    using bound by simp
+
+  have lg: "last_gen ?xs \<le> gen"
+  proof (cases "?xs = []")
     case True
-    then show ?thesis by (simp add: last_gen_def)
+    show ?thesis
+      unfolding last_gen_def
+      using True by simp
   next
     case False
-    have "egen_after (last (takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j))) \<le> gen"
-      using last_takeWhile False by simp
-    then show ?thesis by (simp add: last_gen_def False)
+
+    have h: "?P (last ?xs)"
+      by (rule last_takeWhile[OF False])
+
+    have last_bound:
+      "egen_after (last ?xs) \<le> gen"
+      using h .
+
+    show ?thesis
+      unfolding last_gen_def
+      using False last_bound by simp
   qed
+
+  have journal_bound:
+    "last_gen (jevents ?j) \<le> gen"
+    using lg by simp
+
   show ?thesis
-  proof (rule exI)
-    show "rollback j gen = Some (j\<lparr>jevents := takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)\<rparr>) \<and>
-          last_gen (jevents (j\<lparr>jevents := takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)\<rparr>)) \<le> gen"
-      using rb lg by simp
+  proof (rule exI[where x="?j"])
+    show "rollback j gen = Some ?j
+          \<and> last_gen (jevents ?j) \<le> gen"
+      by (rule conjI[OF rb journal_bound])
   qed
 qed
 
