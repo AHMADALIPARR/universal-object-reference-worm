@@ -204,20 +204,51 @@ structure_gate() {
   else
     fail_count=$((fail_count + miss))
   fi
-  # 4. WORM chain: the Janet verifier re-hashes every tracked file
-  # and checks seq, prev link, file-hash, and block-hash. Any
-  # tracked file that changed fails the gate.
-  if [ -f "$ROOT/worm/ledger.jdn" ] && [ -f "$ROOT/worm/worm_sha256.so" ]; then
+  # 4. UORW chain: the Janet verifier re-hashes every tracked
+  # object and checks seq, prev link, oid, byte length, status,
+  # and block-hash. Any tracked object that changed fails the
+  # gate. (ledger.jdn is the earlier 173-file chain, kept as a
+  # historical artifact; uorw.jdn is the current chain.)
+  if [ -f "$ROOT/worm/uorw.jdn" ] && [ -f "$ROOT/worm/worm_sha256.so" ]; then
     local worm_out
-    if worm_out=$(cd "$ROOT/worm" && "$JANET" worm.janet verify .. ledger.jdn 2>&1); then
-      echo "PASS structure: WORM chain verified ($worm_out)"
+    if worm_out=$(cd "$ROOT/worm" && "$JANET" worm.janet verify .. uorw.jdn 2>&1); then
+      echo "PASS structure: UORW chain verified ($worm_out)"
     else
-      echo "FAIL structure: WORM chain verification failed:"
+      echo "FAIL structure: UORW chain verification failed:"
       echo "$worm_out" | sed 's/^/  /'
       fail_count=$((fail_count + 1))
     fi
   else
-    echo "FAIL structure: WORM chain files missing (worm/ledger.jdn or worm/worm_sha256.so)"
+    echo "FAIL structure: UORW chain files missing (worm/uorw.jdn or worm/worm_sha256.so)"
+    fail_count=$((fail_count + 1))
+  fi
+
+  # 5. Janet synthesis: the native Janet equivalence tests (K1
+  # Lisp machine, 37 checks; K2 resonance, 36 checks; K3
+  # chunking, 13 checks; K4 dedup, 17 checks; K5 SHA-1/uuid,
+  # 16 checks; K6 SHA-256, 10 checks) must pass. A failing
+  # test fails the gate.
+  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ]; then
+    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6
+    if janet_out=$(cd "$ROOT/janet" && "$JANET" test.janet 2>&1) \
+       && janet_out2=$(cd "$ROOT/janet" && "$JANET" test-resonance.janet 2>&1) \
+       && janet_out3=$(cd "$ROOT/janet" && "$JANET" test-chunking.janet 2>&1) \
+       && janet_out4=$(cd "$ROOT/janet" && "$JANET" test-dedup.janet 2>&1) \
+       && janet_out5=$(cd "$ROOT/janet" && "$JANET" test-sha1.janet 2>&1) \
+       && janet_out6=$(cd "$ROOT/janet" && "$JANET" test-sha256.janet 2>&1); then
+      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1))"
+    else
+      echo "FAIL structure: Janet synthesis tests failed:"
+      echo "$janet_out" | sed 's/^/  /'
+      echo "$janet_out2" | sed 's/^/  /'
+      echo "$janet_out3" | sed 's/^/  /'
+      echo "$janet_out4" | sed 's/^/  /'
+      echo "$janet_out5" | sed 's/^/  /'
+      echo "$janet_out6" | sed 's/^/  /'
+      fail_count=$((fail_count + 1))
+    fi
+  else
+    echo "FAIL structure: Janet synthesis tests missing (janet/test*.janet)"
     fail_count=$((fail_count + 1))
   fi
   return "$fail_count"
