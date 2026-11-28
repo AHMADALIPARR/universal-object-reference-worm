@@ -9,9 +9,9 @@ text \<open>
 Canonical encoding injectivity and object resolution.
 
 This theory formalizes the canonical payload encoding in
-@{file "uorw/canonical.janet"} (keys sorted, u32 big-endian length
+uorw/canonical.janet (keys sorted, u32 big-endian length
 frames, i64 big-endian, f64 big-endian), against the shared
-specification (@{file "audit/formal-spec.md"}).
+specification (audit/formal-spec.md).
 
 Status, per the spec's no-weakening rule:
   \<^item> @{text "UORW-CANON-001"} (canonical encoding injectivity):
@@ -28,7 +28,7 @@ Status, per the spec's no-weakening rule:
     the same decoder, and the 157-byte proof-certificate codec
     round-trip is not covered at all (its @{text "serialize"} returns
     a zero buffer and its @{text "deserialize"} returns none, in
-    @{file "lean-formalization/skclisp/Skclisp/ProofCertificate.lean"}).
+    lean-formalization/skclisp/Skclisp/ProofCertificate.lean).
   \<^item> @{text "UORW-CANON-003"} (object resolution correctness):
     UNVERIFIED in this session. The resolution function is proved
     sound in the abstract-digest model below (@{term resolve_sound},

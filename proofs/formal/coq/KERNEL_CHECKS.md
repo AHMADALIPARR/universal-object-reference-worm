@@ -4,14 +4,23 @@
 # KERNEL_CHECKS.md -- how to kernel-check the Coq formalizations in
 # proofs/formal/coq/, and what is still open.
 #
-# STATUS: UNVERIFIED-BY-KERNEL. Coq/Rocq is NOT installed on this host:
-# no coqc/rocq/coqtop binary (`command -v coqc rocq coqtop opam isabelle`
-# exits 1, re-probed 2026-11-27 ~21:4x PST), no opam, apt has no package
-# lists (`apt-cache policy coq` empty, `apt-cache search '^coq$'` empty,
-# /var/lib/apt/lists contains only auxfiles/lock/partial). Do NOT attempt
-# to install Coq here. Nothing below has been run; the commands are the
-# exact record of what to run when a kernel is available. A missing prover
-# must NEVER produce a successful receipt -- see RECEIPTS.md.
+# STATUS: KERNEL RUN 2026-11-27 ~23:00 PST (2026-11-28 07:00 UTC).
+# CORRECTION: Coq 8.18.0 IS installed on this host (/usr/bin/coqc,
+# "The Coq Proof Assistant, version 8.18.0", compiled with OCaml 4.14.1).
+# The 2026-11-27 "no coqc exists" claim was stale. All four commands below
+# were run on copies in /tmp/coq-kernel-check/ (no .vo artifacts in the
+# repo): TheoremsFixed.v exit 1 (line 195: `st_code s` has type
+# `list Instr`, expected `string`); SpectralOracle.v exit 1 (line 79:
+# seed table has type `list (nat * nat)`, expected `list (Z * Z)`);
+# ZMCandidates.v exit 137, OOM-killed twice (unary-nat computation of
+# 948892238557; peak RSS 2.89 GB); UORWMachine.v exit 1 (line 119:
+# `u32be n` has type `list nat`, expected `string`). ZERO of the 141
+# theorems below are kernel-verified from these four files; they stay
+# PROVED-as-script (or FAILED, for the OOM case). Seven NEW Z-arithmetic
+# theorems in KernelCheckNew.v DID kernel-verify (coqc exit 0, all
+# `Closed under the global context`); receipts are in
+# proofs/formal/receipts/*.jdn. A failed prover run must NEVER produce a
+# successful receipt -- see RECEIPTS.md.
 #
 # Isabelle2026 is NOT this track's: the main chat's Muse builds the
 # .thy layer as a third kernel. No Isabelle installation exists on this

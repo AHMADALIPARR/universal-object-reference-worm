@@ -9,8 +9,8 @@ text \<open>
 Pipeline stage dataflow and computational replay.
 
 This theory formalizes the reconstruction in
-@{file "uorw/replay.janet"} (computational replay, G03) and the ledger
-operations in @{file "uorw/ledger.janet"}:
+uorw/replay.janet (computational replay, G03) and the ledger
+operations in uorw/ledger.janet:
 
   \<^item> The computational state has seven components --- Lisp, WASM,
     tensors, graph, oracle, search, CRT --- each produced by a pipeline
@@ -81,7 +81,7 @@ section \<open>Reconstruction steps and verdict\<close>
 
 text \<open>A reconstruction step is a (name, succeeded) pair. The six step
 names are exactly the steps of @{text "computational-replay"} in
-@{file "uorw/replay.janet"}.\<close>
+uorw/replay.janet.\<close>
 
 type_synonym rstep = "string \<times> bool"
 
@@ -170,7 +170,7 @@ text \<open>UORW-APPEND-001: a second production run extends the chain: the new
 chain contains the old chain as an unmodified prefix, and that prefix is
 still valid. Nothing in the earlier history is rewritten, truncated or
 deleted. This is the formal content of G05, and it is what the destructive
-@{text "chain.bin"} deletion in @{file "kernels/runtime/pipeline.janet"}
+@{text "chain.bin"} deletion in kernels/runtime/pipeline.janet
 violated: deleting the previous chain before rebuilding breaks exactly
 this prefix property.\<close>
 

@@ -1,0 +1,24 @@
+# Kernel receipt. :receipt-hash is the SHA-256 of this file's bytes with
+# the :receipt-hash value itself blanked (""), because a file cannot contain
+# its own hash; recompute by blanking the value and hashing. See
+# proofs/formal/RECEIPT.md (whose literal self-hash definition is
+# unsatisfiable) and the kernel-check report 2026-11-28.
+{:version 1
+ :proposition "Z.gcd 977 983 = 1
+  /\\ Z.gcd 977 991 = 1
+  /\\ Z.gcd 977 997 = 1
+  /\\ Z.gcd 983 991 = 1
+  /\\ Z.gcd 983 997 = 1
+  /\\ Z.gcd 991 997 = 1"
+ :proof-artifact {:ref "proofs/formal/coq/KernelCheckNew.v"
+                 :oid "sha256:3b314a684333cc5dd02bc22c47d69feb8688e350b2680fc602f1e135126c9331"
+                 :bytes 2821}
+ :toolchain {:name "rocq"
+             :version "8.18.0"
+             :commit ""}
+ :source-digest "sha256:3b314a684333cc5dd02bc22c47d69feb8688e350b2680fc602f1e135126c9331"
+ :kernel-result {:status :verified
+                 :exit-code 0
+                 :axioms []}
+ :receipt-hash "6ac3787dbbb233c8a1292dab593b782646be59e47fc2bb1238e942120592971a"
+ :verified-at "2026-11-28T07:00:33Z"}

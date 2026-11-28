@@ -3,16 +3,19 @@
 
 # RECEIPTS.md -- formal receipts for the Coq/Rocq track (proofs/formal/coq/)
 #
-# STATUS: EVERY RECEIPT BELOW IS UNVERIFIED. Coq/Rocq is NOT installed on
-# this host: no coqc/rocq/coqtop binary (`command -v coqc rocq coqtop
-# opam isabelle` exits 1, re-probed 2026-11-27 ~21:4x PST), no opam, apt
-# has no package lists (`apt-cache policy coq` empty, `apt-cache search
-# '^coq$'` empty, /var/lib/apt/lists contains only auxfiles/lock/partial).
-# No kernel run has taken place, so there is no exit code, no output, no
-# `Print Assumptions` result, and no prover version to record. A missing
-# prover must NEVER produce a successful receipt. These records are
-# UNVERIFIED records only, per the coordination constraint (rule 3).
-# No .jdn verified receipt has been or will be emitted from this track.
+# STATUS: EVERY RECEIPT BELOW IS UNVERIFIED. CORRECTION 2026-11-27 ~23:00
+# PST (2026-11-28 07:00 UTC): Coq 8.18.0 IS installed on this host
+# (/usr/bin/coqc); the 2026-11-27 "no coqc exists" claim was stale. A
+# kernel run HAS now taken place (on copies in /tmp/coq-kernel-check/):
+# TheoremsFixed.v exit 1, SpectralOracle.v exit 1, ZMCandidates.v exit 137
+# (OOM-killed twice), UORWMachine.v exit 1 -- so the records below stay
+# UNVERIFIED, now because the kernel ran and the files failed, not because
+# no prover exists. Prover version: Coq 8.18.0. A failed prover run must
+# NEVER produce a successful receipt. These records are UNVERIFIED records
+# only, per the coordination constraint (rule 3). Seven verified .jdn
+# receipts DO now exist from this track, but for the NEW file
+# proofs/formal/coq/KernelCheckNew.v (7 Z-arithmetic theorems, coqc exit 0,
+# all closed under the global context) -- not for any theorem below.
 #
 # Each record has: theorem identifier, proposition identity (exact
 # statement text), source digest (SHA-256 of the proof source file,

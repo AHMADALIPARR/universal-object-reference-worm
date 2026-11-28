@@ -40,7 +40,7 @@ What is proved, by theory:
     proved injective on flat values; object resolution proved sound in
     the abstract-digest model. Full encoding injectivity (CANON-001),
     round-trip (CANON-002), and object resolution (CANON-003) are
-    UNVERIFIED --- see @{file "LEAN_TO_ISABELLE.md"}.
+    UNVERIFIED --- see LEAN_TO_ISABELLE.md.
   \<^item> @{theory UORW_Search}: fixed 16-candidate set, monotone
     contraction, score definition and gradient-step bound, bounded
     12-epoch search.

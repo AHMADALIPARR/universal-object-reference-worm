@@ -19,10 +19,12 @@
 # receipt -- the obligation is UNVERIFIED, never "verified" by default.
 #
 # The session uses the prebuilt HOL heap from the Isabelle bundle; it does
-# not rebuild HOL. On a small machine, pass -j1 (default here) to keep
-# memory use down. The Isabelle JVM heap is capped via
+# not rebuild HOL. This host is memory-constrained (~7 GB), so the build
+# is restricted to one build job, one worker thread, and no parallel proof
+# checking: -j1 -o threads=1 -o parallel_proofs=0. Do not raise these
+# limits here. The Isabelle JVM heap is capped via
 # ~/.isabelle/Isabelle2026/etc/settings (ISABELLE_TOOL_JAVA_OPTIONS,
-# -Xmx2g) so Poly/ML has headroom on a ~7 GB host.
+# -Xmx2g) so Poly/ML has headroom.
 
 set -eu
 
@@ -46,7 +48,9 @@ fi
 # Fail-closed: a stale heap or a changed theory must be rebuilt, never skipped.
 # Extra arguments (e.g. -v) are forwarded to `isabelle build`. They must
 # precede the session name: options after UORW are read as session names.
-isabelle build -d "$DIR" -j1 "$@" UORW
+# Restricted concurrency (memory-constrained host): one build job, one
+# worker thread, parallel proof checking disabled.
+isabelle build -d "$DIR" -j1 -o threads=1 -o parallel_proofs=0 "$@" UORW
 BUILD_EXIT=$?
 
 # Receipt ONLY on genuine exit 0. Any failure (including a timeout or an
@@ -81,7 +85,7 @@ cat > "$RECEIPT" <<EOF
   "session": "UORW",
   "status": "ok",
   "toolchain": "$TOOLCHAIN",
-  "build_command": "isabelle build -d isabelle -j1 UORW",
+  "build_command": "isabelle build -d isabelle -j1 -o threads=1 -o parallel_proofs=0 UORW",
   "built_at": "$BUILT_AT",
   "theories": [
 $theories_json

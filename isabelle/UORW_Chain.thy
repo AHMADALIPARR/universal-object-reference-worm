@@ -9,27 +9,27 @@ text \<open>
 UORW v1 hash chain --- append-only ledger continuity.
 
 This theory formalizes the chain that the Janet control plane implements in
-@{file "uorw/uorw.janet"}, @{file "uorw/ledger.janet"} and
-@{file "uorw/replay.janet"}:
+uorw/uorw.janet, uorw/ledger.janet and
+uorw/replay.janet:
 
   \<^item> A record carries @{term "useq"} (sequence number), @{term "ukind"} (opcode
     0--10: genesis, artifact, theorem, lemma, embedding, search, oracle,
     graph, wasm, checkpoint, rejection), @{term "uprev"} (previous entry
     hash), @{term "upayload"} (payload digest = SHA-256 over the canonical
-    payload bytes, see @{file "uorw/canonical.janet"}), and @{term "uentry"}
+    payload bytes, see uorw/canonical.janet), and @{term "uentry"}
     (entry hash).
   \<^item> The entry hash is the 113-byte envelope
-    @{text "H\<^sub>i = SHA256(D || C || I\<^sub>i || K\<^sub>i || H\<^sub>i\<^sub>-\<^sub>1 || P\<^sub>i)"},
-    with D = "UORWv001", C = chain id, I\<^sub>i = big-endian sequence,
-    K\<^sub>i = opcode, H\<^sub>i\<^sub>-\<^sub>1 = previous digest, P\<^sub>i = payload digest.
+    H_i = SHA256(D || C || I_i || K_i || H_i_-_1 || P_i),
+    with D = "UORWv001", C = chain id, I_i = big-endian sequence,
+    K_i = opcode, H_i_-_1 = previous digest, P_i = payload digest.
     Genesis has previous digest 32 zero bytes, modelled here as @{term 0}.
   \<^item> @{term "valid_chain"} is a direct transcription of
-    @{text "verify-chain"} in @{file "uorw/ledger.janet"}: sequences are
+    @{text "verify-chain"} in uorw/ledger.janet: sequences are
     0..N-1 in order with no duplicates, every prev-hash links to the
     previous entry-hash, every record's hashes recompute, and the genesis
     record has prev-hash 0.
 
-The envelope is abstracted as a function @{typ env}. The chain theorems
+The envelope is abstracted as a function env. The chain theorems
 hold for ANY envelope function. The tamper theorem additionally assumes
 @{term inj_payload}: the envelope is injective in its payload argument.
 That injectivity is the formal shadow of SHA-256 collision resistance and
@@ -43,7 +43,7 @@ type_synonym hash = nat
 text \<open>A chain record. The payload content itself is abstracted to its
 digest @{term upayload}: the payload hash IS the content identity
 (two records with the same payload hash are the same computation), exactly
-as @{text "record-present?"} uses it in @{file "uorw/ledger.janet"}.
+as @{text "record-present?"} uses it in uorw/ledger.janet.
 A datatype (not a record) is used so record equality is by constructor
 injectivity, with no extensible @{text "more"} field to discharge.\<close>
 
@@ -60,13 +60,13 @@ type_synonym env = "nat \<Rightarrow> nat \<Rightarrow> hash \<Rightarrow> hash 
 text \<open>The entry hash recomputes from the envelope: @{term "uentry r"} must
 equal the envelope applied to the record's own sequence, kind, previous
 hash and payload hash. This is @{text "verify-record"} in
-@{file "uorw/uorw.janet"}.\<close>
+uorw/uorw.janet.\<close>
 
 definition valid_record :: "env \<Rightarrow> urecord \<Rightarrow> bool" where
   "valid_record env r \<equiv> uentry r = env (useq r) (ukind r) (uprev r) (upayload r)"
 
 text \<open>Chain validity, transcribed from @{text "verify-chain"} in
-@{file "uorw/ledger.janet"}: sequences 0..N-1, every record recomputes,
+uorw/ledger.janet: sequences 0..N-1, every record recomputes,
 every prev-hash links to the previous entry-hash, genesis prev is 0.\<close>
 
 definition valid_chain :: "env \<Rightarrow> urecord list \<Rightarrow> bool" where
@@ -122,7 +122,7 @@ lemma valid_chain_nil: "valid_chain env []"
   by (simp add: valid_chain_def)
 
 text \<open>Appending a record the way @{text "append-record"} does in
-@{file "uorw/ledger.janet"} --- sequence = tip + 1, prev = tip entry-hash,
+uorw/ledger.janet --- sequence = tip + 1, prev = tip entry-hash,
 hashes recompute, and the chain was verified green before appending ---
 preserves validity. This is the append-only step.\<close>
 
@@ -180,15 +180,16 @@ proof -
       show ?thesis using vc hlt by (simp add: valid_chain_def e1 e2)
     next
       case False
-      then have ieq: "i + 1 = length cs" using hi len by simp
+      then have ieq: "Suc i = length cs" using hi len by simp
       then have csne: "cs \<noteq> []" by (cases cs; simp)
       have e1: "(cs @ [r]) ! (i + 1) = r" by (simp add: nth_append_length ieq)
       have e2: "(cs @ [r]) ! i = last cs"
       proof -
         have ilt: "i < length cs" using ieq by simp
+        have ieq': "i = length cs - Suc 0" using ieq by arith
         have "(cs @ [r]) ! i = cs ! i" by (simp add: nth_append ilt)
         also have "cs ! i = last cs"
-          by (simp add: last_conv_nth csne ieq)
+          by (simp add: last_conv_nth csne ieq')
         finally show ?thesis .
       qed
       show ?thesis using lnk csne e1 e2 by simp
@@ -248,13 +249,14 @@ proof -
       using valid_chain_link[OF assms i_lt] by simp
     have e1: "(cs @ [r]) ! Suc (length cs - 1) = r"
     proof -
-      have hsucc: "Suc (length cs - 1) = length cs" using pos by simp
+      have hsucc: "Suc (length cs - Suc 0) = length cs" using pos by simp
       show ?thesis by (simp add: nth_append_length hsucc)
     qed
     have e2: "(cs @ [r]) ! (length cs - 1) = last cs"
     proof -
+      have hlt: "length cs - 1 < length cs" using pos by arith
       have "(cs @ [r]) ! (length cs - 1) = cs ! (length cs - 1)"
-        by (simp add: nth_append pos)
+        by (simp add: nth_append hlt)
       also have "cs ! (length cs - 1) = last cs" by (simp add: last_conv_nth csne)
       finally show ?thesis .
     qed
@@ -317,7 +319,7 @@ proof -
     then have h1n: "i + 1 < n" using hi len by simp
     then have hi_cs: "i < length cs" using h1 by simp
     then have hi_n: "i < n" using h1n by simp
-    then have e1: "(take n cs) ! (i + 1) = cs ! (i + 1)" by (rule nth_take[OF h1n])
+    then have e1: "(take n cs) ! (i + 1) = cs ! (i + 1)" by (simp add: nth_take h1n)
     have e2: "(take n cs) ! i = cs ! i" by (rule nth_take[OF hi_n])
     show "uprev ((take n cs) ! (i + 1)) = uentry ((take n cs) ! i)"
       using assms h1 by (simp add: valid_chain_def e1 e2)
@@ -366,13 +368,24 @@ proof -
             using vc csne by (simp add: valid_chain_def hd_conv_nth)
           have p0': "uprev (cs' ! 0) = 0"
             using vc' cs'ne by (simp add: valid_chain_def hd_conv_nth)
+          have h0': "0 < length cs'" using h0 len by simp
           have e0: "uentry (cs ! 0) = env 0 (ukind (cs ! 0)) 0 (upayload (cs ! 0))"
-            using vc h0 by (simp add: valid_chain_def valid_record_def s0 p0)
+            using valid_chain_rec[OF vc h0] by (simp only: valid_record_def s0 p0)
           have e0': "uentry (cs' ! 0) = env 0 (ukind (cs' ! 0)) 0 (upayload (cs' ! 0))"
-            using vc' h0 len by (simp add: valid_chain_def valid_record_def s0' p0')
+            using valid_chain_rec[OF vc' h0'] by (simp only: valid_record_def s0' p0')
+          have ku0: "ukind (cs ! 0) = ukind (cs' ! 0)" using same h0 by simp
+          have pu0: "uprev (cs ! 0) = uprev (cs' ! 0)" using p0 p0' by simp
+          have yu0: "upayload (cs ! 0) = upayload (cs' ! 0)" using same h0 by simp
+          have ue0: "uentry (cs ! 0) = uentry (cs' ! 0)"
+            by (simp only: e0 e0' ku0 yu0)
           show "cs ! 0 = cs' ! 0"
-            apply (rule urecord_eq)
-            using same h0 s0 s0' p0 p0' e0 e0' by simp
+          proof (rule urecord_eq)
+            show "useq (cs ! 0) = useq (cs' ! 0)" using s0 s0' by simp
+            show "ukind (cs ! 0) = ukind (cs' ! 0)" using ku0 by simp
+            show "uprev (cs ! 0) = uprev (cs' ! 0)" using pu0 by simp
+            show "upayload (cs ! 0) = upayload (cs' ! 0)" using yu0 by simp
+            show "uentry (cs ! 0) = uentry (cs' ! 0)" using ue0 by simp
+          qed
         qed
       next
         case (Suc i)
@@ -385,22 +398,26 @@ proof -
           have s1': "useq (cs' ! Suc i) = Suc i" using vc' hi len by (simp add: valid_chain_def)
           have p1: "uprev (cs ! Suc i) = uentry (cs ! i)" using vc hi by (simp add: valid_chain_def)
           have p1': "uprev (cs' ! Suc i) = uentry (cs' ! i)" using vc' hi len by (simp add: valid_chain_def)
+          have hi': "Suc i < length cs'" using hi len by simp
+          have ku: "ukind (cs ! Suc i) = ukind (cs' ! Suc i)" using same hi by simp
+          have pu: "uprev (cs ! Suc i) = uprev (cs' ! Suc i)" using p1 p1' ih by simp
+          have yu: "upayload (cs ! Suc i) = upayload (cs' ! Suc i)" using same hi by simp
           have e1: "uentry (cs ! Suc i) =
               env (Suc i) (ukind (cs ! Suc i)) (uprev (cs ! Suc i)) (upayload (cs ! Suc i))"
-            using vc hi by (simp add: valid_chain_def valid_record_def s1)
+            using valid_chain_rec[OF vc hi] by (simp only: valid_record_def s1)
           have e1': "uentry (cs' ! Suc i) =
               env (Suc i) (ukind (cs' ! Suc i)) (uprev (cs' ! Suc i)) (upayload (cs' ! Suc i))"
-            using vc' hi len by (simp add: valid_chain_def valid_record_def s1')
+            using valid_chain_rec[OF vc' hi'] by (simp only: valid_record_def s1')
           have ue: "uentry (cs ! Suc i) = uentry (cs' ! Suc i)"
-          proof -
-            have ku: "ukind (cs ! Suc i) = ukind (cs' ! Suc i)" using same hi by simp
-            have pu: "uprev (cs ! Suc i) = uprev (cs' ! Suc i)" using p1 p1' ih by simp
-            have yu: "upayload (cs ! Suc i) = upayload (cs' ! Suc i)" using same hi by simp
-            show ?thesis by (simp add: e1 e1' ku pu yu)
-          qed
+            by (simp only: e1 e1' ku pu yu)
           show "cs ! Suc i = cs' ! Suc i"
-            apply (rule urecord_eq)
-            using same hi s1 s1' p1 p1' e1 e1' ih ue by simp
+          proof (rule urecord_eq)
+            show "useq (cs ! Suc i) = useq (cs' ! Suc i)" using s1 s1' by simp
+            show "ukind (cs ! Suc i) = ukind (cs' ! Suc i)" using ku by simp
+            show "uprev (cs ! Suc i) = uprev (cs' ! Suc i)" using pu by simp
+            show "upayload (cs ! Suc i) = upayload (cs' ! Suc i)" using yu by simp
+            show "uentry (cs ! Suc i) = uentry (cs' ! Suc i)" using ue by simp
+          qed
         qed
       qed
     }

@@ -1,0 +1,98 @@
+DIGEST 339e38bb2fb705abf4c4cf9c40be7465
+FUORWMachine
+R4705:4720 Coq.Init.Prelude <> <> lib
+R4738:4751 Coq.Lists.List <> <> lib
+R4769:4783 Coq.Arith.Arith <> <> lib
+R4801:4817 Coq.ZArith.ZArith <> <> lib
+R4835:4852 Coq.Strings.String <> <> lib
+R4863:4875 Coq.Lists.List ListNotations <> mod
+def 5183:5190 <> bytes_ok
+R5198:5201 Coq.Init.Datatypes <> list ind
+R5203:5205 Coq.Init.Datatypes <> nat ind
+binder 5193:5194 <> bs:1
+R5220:5225 Coq.Lists.List <> Forall ind
+R5246:5247 UORWMachine <> bs:1 var
+binder 5232:5232 <> b:2
+R5238:5240 Coq.Init.Peano <> ::nat_scope:x_'<'_x not
+R5237:5237 UORWMachine <> b:2 var
+def 5262:5266 <> u32be
+R5273:5275 Coq.Init.Datatypes <> nat ind
+binder 5269:5269 <> n:3
+R5280:5283 Coq.Init.Datatypes <> list ind
+R5285:5287 Coq.Init.Datatypes <> nat ind
+R5294:5294 Coq.Lists.List ListNotations ::list_scope:'['_x_';'_x_';'_'..'_';'_x_']' not
+R5315:5316 Coq.Lists.List ListNotations ::list_scope:'['_x_';'_x_';'_'..'_';'_x_']' not
+R5334:5335 Coq.Lists.List ListNotations ::list_scope:'['_x_';'_x_';'_'..'_';'_x_']' not
+R5351:5352 Coq.Lists.List ListNotations ::list_scope:'['_x_';'_x_';'_'..'_';'_x_']' not
+R5362:5362 Coq.Lists.List ListNotations ::list_scope:'['_x_';'_x_';'_'..'_';'_x_']' not
+R5307:5311 Coq.Arith.PeanoNat <> ::nat_scope:x_'mod'_x not
+R5296:5298 Coq.Arith.PeanoNat <> ::nat_scope:x_'/'_x not
+R5295:5295 UORWMachine <> n:3 var
+R5326:5330 Coq.Arith.PeanoNat <> ::nat_scope:x_'mod'_x not
+R5318:5320 Coq.Arith.PeanoNat <> ::nat_scope:x_'/'_x not
+R5317:5317 UORWMachine <> n:3 var
+R5343:5347 Coq.Arith.PeanoNat <> ::nat_scope:x_'mod'_x not
+R5337:5339 Coq.Arith.PeanoNat <> ::nat_scope:x_'/'_x not
+R5336:5336 UORWMachine <> n:3 var
+R5354:5358 Coq.Arith.PeanoNat <> ::nat_scope:x_'mod'_x not
+R5353:5353 UORWMachine <> n:3 var
+def 5377:5385 <> u32decode
+R5393:5396 Coq.Init.Datatypes <> list ind
+R5398:5400 Coq.Init.Datatypes <> nat ind
+binder 5388:5389 <> bs:4
+R5405:5407 Coq.Init.Datatypes <> nat ind
+R5414:5422 Coq.Lists.List <> fold_left def
+R5453:5454 UORWMachine <> bs:4 var
+binder 5429:5431 <> acc:5
+binder 5433:5433 <> b:6
+R5447:5449 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R5441:5443 Coq.Init.Peano <> ::nat_scope:x_'*'_x not
+R5438:5440 UORWMachine <> acc:5 var
+R5450:5450 UORWMachine <> b:6 var
+def 5471:5475 <> u64be
+R5482:5484 Coq.Init.Datatypes <> nat ind
+binder 5478:5478 <> n:7
+R5489:5492 Coq.Init.Datatypes <> list ind
+R5494:5496 Coq.Init.Datatypes <> nat ind
+R5525:5528 Coq.Init.Datatypes <> ::list_scope:x_'++'_x not
+R5503:5507 UORWMachine <> u32be def
+R5511:5513 Coq.Arith.PeanoNat <> ::nat_scope:x_'/'_x not
+R5510:5510 UORWMachine <> n:7 var
+R5529:5533 UORWMachine <> u32be def
+R5537:5541 Coq.Arith.PeanoNat <> ::nat_scope:x_'mod'_x not
+R5536:5536 UORWMachine <> n:7 var
+def 5567:5575 <> u64decode
+R5583:5586 Coq.Init.Datatypes <> list ind
+R5588:5590 Coq.Init.Datatypes <> nat ind
+binder 5578:5579 <> bs:8
+R5595:5597 Coq.Init.Datatypes <> nat ind
+R5604:5612 Coq.Lists.List <> fold_left def
+R5643:5644 UORWMachine <> bs:8 var
+binder 5619:5621 <> acc:9
+binder 5623:5623 <> b:10
+R5637:5639 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R5631:5633 Coq.Init.Peano <> ::nat_scope:x_'*'_x not
+R5628:5630 UORWMachine <> acc:9 var
+R5640:5640 UORWMachine <> b:10 var
+def 5919:5923 <> i64be
+R5930:5930 Coq.Numbers.BinNums <> Z ind
+binder 5926:5926 <> z:11
+R5935:5938 Coq.Init.Datatypes <> list ind
+R5940:5942 Coq.Init.Datatypes <> nat ind
+R5949:5953 UORWMachine <> u64be def
+R5956:5963 Coq.ZArith.BinInt Z to_nat def
+R5967:5971 Coq.ZArith.BinInt <> ::Z_scope:x_'mod'_x not
+R5966:5966 UORWMachine <> z:11 var
+def 6008:6012 <> f64be
+R6022:6024 Coq.Init.Datatypes <> nat ind
+binder 6015:6018 <> bits:12
+R6029:6032 Coq.Init.Datatypes <> list ind
+R6034:6036 Coq.Init.Datatypes <> nat ind
+R6041:6045 UORWMachine <> u64be def
+R6047:6050 UORWMachine <> bits:12 var
+prf 6060:6071 <> u32be_length
+binder 6082:6082 <> n:13
+R6101:6103 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R6085:6090 Coq.Strings.String <> length def
+R6093:6097 UORWMachine <> u32be def
+R6099:6099 UORWMachine <> n:13 var

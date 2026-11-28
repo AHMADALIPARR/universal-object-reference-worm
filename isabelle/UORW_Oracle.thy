@@ -9,7 +9,7 @@ text \<open>
 Oracle verdicts --- replacing the symbolic index with kernel-checked
 statements.
 
-This theory formalizes the oracle in @{file "kernels/symbolic/oracle.janet"}.
+This theory formalizes the oracle in kernels/symbolic/oracle.janet.
 That module defines seven verdict states and is explicit that
 @{text ":kernel-verified"} is defined but unreachable: "Nothing here is
 @{text ":kernel-verified"}. There is no code path in this module that
@@ -21,7 +21,7 @@ content was recomputed.
 
 This theory replaces that index with a kernel-checked interface:
 
-  \<^item> @{type verdict} is the seven verdict states, as a datatype, so
+  \<^item> verdict is the seven verdict states, as a datatype, so
     distinctness is kernel-checked.
   \<^item> @{term symbolic_oracle} is the old oracle, as a function of a
     proposition's symbolic status. It is PROVED never to return
@@ -30,7 +30,7 @@ This theory replaces that index with a kernel-checked interface:
   \<^item> @{term kernel_oracle} is the new oracle. It takes @{text kc}, the
     kernel-checked predicate: @{text "kc p"} holds exactly when the
     proposition @{text p} has been checked by the Isabelle kernel. The
-    interface theorem @{thm kernel_oracle_verified} proves
+    interface theorem kernel_oracle_verified proves
     @{text "kernel_oracle kc status p = KernelVerified \<longleftrightarrow> kc p"}:
     the new oracle says @{term KernelVerified} exactly for kernel-checked
     propositions, never otherwise.
@@ -40,7 +40,7 @@ A proposition is kernel-checked when its theorem is proved in a @{text ".thy"}
 theory of this session and @{text "isabelle build"} exits 0. The build is
 what makes @{text kc} non-vacuous; this theory proves the interface the
 build must satisfy. The GRH corpus (10,957 declarations, indexed from
-@{file "proofs/grh-compact/"}) stays a source index: its theorems are
+proofs/grh-compact/) stays a source index: its theorems are
 @{term SourceIndexed} here, and this session does NOT claim
 @{term KernelVerified} for any GRH theorem.
 \<close>
@@ -99,7 +99,7 @@ symbolic index: a @{term KernelVerified} verdict is now backed by the
 kernel, not by a name match. Shared specification identifier:
 @{text "UORW-ORACLE-002"} --- the receipt-binding check's formal content:
 @{term KernelVerified} is assigned exactly when the kernel-checked
-predicate holds, which is what a receipt (per @{file "proofs/formal/RECEIPT.md"})
+predicate holds, which is what a receipt (per proofs/formal/RECEIPT.md)
 must establish.\<close>
 
 lemma kernel_oracle_verified:
@@ -127,7 +127,7 @@ text \<open>The one numerical oracle result this session checks directly.
 ZM-02 is the CRT claim with moduli 977, 983, 991, 997, a = 123456789,
 b = 987654321, result 1111111110. The direct modular computation is
 proved here by kernel evaluation; the CRT reconstruction algorithm
-itself (in @{file "kernels/arithmetic/crt.janet"}) stays outside the
+itself (in kernels/arithmetic/crt.janet) stays outside the
 formal model, and the full CRT reconstruction theorem is not claimed.
 Shared specification identifier: @{text "UORW-ORACLE-001"} --- a
 @{term NumericallyVerified} verdict requires the numerical content to

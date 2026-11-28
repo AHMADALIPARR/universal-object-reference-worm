@@ -2,15 +2,15 @@
 (* SPDX-License-Identifier: AGPL-3.0-only *)
 
 theory UORW_Search
-  imports Main
+  imports Main "HOL.Real"
 begin
 
 text \<open>
 Spectral search invariants.
 
-This theory formalizes the search in @{file "kernels/runtime/graph.janet"}
+This theory formalizes the search in kernels/runtime/graph.janet
 (@{text "search"}), against the shared specification
-(@{file "audit/formal-spec.md"}):
+(audit/formal-spec.md):
 
   \<^item> The candidate set is FIXED: the 16 candidates ZM-01..ZM-16 from
     the OWL. The search generates no new candidates and discovers none;
@@ -77,7 +77,7 @@ lemma gstep_bound:
   shows "abs (gstep \<eta> d) \<le> abs d + \<eta> * 0.5"
 proof -
   have tri: "abs (d - \<eta> * 0.5 * sgn d) \<le> abs d + abs (\<eta> * 0.5 * sgn d)"
-    by (rule abs_triangle_ineq)
+    by (rule abs_triangle_ineq4)
   have sgn_le: "abs (\<eta> * 0.5 * sgn d) \<le> \<eta> * 0.5"
   proof -
     have h1: "abs (\<eta> * 0.5 * sgn d) = abs (\<eta> * 0.5) * abs (sgn d)"
@@ -85,11 +85,11 @@ proof -
     have h2: "abs (\<eta> * 0.5) = \<eta> * 0.5" using assms by simp
     have h3: "abs (sgn d) \<le> 1" by simp
     have h4: "abs (\<eta> * 0.5) * abs (sgn d) \<le> \<eta> * 0.5 * 1"
-    proof (rule mult_le_mono)
+    proof (rule mult_mono)
       show "abs (\<eta> * 0.5) \<le> \<eta> * 0.5" using h2 by simp
       show "abs (sgn d) \<le> 1" using h3 by simp
-      show "0 \<le> abs (sgn d)" by simp
       show "0 \<le> \<eta> * 0.5" using assms by simp
+      show "0 \<le> abs (sgn d)" by simp
     qed
     show ?thesis using h1 h2 h4 by simp
   qed

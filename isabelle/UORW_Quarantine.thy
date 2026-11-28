@@ -9,8 +9,8 @@ text \<open>
 Quarantine filter --- which paths may be sealed into the object chain.
 
 This theory formalizes @{text "quarantined-prefixes"} and
-@{text "collect-refs"} in @{file "worm/worm.janet"} (the older
-@{file "worm/uorw.jdn"} object-reference chain):
+@{text "collect-refs"} in worm/worm.janet (the older
+worm/uorw.jdn object-reference chain):
 
   \<^item> A path is quarantined when one of the listed prefixes is a prefix
     of it. The corrected prefix list below is the measured one: the
@@ -42,7 +42,7 @@ definition quarantined :: "string \<Rightarrow> bool" where
   "quarantined p \<equiv> \<exists>q \<in> set quarantined_prefixes. has_prefix q p"
 
 text \<open>The sealable extensions, from @{text "object-kind"} in
-@{file "worm/worm.janet"}: only computational objects are sealed. A path
+worm/worm.janet: only computational objects are sealed. A path
 passes the extension filter when it ends in one of these extensions.\<close>
 
 definition allowed_exts :: "string list" where

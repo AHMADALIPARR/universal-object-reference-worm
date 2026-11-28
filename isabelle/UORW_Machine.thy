@@ -8,9 +8,9 @@ begin
 text \<open>
 Lisp machine state and mutation journal.
 
-This theory extends the Lean modules @{file "lean-formalization/skclisp/Skclisp/Machine.lean"}
-and @{file "lean-formalization/skclisp/Skclisp/Mutation.lean"} (which mirror
-@{file "coq/Machine/"} and @{file "coq/Mutation/"}). The Lean files state the
+This theory extends the Lean modules lean-formalization/skclisp/Skclisp/Machine.lean
+and lean-formalization/skclisp/Skclisp/Mutation.lean (which mirror
+coq/Machine/ and coq/Mutation/). The Lean files state the
 definitions and --- as comments --- the theorems T08--T11 and the
 preservation theorem, with proofs deferred to a Coq equivalence proof that
 was never carried out in the tree. Here the theorems are PROVED in the
@@ -29,7 +29,7 @@ Differences from the Lean sources, stated explicitly:
     @{text "serialize"} returns a zero buffer, @{text "deserialize"} returns
     none, and @{text "verify_signature"} returns true --- all placeholders.
     The certificate envelope is modelled instead by the chain record in
-    @{theory UORW_Chain} and the verdicts in @{theory UORW_Oracle}; signature
+    UORW_Chain and the verdicts in UORW_Oracle; signature
     verification stays outside the formal model.
 \<close>
 
@@ -105,7 +105,8 @@ next
         using True by arith
       finally show ?thesis .
     qed
-    have hs: "length (mstack s') ≤ 256" using vs llen by simp
+    have h1: "length (mstack s) \<le> 256" using vs by (simp add: valid_state_def)
+    have hs: "length (mstack s') \<le> 256" using h1 llen by arith
     show ?thesis using vs hs e by (simp add: valid_state_def)
   next
     case False
@@ -196,7 +197,7 @@ lemma append_event_Some:
   "append_event j e = Some j' \<longleftrightarrow>
      \<not> jsealed j \<and> valid_event e \<and> egen_before e = last_gen (jevents j) \<and>
      j' = j\<lparr>jevents := jevents j @ [e]\<rparr>"
-  by (simp add: append_event_def split: if_splits)
+  by (auto simp add: append_event_def split: if_splits)
 
 text \<open>T08 --- journal completeness: a valid event chaining from the
 journal's last generation can always be appended to an unsealed journal.
