@@ -10,7 +10,7 @@
 ;; (separate implementations); import only what the test needs from each.
 (require racket/fixnum racket/flonum)
 (require "lattice.rkt")
-(require (only-in "next-closure.rkt" all-concepts Concept Concept-intent))
+(require (only-in "next-closure.rkt" all-concepts Concept Concept-intent close-intent!))
 
 (define failures : Natural 0)
 (define (check [name : String] [ok? : Boolean])
@@ -58,6 +58,23 @@
 (check "power-iter-top all non-negative"
        (for/and : Boolean ([i (in-range (flvector-length top-vec))])
          (fl>= (flvector-ref top-vec i) 0.0)))
+
+;; --- 5. Fused close-intent! (flat G*W arena) agrees with close-intent ---
+;; Flat arena for the same contranominal scale: rows g0=3, g1=6, g2=5 (W=1).
+(define arena : FxVector (fxvector 3 6 5))
+(define out-B : FxVector (make-fxvector 1 0))
+(define cand : FxVector (fxvector 3))  ; intent {m0,m1}
+(close-intent! arena 3 1 cand out-B)
+(check "close-intent! {m0,m1} -> {m0,m1}" (fx= (fxvector-ref out-B 0) 3))
+(define cand-all : FxVector (fxvector 0))  ; empty intent
+(close-intent! arena 3 1 cand-all out-B)
+(check "close-intent! {} -> {} (top intent)" (fx= (fxvector-ref out-B 0) 0))
+(define cand-full : FxVector (fxvector 7))  ; intent {m0,m1,m2}
+(close-intent! arena 3 1 cand-full out-B)
+;; No row contains {m0,m1,m2}, so nothing is ANDed in and out-B stays the
+;; full 60-bit WORD-MASK; the closure intent masked to the 3 attributes is 7.
+(check "close-intent! {m0,m1,m2} low 3 bits = 7 (bottom intent)"
+       (fx= (fxand (fxvector-ref out-B 0) 7) 7))
 
 (printf "lattice smoke: ~a failures~n" failures)
 (exit (if (zero? failures) 0 1))

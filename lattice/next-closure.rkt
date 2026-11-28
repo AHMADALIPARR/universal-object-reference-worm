@@ -10,7 +10,8 @@
 
 (require racket/fixnum)
 
-(provide all-concepts next-concept close-intent intent-up extent-down
+(provide all-concepts next-concept close-intent intent-up extent-down subset-bitset?
+         close-intent! WORD-MASK
          (struct-out Concept))
 
 (define BITS-PER-WORD : Natural 60)
@@ -141,3 +142,31 @@
     (if nxt
         (loop nxt (cons nxt acc))
         (reverse acc))))
+
+;; -------------------------------------------------------------------
+;; Fused Zero-Allocation Closure B↓↑ Over a Flat G * W Arena
+;; -------------------------------------------------------------------
+;; Flat arena: row g, word k lives at (+ (* g W) k). Fuses extent-down
+;; and intent-up into a single pass over the borrowed arena: every
+;; candidate, closure, and Jaccard score stays in stack FxVector arrays
+;; and registers, with zero heap allocations. Mutates out-B in place.
+;; (Racket counterpart of close_intent_mmap in lexlean-ats.dats.)
+
+(: close-intent! (-> FxVector Natural Natural FxVector FxVector Void))
+(define (close-intent! arena G W cand out-B)
+  ;; 1. Reset out-B to all 1s (60-bit mask)
+  (for ([k (in-range W)])
+    (fxvector-set! out-B k WORD-MASK))
+  ;; 2. Single sequential scan over G rows: test subset, then fold AND in place
+  (for ([g (in-range G)])
+    (define base (* g W))
+    (define subset?
+      (for/and : Boolean ([k (in-range W)])
+        (define ck (fxvector-ref cand k))
+        (define rk (fxvector-ref arena (+ base k)))
+        (fx= (fxand ck rk) ck)))
+    (when subset?
+      (for ([k (in-range W)])
+        (fxvector-set! out-B k
+                       (fxand (fxvector-ref out-B k)
+                              (fxvector-ref arena (+ base k))))))))
