@@ -1,0 +1,93 @@
+=== QLB Part 4 -- Prolog composition (qlb-compose.pl) ===
+lemma facts: SEED-CORPUS-DERIVED (lattice/qlb-lemmas.rkt did not exist at run time; Part 2 QROM lookup not yet delivered -- lookup here is direct address/mask match over the seed corpus, same shape).
+LCF ops are certified over the Boyer-Moore applicative model in lisp/uor_lcf_kernel.lisp, NOT over extracted Rust source (none exists on this host).
+rule: a lemma is a PREMISE only if kernel_verified (LCF thm or Lean receipt); tested/declared are CONSTRAINTS only.
+
+--- lemma table (id, mask, status, lcf-thm) ---
+lcf_matmul_e8 mask=33 status=kernel_verified lcf-thm=contraction_assoc
+lcf_lut_u8 mask=4 status=kernel_verified lcf-thm=bit_exact_lut
+k66 mask=4 status=kernel_verified lcf-thm=lean_receipt_ref_001
+k112 mask=1 status=kernel_verified lcf-thm=lean_receipt_det_001
+k110 mask=32 status=tested lcf-thm=none
+k111 mask=1 status=tested lcf-thm=none
+k51 mask=1 status=tested lcf-thm=none
+k52 mask=4 status=tested lcf-thm=none
+k114 mask=1 status=tested lcf-thm=none
+r03_galois_close mask=4 status=tested lcf-thm=none
+r04_power_iter mask=8 status=tested lcf-thm=none
+synth_partition_n21 mask=32 status=declared lcf-thm=none
+mask bits: 0 linearity, 1 symmetry, 2 rank-preserving, 3 norm-preserving, 4 group-equivariant, 5 contraction-assoc
+
+--- lookup (stands in for Part 2 QROM lookup) ---
+lookup_by_mask(33) [linearity + contraction-assoc]: [lcf_matmul_e8]
+lookup_by_mask(4) [rank-preserving]: [lcf_lut_u8,k66,k52,r03_galois_close]
+lookup_by_mask(1) [linearity]: [lcf_matmul_e8,k112,k111,k51,k114]
+lookup_by_address(lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8): lcf_matmul_e8
+lookup_by_address(proofs/grh-graph/uorw-contracts.pl:contract(k112)): k112
+
+--- cross-check against uorw-contracts.pl (consulted, reused) ---
+uc_premise_allowed(k112, deterministic_total_step_function): true (agrees with qlb_premise_ok(k112))
+uc_premise_allowed(k110, partition_euler_recurrence): false (agrees: tested is a constraint, never a premise)
+uc_composition_correct([k110,k111]): true (compatible + no interference violation)
+uc_composition_correct([k114,k112]): true (compatible + no interference violation)
+NOTE: uc_composition_correct is composition correctness only; it does NOT license a verified derivation. That needs premise gating too.
+
+--- attempt 1: SUCCESS -- LCF-certified rewrite e8 -> e8 ---
+chain [lcf_matmul_e8, lcf_matmul_e8], required mask 33 (linearity + contraction-assoc)
+lookup consumed: qlb_lookup_by_mask(33) + qlb_lookup_by_address(lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8)
+verdict: ok(deriv([lcf_matmul_e8,lcf_matmul_e8],[step(lcf_matmul_e8,lcf_matmul_e8,fca_meet(33))],33))
+derivation trace: deriv([lcf_matmul_e8,lcf_matmul_e8], [step(lcf_matmul_e8,lcf_matmul_e8,fca_meet(33))], 33)
+matches lisp/uor_lcf_kernel.lisp demo: uor-matmul-e8 -> uor-matmul-e8 :CERTIFIED (shared bits #b100001 = 33); FCA meet 33 covers required 33.
+
+--- attempt 2: SUCCESS -- single kernel_verified premise k112 ---
+chain [k112], required mask 1 (linearity/determinism)
+lookup consumed: qlb_lookup_by_address(proofs/grh-graph/uorw-contracts.pl:contract(k112))
+verdict: ok(deriv([k112],[],1))
+derivation trace: deriv([k112], [], 1) -- single premise, no step needed
+premise licensed by Lean receipt proof(det_001, step_deterministic, proofs/formal/lean/UORWMachine.lean, proofs/formal/receipts/step_deterministic.jdn), within proved scope only.
+
+--- attempt 3: REJECTED as verified derivation -- [k110, k111] ---
+chain [k110, k111], required mask 1
+lookup consumed: qlb_lookup_by_mask(1) (k110 mask 32 does not cover 1; k111 mask 1 does -- retrieval is not licensing)
+verdict: rejected(premise_block,[blocked(k110,tested),blocked(k111,tested)],[])
+derivation trace: NONE -- the derivation is refused before any step is built.
+REASON: both premises are tested (k110 partition_euler_recurrence, k111 no_sorry_standard_axioms_only). The composition is composition-correct (uc_composition_correct true) but NOT a verified derivation: tested lemmas are constraints, never premises.
+
+--- attempt 4: REJECTED -- mask gap (BOT-TRASH) e8 -> lut ---
+chain [lcf_matmul_e8, lcf_lut_u8], required mask 33
+lookup consumed: qlb_lookup_by_mask(33) returns lcf_matmul_e8 only -- lcf_lut_u8 (mask 4) was chained by hand to exhibit the gap
+verdict: rejected(incompatible_or_mask_gap,[lcf_matmul_e8,lcf_lut_u8])
+derivation trace: NONE -- no step exists: FCA meet 33 /\ 4 = 0 does not cover required 33.
+REASON: mask gap. Matches lisp/uor_lcf_kernel.lisp demo: uor-matmul-e8 -> hologram-lut-u8 (requiring assoc): :BOT-TRASH (lost=#b100001).
+
+--- attempt 5: REJECTED -- declared lemma as premise ---
+chain [synth_partition_n21], required mask 32
+verdict: rejected(premise_block,[blocked(synth_partition_n21,declared)],[])
+derivation trace: NONE -- the derivation is refused before any step is built.
+REASON: partition_proof_n21 is declared -- an outstanding proof obligation (usable as a premise ONLY after a Lean kernel checks the emitted file). It blocks any verified claim that depends on it.
+
+--- attempt 6: REJECTED -- tested premise + interference [k114, k112] ---
+chain [k114, k112], required mask 1 (compatible(k114,k112,strictly_increasing_fresh_ids) exists in uorw-contracts.pl)
+verdict: rejected(premise_block,[blocked(k114,tested)],[(k112,k114,world)])
+derivation trace: NONE -- refused at premise gating; the pair also carries interference_obligation(k112,k114,world).
+REASON: k114 is tested, so it cannot be a premise even though the pair is contract-compatible; the pair must also be sequenced, never interleaved (shared state world).
+
+--- interference record (read, not duplicated) ---
+interference pairs inside [k112,k113]: [(k112,k113,world)]
+k112+k113 must be SEQUENCED (interference_obligation k112,k113,world), never interleaved.
+
+--- knowledge accumulation (uc_record_synthesis/3, from uorw-contracts.pl) ---
+recorded synthesized_artifact(qlb_deriv_e8_e8, deriv(...e8->e8...), kernel_verified).
+basis: the LCF thm (CONTRACTION-ASSOC UOR-MATMUL-E8) minted by the LCF kernel in lisp/uor_lcf_kernel.lisp (SBCL demo exit 0); the FCA-meet step is a checked computation over that thm. NOT a new Lean check.
+uc_synthesized_usable(qlb_deriv_e8_e8): true -- usable as a premise for later synthesis.
+recorded synthesized_artifact(qlb_comp_k110_k111, deriv(...k110->k111...), declared).
+composition-correct but unverified: declared until a kernel checks it; NOT usable as a premise.
+uc_synthesized_usable(qlb_comp_k110_k111): false -- correct, declared artifacts are not premises.
+
+--- summary ---
+successful composed derivations: 2 (attempt 1: LCF e8->e8 rewrite, mask 33; attempt 2: single k112 premise, mask 1)
+correctly-rejected compositions: 4 (attempt 3: tested premises k110/k111; attempt 4: mask gap e8->lut; attempt 5: declared premise partition_proof_n21; attempt 6: tested premise k114 + interference)
+composition-correct but NOT verified: [k110,k111] (compatible pair, tested premises)
+NOT proved by this file: no universal theorem; every verdict is about the listed chain and required mask only. The LCF ops are certified over the applicative model, not over extracted Rust source.
+
+=== done (exit 0 = driver completed; rejections above are the intended results) ===

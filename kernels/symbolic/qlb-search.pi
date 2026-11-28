@@ -1,0 +1,323 @@
+% Copyright (C) 2026 AHMADALIPARR
+% SPDX-License-Identifier: AGPL-3.0-only
+%
+% kernels/symbolic/qlb-search.pi -- QLB Part 4 (Picat): compose
+% retrieved lemmas, by canonical address, into candidate mathematical
+% derivations, under contract compatibility and the LCF-thm-as-premise
+% rule.
+%
+% SEED-CORPUS-DERIVED LEMMA FACTS. Part 1's canonical lemma table
+% (lattice/qlb-lemmas.rkt) did NOT exist when this file ran, and Part 2's
+% QROM lookup was not yet delivered. The lemma facts below are therefore
+% built from the seed corpus and labelled as such:
+%   - the 2 LCF-certified ops in lisp/uor_lcf_kernel.lisp
+%     (defop-certified; thm (CONTRACTION-ASSOC UOR-MATMUL-E8) earning FCA
+%     bits #b100001 = 33, and thm (BIT-EXACT-LUT HOLOGRAM-LUT-U8 256)
+%     earning #b000100 = 4). These are certified over the Boyer-Moore
+%     applicative model in that file, NOT over extracted Rust source:
+%     no Hologram / UOR-Matmul / UOR-R4 Rust source exists on this host
+%     and no public repo was found; the compiler_manifest.rkt rows are
+%     claimed source (documented claim), the manifest is the spec.
+%   - the 2 kernel_verified contracts in proofs/grh-graph/uorw-contracts.pl
+%     (k66 ref_001, k112 det_001, with Lean receipts).
+%   - tested contracts (k110, k111, k51, k52, k114) and kind-(a)
+%     implemented rows (R-03, R-04) from audit/lexlean-invariants.md,
+%     usable as CONSTRAINTS only, never as premises.
+%   - one declared lemma: the synthesized partition_proof_n21 artifact
+%     from lattice-search.pi (status declared until a Lean kernel checks
+%     the emitted file).
+% Masks are the 6-bit FCA invariant masks of lattice/compiler_manifest.rkt
+% (bit 0 linearity, 1 symmetry, 2 rank-preserving, 3 norm-preserving,
+% 4 group-equivariant, 5 contraction-assoc). Masks for the two LCF ops
+% are LCF-EARNED (thm->fca-bits). Masks for contract / corpus lemmas are
+% SEED-CORPUS-ASSIGNED claim masks (from the lemma's stated invariant),
+% never LCF-earned: a mask alone earns nothing.
+%
+% THE RULE (Ahmad, 2026-11-28): a lemma is usable as a PREMISE in a
+% derivation ONLY if it carries an LCF thm or is kernel_verified;
+% tested / declared lemmas are usable as CONSTRAINTS, never as premises.
+% Racket mask comparison establishes COMPATIBILITY between registered
+% invariant sets; the LCF thm is the SEMANTIC PROOF that an
+% implementation actually preserves those invariants.
+%
+% Contract compatibility is READ from kernels/symbolic/lattice_context.pi
+% (compatible/3 + interference_obligation/3, mirrored verbatim from
+% uorw-contracts.pl), never duplicated here. For lemma pairs with no
+% contract compatible/3 fact, step compatibility falls back to the FCA
+% mask meet (shared = maskA /\ maskB must cover the required mask),
+% exactly the verify-rewrite-fca gate of lisp/uor_lcf_kernel.lisp.
+% A composition that uses a tested/declared lemma as a premise FAILS,
+% with the failure recorded in the verdict -- it is never silently
+% promoted to a derivation.
+%
+% Lookup: lookup_by_mask/2 (mask-cover retrieval) and
+% lookup_by_address/2 (canonical-address retrieval) stand in for Part 2's
+% QROM lookup until it is delivered; the interface is the same shape
+% (query -> lemma ids by canonical address). Every composition below
+% names the lookup result it consumed.
+%
+% Run (Picat 3.3, from this directory):
+%   picat qlb-search.pi
+% Exit 0 means the driver ran to completion; each attempt prints its own
+% verdict (ok / rejected with reason). A rejected composition is a
+% successful run, not a failure.
+
+import lattice_context.
+
+% -------------------------------------------------------------------
+% 1. Seed-corpus-derived QLB lemma facts.
+%    lemma(Id, Address, Name, Mask, Status, LcfThm).
+%    Address is the canonical address (file + anchor). LcfThm is an
+%    atom naming the LCF thm / Lean receipt, or none.
+% -------------------------------------------------------------------
+
+% LCF-certified ops (lisp/uor_lcf_kernel.lisp). LCF-earned masks.
+lemma(lcf_matmul_e8,
+  'lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8',
+  uor_matmul_e8, 33, kernel_verified, contraction_assoc).
+lemma(lcf_lut_u8,
+  'lisp/uor_lcf_kernel.lisp:defop-certified:hologram-lut-u8',
+  hologram_lut_u8, 4, kernel_verified, bit_exact_lut).
+
+% kernel_verified contracts (uorw-contracts.pl). Masks seed-corpus-assigned.
+lemma(k66,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k66)',
+  reference_integrity_of_evaluation, 4, kernel_verified, lean_receipt_ref_001).
+lemma(k112,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k112)',
+  deterministic_total_step_function, 1, kernel_verified, lean_receipt_det_001).
+
+% Tested contracts: constraints only, never premises.
+lemma(k110,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k110)',
+  partition_euler_recurrence, 32, tested, none).
+lemma(k111,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k111)',
+  no_sorry_standard_axioms_only, 1, tested, none).
+lemma(k51,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k51)',
+  lexical_scoping_deterministic_eval, 1, tested, none).
+lemma(k52,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k52)',
+  proper_heap_cons_chain, 4, tested, none).
+lemma(k114,
+  'proofs/grh-graph/uorw-contracts.pl:contract(k114)',
+  fresh_ids_increasing_get_returns_stored, 1, tested, none).
+
+% Kind-(a) implemented corpus rows (audit/lexlean-invariants.md):
+% implemented code, NOT proved -- tested-equivalent constraints.
+lemma(r03_galois_close,
+  'audit/lexlean-invariants.md:R-03:lattice/lattice.rkt:109',
+  galois_close, 4, tested, none).
+lemma(r04_power_iter,
+  'audit/lexlean-invariants.md:R-04:lattice/lattice.rkt:132',
+  power_iter_top, 8, tested, none).
+
+% Declared: synthesized artifact, status declared until a Lean kernel
+% checks the emitted file (lattice-search.pi synthesis-record convention).
+lemma(synth_partition_n21,
+  'kernels/symbolic/lattice-search.pi:synthesized_artifact(partition_proof_n21)',
+  partition_proof_n21, 32, declared, none).
+
+% -------------------------------------------------------------------
+% 2. Lookup (stands in for Part 2 QROM lookup; same shape).
+%    lookup_by_mask(Target, Ids): lemmas whose mask covers Target.
+%    lookup_by_address(Address, Id): lemma at a canonical address.
+% -------------------------------------------------------------------
+
+lookup_by_mask(Target, Ids) :-
+  Ids = findall(Id,
+    (lemma(Id, _Addr, _Name, Mask, _Status, _Thm),
+     (Mask /\ Target) == Target)).
+
+lookup_by_address(Addr, Id) :-
+  lemma(Id, Addr, _Name, _Mask, _Status, _Thm).
+
+% -------------------------------------------------------------------
+% 3. Premise gating (the LCF-thm-as-premise rule).
+%    premise_ok/1: ONLY kernel_verified (LCF thm or Lean receipt).
+%    premise_blockers/2: every chain member that may NOT be a premise.
+% -------------------------------------------------------------------
+
+premise_ok(Id) :-
+  lemma(Id, _Addr, _Name, _Mask, kernel_verified, _Thm).
+
+premise_blockers(Chain, Blockers) :-
+  Blockers = findall(blocked(Id, Status),
+    (member(Id, Chain),
+     lemma(Id, _Addr, _Name, _Mask, Status, _Thm),
+     Status != kernel_verified)).
+
+% -------------------------------------------------------------------
+% 4. Step compatibility.
+%    contract_compat(Shared): a compatible/3 fact from
+%      lattice_context.pi (source of truth: uorw-contracts.pl).
+%    fca_meet(Meet): the FCA mask meet covers the required mask
+%      (the verify-rewrite-fca gate of lisp/uor_lcf_kernel.lisp).
+% -------------------------------------------------------------------
+
+step_ok(A, B, _Req, contract_compat(Shared)) :-
+  lattice_context.compatible(A, B, Shared).
+step_ok(A, B, Req, fca_meet(Meet)) :-
+  lemma(A, _A1, _N1, MA, _S1, _T1),
+  lemma(B, _A2, _N2, MB, _S2, _T2),
+  Meet = MA /\ MB,
+  (Meet /\ Req) == Req.
+
+chain_steps_ok([_X], _Req, []).
+chain_steps_ok([A,B|Rest], Req, [step(A, B, How)|Steps]) :-
+  step_ok(A, B, Req, How),
+  chain_steps_ok([B|Rest], Req, Steps).
+
+% -------------------------------------------------------------------
+% 5. Interference (read from lattice_context.pi, never duplicated).
+% -------------------------------------------------------------------
+
+shares_state(A, B, S) :-
+  lattice_context.interference_obligation(A, B, S).
+shares_state(A, B, S) :-
+  lattice_context.interference_obligation(B, A, S).
+
+chain_interference(Path, Pairs) :-
+  Pairs = findall((A,B,S),
+    (member(A, Path), member(B, Path), A @< B, shares_state(A, B, S))).
+
+% -------------------------------------------------------------------
+% 6. Composition attempts.
+%    attempt(Chain, Required, Verdict):
+%      $ok($deriv(Chain, Steps, Required))
+%      $rejected(premise_block, Blockers, InterferencePairs)
+%      $rejected(interference_not_sequenced, Pairs)
+%      $rejected(incompatible_or_mask_gap, Chain)
+%    Clause order is the enforcement order: premise gating first,
+%    then interference, then step compatibility. A tested/declared
+%    premise can never reach the step check.
+% -------------------------------------------------------------------
+
+attempt(Chain, _Req, Verdict) :-
+  premise_blockers(Chain, Blockers),
+  Blockers != [],
+  chain_interference(Chain, Pairs),
+  Verdict = $rejected(premise_block, Blockers, Pairs).
+attempt(Chain, _Req, Verdict) :-
+  premise_blockers(Chain, []),
+  chain_interference(Chain, Pairs),
+  Pairs != [],
+  Verdict = $rejected(interference_not_sequenced, Pairs).
+attempt(Chain, Req, Verdict) :-
+  premise_blockers(Chain, []),
+  chain_interference(Chain, []),
+  chain_steps_ok(Chain, Req, Steps),
+  Verdict = $ok($deriv(Chain, Steps, Req)).
+attempt(Chain, _Req, Verdict) :-
+  premise_blockers(Chain, []),
+  chain_interference(Chain, []),
+  Verdict = $rejected(incompatible_or_mask_gap, Chain).
+
+% Contract-level composition correctness (uc_composition_correct/1
+% in uorw-contracts.pl, narrow sense): every adjacent pair
+% compatible AND no interference violation. Component correctness
+% alone never implies it. Only meaningful for chains of kernel atoms.
+contract_composition_correct(Path) :-
+  contract_all_compatible(Path),
+  chain_interference(Path, []).
+contract_all_compatible([]).
+contract_all_compatible([_X]).
+contract_all_compatible([A,B|Rest]) :-
+  lattice_context.compatible(A, B, _),
+  contract_all_compatible([B|Rest]).
+
+% -------------------------------------------------------------------
+% 7. Driver.
+% -------------------------------------------------------------------
+
+main =>
+  println("=== QLB Part 4 -- Picat composition (qlb-search.pi) ==="),
+  println("lemma facts: SEED-CORPUS-DERIVED (lattice/qlb-lemmas.rkt did not exist at run time; Part 2 QROM lookup not yet delivered -- lookup here is direct address/mask match over the seed corpus, same shape)."),
+  println("LCF ops are certified over the Boyer-Moore applicative model in lisp/uor_lcf_kernel.lisp, NOT over extracted Rust source (none exists on this host)."),
+  println("rule: a lemma is a PREMISE only if kernel_verified (LCF thm or Lean receipt); tested/declared are CONSTRAINTS only."),
+  println(""),
+
+  println("--- lemma table (id, mask, status, lcf-thm) ---"),
+  Lemmas = findall([Id, Mask, Status, Thm],
+    lemma(Id, _Addr, _Name, Mask, Status, Thm)),
+  foreach(L in Lemmas)
+    println(L)
+  end,
+  println("mask bits: 0 linearity, 1 symmetry, 2 rank-preserving, 3 norm-preserving, 4 group-equivariant, 5 contraction-assoc"),
+  println(""),
+
+  println("--- lookup (stands in for Part 2 QROM lookup) ---"),
+  lookup_by_mask(33, Cover33),
+  println(["lookup_by_mask(33) [linearity + contraction-assoc]: ", Cover33]),
+  lookup_by_mask(4, Cover4),
+  println(["lookup_by_mask(4) [rank-preserving]: ", Cover4]),
+  lookup_by_mask(1, Cover1),
+  println(["lookup_by_mask(1) [linearity]: ", Cover1]),
+  lookup_by_address('lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8', ByAddr),
+  println(["lookup_by_address(lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8): ", ByAddr]),
+  lookup_by_address('proofs/grh-graph/uorw-contracts.pl:contract(k112)', ByAddr112),
+  println(["lookup_by_address(proofs/grh-graph/uorw-contracts.pl:contract(k112)): ", ByAddr112]),
+  println(""),
+
+  println("--- attempt 1: SUCCESS -- LCF-certified rewrite e8 -> e8 ---"),
+  println("chain [lcf_matmul_e8, lcf_matmul_e8], required mask 33 (linearity + contraction-assoc)"),
+  println("lookup consumed: lookup_by_mask(33) + lookup_by_address(lisp/uor_lcf_kernel.lisp:defop-certified:uor-matmul-e8)"),
+  once(attempt([lcf_matmul_e8, lcf_matmul_e8], 33, V1)),
+  println(["verdict: ", V1]),
+  println("matches lisp/uor_lcf_kernel.lisp demo: uor-matmul-e8 -> uor-matmul-e8 :CERTIFIED (shared bits #b100001 = 33); FCA meet 33 covers required 33."),
+  println(""),
+
+  println("--- attempt 2: SUCCESS -- single kernel_verified premise k112 ---"),
+  println("chain [k112], required mask 1 (linearity/determinism)"),
+  println("lookup consumed: lookup_by_address(proofs/grh-graph/uorw-contracts.pl:contract(k112))"),
+  once(attempt([k112], 1, V2)),
+  println(["verdict: ", V2]),
+  println("premise licensed by Lean receipt proof(det_001, step_deterministic, proofs/formal/lean/UORWMachine.lean, proofs/formal/receipts/step_deterministic.jdn), within proved scope only."),
+  println(""),
+
+  println("--- attempt 3: REJECTED as verified derivation -- [k110, k111] ---"),
+  println("chain [k110, k111], required mask 1"),
+  println("lookup consumed: lookup_by_mask(1) (k110 mask 32 does not cover 1; k111 mask 1 does -- retrieval is not licensing)"),
+  once(attempt([k110, k111], 1, V3)),
+  println(["verdict: ", V3]),
+  if contract_composition_correct([k110, k111]) then CC3 = true else CC3 = false end,
+  println(["contract_composition_correct([k110,k111]) (compatible + no interference): ", CC3]),
+  println("REASON: both premises are tested (k110 partition_euler_recurrence, k111 no_sorry_standard_axioms_only). The composition is composition-correct but NOT a verified derivation: tested lemmas are constraints, never premises."),
+  println(""),
+
+  println("--- attempt 4: REJECTED -- mask gap (BOT-TRASH) e8 -> lut ---"),
+  println("chain [lcf_matmul_e8, lcf_lut_u8], required mask 33"),
+  println("lookup consumed: lookup_by_mask(33) returns lcf_matmul_e8 only -- lcf_lut_u8 (mask 4) was chained by hand to exhibit the gap"),
+  once(attempt([lcf_matmul_e8, lcf_lut_u8], 33, V4)),
+  println(["verdict: ", V4]),
+  println("REASON: FCA meet 33 /\\ 4 = 0 does not cover required 33. Matches lisp/uor_lcf_kernel.lisp demo: uor-matmul-e8 -> hologram-lut-u8 (requiring assoc): :BOT-TRASH (lost=#b100001)."),
+  println(""),
+
+  println("--- attempt 5: REJECTED -- declared lemma as premise ---"),
+  println("chain [synth_partition_n21], required mask 32"),
+  once(attempt([synth_partition_n21], 32, V5)),
+  println(["verdict: ", V5]),
+  println("REASON: partition_proof_n21 is declared -- an outstanding proof obligation (usable as a premise ONLY after a Lean kernel checks the emitted file). It blocks any verified claim that depends on it."),
+  println(""),
+
+  println("--- attempt 6: REJECTED -- tested premise + interference [k114, k112] ---"),
+  println("chain [k114, k112], required mask 1 (compatible(k114,k112,strictly_increasing_fresh_ids) exists in uorw-contracts.pl)"),
+  once(attempt([k114, k112], 1, V6)),
+  println(["verdict: ", V6]),
+  println("REASON: k114 is tested, so it cannot be a premise even though the pair is contract-compatible; the pair also carries interference_obligation(k112,k114,world) and must be sequenced, never interleaved."),
+  println(""),
+
+  println("--- interference record (read, not duplicated) ---"),
+  chain_interference([k112, k113], Pairs112),
+  println(["interference pairs inside [k112,k113]: ", Pairs112]),
+  println("k112+k113 must be SEQUENCED (interference_obligation k112,k113,world), never interleaved."),
+  println(""),
+
+  println("--- summary ---"),
+  println("successful composed derivations: 2 (attempt 1: LCF e8->e8 rewrite, mask 33; attempt 2: single k112 premise, mask 1)"),
+  println("correctly-rejected compositions: 4 (attempt 3: tested premises k110/k111; attempt 4: mask gap e8->lut; attempt 5: declared premise partition_proof_n21; attempt 6: tested premise k114 + interference)"),
+  println("composition-correct but NOT verified: [k110,k111] (compatible pair, tested premises)"),
+  println("NOT proved by this file: no universal theorem; every verdict is about the listed chain and required mask only. The LCF ops are certified over the applicative model, not over extracted Rust source."),
+  println(""),
+  println("=== done (exit 0 = driver completed; rejections above are the intended results) ===").

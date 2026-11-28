@@ -360,3 +360,262 @@ let
 in
   if uni = 0 then 0.0 else g0int2float_int_double(inter) / g0int2float_int_double(uni)
 end
+
+(* ------------------------------------------------------------------
+ * 5. QLB Tensor Layer (Quantum Lemma Brain, Part 5)
+ * ------------------------------------------------------------------
+ * A tensor map T : V1 ⊗ V2 -> V3 is a contraction of two matrices
+ * A : (m × k) and B : (k × n) into C : (m × n). This is the ATS2
+ * form of the compiler_manifest.rkt TensorSig shapes: v1-shape
+ * (m k), v2-shape (k n), v3-shape (m n). The manifest is the
+ * authoritative spec source for the Hologram / UOR-Matmul / UOR-R4
+ * shapes (confirmed by Ahmad 2026-11-28): those repos are CLAIMS,
+ * represented here by manifest record + LCF Boyer-Moore model, never
+ * as extracted Rust. The code below is the novel QLB implementation
+ * built from those specs.
+ *
+ * What the typechecker enforces, section by section:
+ *   5a. Dimension constraints at compile time: mat_sig is indexed
+ *       by its (rows, cols); a contraction only typechecks when the
+ *       shared inner dimension is the same static index k.
+ *   5b. Memory bounds and resource consumption: tensor_cost
+ *       computes total buffer words (m*k + k*n + m*n) and the
+ *       multiply-add count (m*k*n) from the signatures, and
+ *       tensor_within_budget gates a contraction on a word budget.
+ *   5c. Exact arithmetic contracts: CONTRACT_ASSOC_CERT is a
+ *       dataprop whose only inhabitant pairs the two LCF thms
+ *       (sum-append-assoc + homomorphic-wrap w). LCF_THM is an
+ *       absprop with NO constructors in ATS, so no ATS code can
+ *       mint one; the LCF kernel (lisp/uor_lcf_kernel.lisp)
+ *       mints thm through %make-thm behind its soundness boundary.
+ *       ATS checks the certificate; the LCF kernel mints it.
+ *       The kernel arithmetic itself is mod 2^64 (uint64 wrap),
+ *       which is exactly the LCF ring homomorphism with w = 64
+ *       (rust-encode-wrap): schedule-independent and exact mod
+ *       2^64, NOT arbitrary-precision exact.
+ *   5d. C-compatible native computation: the contraction kernel
+ *       runs over raw uint64_t words through the read_u64 /
+ *       write_u64 C helpers, the same pattern as and_row_loop.
+ *   5e. Linear buffer ownership: the kernel borrows the three
+ *       array_v proofs with ! (no aliasing: a linear proof cannot
+ *       be duplicated), and tensor_matmul_owned takes the three
+ *       proofs linearly (consuming) and returns them, so each
+ *       buffer has exactly one owner at every point.
+ * ------------------------------------------------------------------ *)
+
+(* ------------------------------------------------------------------
+ * 5a. Tensor Signatures Indexed by Shape (compile-time dimensions)
+ * ------------------------------------------------------------------ *)
+
+(* A 2-D tensor signature: rows r, cols c are static indices, so a
+   value of type mat_sig (64, 1024) cannot be passed where
+   mat_sig (64, 512) is expected. *)
+datatype mat_sig (r: int, c: int) =
+  | {r, c: pos} MatSig (r, c) of (int r, int c)
+
+(* Runtime dimensions carried by a signature, with their static types. *)
+fun mat_dims {r, c: pos} (a: mat_sig (r, c)): @(int r, int c) =
+  let val MatSig (rr, cc) = a in @(rr, cc) end
+
+(* Signature-level contraction: (m × k) ⊗ (k × n) -> (m × n).
+   The shared dimension is the SAME static index k on both sides,
+   so a mismatched contraction cannot typecheck: the typechecker
+   cannot unify the two inner dimensions. *)
+fun tensor_contract_sig {m, k, n: pos}
+  (a: mat_sig (m, k), b: mat_sig (k, n)): mat_sig (m, n) =
+  let
+    val MatSig (mr, kc) = a
+    val MatSig (kc2, nc) = b
+  in
+    MatSig (mr, nc)
+  end
+
+(* REJECTED (ill-typed; does not compile — see the separate check
+   lattice/lexlean-ats-tensor-bad.dats, which patscc rejects):
+     val bad = tensor_contract_sig (MatSig (64, 1024), MatSig (512, 4096))
+   The inner dimensions are 1024 vs 512: no static k unifies both,
+   so the call is a compile-time type error, not a runtime failure.
+   A contraction is only well-typed when the shared dimension matches. *)
+
+(* Concrete QLB instance: uor-matmul-e8 shapes straight from the
+   manifest (TensorSig 'uor-matmul-e8 '(64 1024) '(1024 4096)
+   '(64 4096)). *)
+val uor_matmul_e8_a = MatSig (64, 1024)
+val uor_matmul_e8_b = MatSig (1024, 4096)
+val uor_matmul_e8_c = tensor_contract_sig (uor_matmul_e8_a, uor_matmul_e8_b)
+
+(* ------------------------------------------------------------------
+ * 5b. Memory Bounds and Resource Consumption (cost model)
+ * ------------------------------------------------------------------ *)
+
+(* Total buffer words (m*k + k*n + m*n) and multiply-add count
+   (m*k*n), computed from the signatures. For uor-matmul-e8:
+   words = 64*1024 + 1024*4096 + 64*4096 = 4,521,984;
+   ops = 64*1024*4096 = 268,435,456. *)
+fun tensor_cost {m, k, n: pos}
+  (a: mat_sig (m, k), b: mat_sig (k, n)): @(int, int) =
+  let
+    val @(mm, kk) = mat_dims a
+    val @(kk2, nn) = mat_dims b
+  in
+    @(mm * kk + kk * nn + mm * nn, mm * kk * nn)
+  end
+
+(* Word-budget gate: true iff the contraction fits in max_words
+   buffer words. A caller that needs a static guarantee threads
+   this boolean into its own admission check; the cost itself is
+   always computed from the type-indexed shapes, never guessed. *)
+fun tensor_within_budget {m, k, n: pos}
+  (a: mat_sig (m, k), b: mat_sig (k, n), max_words: int): bool =
+  let val @(words, ops) = tensor_cost (a, b) in words <= max_words end
+
+(* ------------------------------------------------------------------
+ * 5c. Exact Arithmetic Contracts (LCF-thm-backed certificate)
+ * ------------------------------------------------------------------ *)
+
+(* Proposition tags for the LCF kernel's theorems. *)
+#define PROP_SUM_APPEND_ASSOC 0
+#define PROP_HOM_WRAP 1
+
+(* Abstract LCF theorem, indexed by proposition tag. absprop has NO
+   constructors: ATS code cannot produce an LCF_THM value. The only
+   producer is the LCF kernel (lisp/uor_lcf_kernel.lisp):
+   ax-sum-append-assoc mints (sum-append-assoc rust-exact-accum)
+   and ax-ring-homomorphism mints (homomorphic-wrap w), both through
+   %make-thm, which is NOT exported. *)
+absprop LCF_THM (p: int)
+
+(* The contraction-assoc / ring-homomorphism obligation, discharged
+   ONLY by the pair of LCF thms — exactly the premises of the LCF
+   rule-contraction-assoc, which derives (contraction-assoc op) from
+   (sum-append-assoc rust-exact-accum) and (homomorphic-wrap w).
+   A certified FCA contraction-assoc bit is earned only by this LCF
+   thm pair, never by the Racket mask comparison alone: the mask
+   establishes COMPATIBILITY between registered invariant sets; the
+   LCF thm is the SEMANTIC PROOF that an implementation preserves
+   those invariants. *)
+dataprop CONTRACT_ASSOC_CERT (m: int, k: int, n: int) =
+  | {m, k, n: pos} ContractAssocCert (m, k, n) of
+      (LCF_THM (PROP_SUM_APPEND_ASSOC), LCF_THM (PROP_HOM_WRAP))
+
+(* Certified contraction: the signature-level contraction, gated on
+   the LCF certificate (borrowed with !, not consumed — the same
+   certificate may authorize further contractions of the same
+   shapes). Without a CONTRACT_ASSOC_CERT value, which only the
+   LCF kernel can supply, this function cannot be called. *)
+fun tensor_contract_certified {m, k, n: pos}
+  (pf_cert: !CONTRACT_ASSOC_CERT (m, k, n) |
+   a: mat_sig (m, k), b: mat_sig (k, n)): mat_sig (m, n) =
+  tensor_contract_sig (a, b)
+
+(* ------------------------------------------------------------------
+ * 5d. C-Compatible Native Computation (word-level kernel)
+ * ------------------------------------------------------------------ *)
+
+(* write_u64: C helper, mirror of read_u64. The array_v proofs in
+   scope at every call site guarantee the address is valid and the
+   index is in bounds, so the store is safe. *)
+%{^
+static inline void lex_write_u64 (void *p, uint64_t v) { *(uint64_t *)p = v; }
+%}
+extern fun write_u64 {l: addr} (p: ptr l, v: uint64): void = "mac#lex_write_u64"
+
+(* Certified native contraction: the word-level kernel, gated on the
+   LCF certificate and on the shape-indexed buffers. The buffers are
+   borrowed with !: the caller keeps ownership, and a linear array_v
+   proof cannot be duplicated, so no aliasing is possible through
+   this entry point. Writes into the caller-provided out buffer and
+   returns void: this ATS2 C backend cannot return a stack array by
+   value, the same constraint as intent_up_mmap.
+   The loops are nested inside, sharing the enclosing M, K, N and
+   buffer addresses: a top-level recursive loop over a product-sized
+   array_v (M*K) fails the solver's var-preservation check, while
+   the nested form — the same locality lesson as intent_up_mmap's
+   and_row and close_intent_mmap's row_subset_and_fold — compiles.
+   The dot-product accumulator is a plain uint64 value threaded
+   through the recursion (functional style), not a reference. *)
+fun tensor_matmul {l1, l2, l3: addr} {M, K, N: pos}
+  (pf_cert: !CONTRACT_ASSOC_CERT (M, K, N),
+   pf_a: !array_v (uint64, l1, M * K),
+   pf_b: !array_v (uint64, l2, K * N),
+   pf_c: !array_v (uint64, l3, M * N) |
+   p_a: ptr l1, p_b: ptr l2, p_c: ptr l3,
+   m_sz: size_t M, k_sz: size_t K, n_sz: size_t N): void =
+let
+  (* Dot product of A row i (length K) with B column j (length K).
+     A is row-major (M × K), B row-major (K × N); B column j element
+     p sits at p*N + j. Arithmetic is uint64 wrap (mod 2^64), the
+     LCF ring homomorphism with w = 64: exact mod 2^64 and
+     schedule-independent under the certificate, not
+     arbitrary-precision exact. The row/column indices carry their
+     static bounds (i < M, j < N): ptr_add needs a statically
+     indexed size_t offset, so plain size_t will not do. *)
+  fun dot_acc {i: nat | i < M} {j: nat | j < N} {p: nat | p <= K}
+    (pf_a: !array_v (uint64, l1, M * K), pf_b: !array_v (uint64, l2, K * N) |
+     p_a: ptr l1, p_b: ptr l2,
+     i_sz: size_t i, j_sz: size_t j,
+     acc: uint64, p: size_t p): uint64 =
+    if p < k_sz then let
+      val av = read_u64 (ptr_add<uint64> (p_a, i_sz * k_sz + p))
+      val bv = read_u64 (ptr_add<uint64> (p_b, p * n_sz + j_sz))
+    in
+      dot_acc (pf_a, pf_b | p_a, p_b, i_sz, j_sz, acc + av * bv, succ(p))
+    end else acc
+
+  fun fill_j {i: nat | i < M} {j: nat | j <= N}
+    (pf_a: !array_v (uint64, l1, M * K),
+     pf_b: !array_v (uint64, l2, K * N),
+     pf_c: !array_v (uint64, l3, M * N) |
+     p_a: ptr l1, p_b: ptr l2, p_c: ptr l3,
+     i_sz: size_t i, j_sz: size_t j): void =
+    if j_sz < n_sz then let
+      val c_ij = dot_acc (pf_a, pf_b | p_a, p_b, i_sz, j_sz, $UNSAFE.cast{uint64}(0), i2sz(0))
+      val () = write_u64 (ptr_add<uint64> (p_c, i_sz * n_sz + j_sz), c_ij)
+    in
+      fill_j (pf_a, pf_b, pf_c | p_a, p_b, p_c, i_sz, succ(j_sz))
+    end
+
+  fun fill_i {i: nat | i <= M}
+    (pf_a: !array_v (uint64, l1, M * K),
+     pf_b: !array_v (uint64, l2, K * N),
+     pf_c: !array_v (uint64, l3, M * N) |
+     p_a: ptr l1, p_b: ptr l2, p_c: ptr l3,
+     i_sz: size_t i): void =
+    if i_sz < m_sz then let
+      val () = fill_j (pf_a, pf_b, pf_c | p_a, p_b, p_c, i_sz, i2sz(0))
+    in
+      fill_i (pf_a, pf_b, pf_c | p_a, p_b, p_c, succ(i_sz))
+    end
+in
+  fill_i (pf_a, pf_b, pf_c | p_a, p_b, p_c, i2sz(0))
+end
+
+(* ------------------------------------------------------------------
+ * 5e. Linear Ownership of Tensor Buffers (single owner, no aliasing)
+ * ------------------------------------------------------------------ *)
+
+(* Owned contraction: the three array_v proofs arrive LINEARLY
+   (consumed, no !), so the caller gives up ownership for the call;
+   the kernel borrows them internally, and this function returns
+   each proof together with its pointer, so each buffer has exactly
+   one owner at every point. Passing the same proof for two buffers
+   is impossible: a linear proof cannot be duplicated, and the
+   return tuple hands each proof back exactly once. The certificate
+   is still only borrowed (!): it authorizes the contraction without
+   being consumed. *)
+fun tensor_matmul_owned {l1, l2, l3: addr} {M, K, N: pos}
+  (pf_cert: !CONTRACT_ASSOC_CERT (M, K, N),
+   pf_a: array_v (uint64, l1, M * K),
+   pf_b: array_v (uint64, l2, K * N),
+   pf_c: array_v (uint64, l3, M * N) |
+   p_a: ptr l1, p_b: ptr l2, p_c: ptr l3,
+   m_sz: size_t M, k_sz: size_t K, n_sz: size_t N):
+  @((array_v (uint64, l1, M * K) | ptr l1),
+    (array_v (uint64, l2, K * N) | ptr l2),
+    (array_v (uint64, l3, M * N) | ptr l3)) =
+  let
+    val () = tensor_matmul (pf_cert, pf_a, pf_b, pf_c | p_a, p_b, p_c, m_sz, k_sz, n_sz)
+  in
+    @((pf_a | p_a), (pf_b | p_b), (pf_c | p_c))
+  end
+
