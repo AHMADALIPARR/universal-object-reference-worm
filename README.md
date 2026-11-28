@@ -27,9 +27,9 @@ A computational system that turns mathematical knowledge into checked, content-a
 | Composition | Relational synthesis (Prolog + Picat) | Trace identity composed; Hilbert–Pólya stays a conjecture |
 | Quantum Lemma Brain | Reversible QROM + Grover | 93 lemmas; 27 qubits; 18,426 gates, depth 9,921 |
 | Proof kernels | Lean 4, Coq/Rocq, Isabelle/HOL | 34 receipts; Isabelle 14 of 19 spec IDs proved |
-| Ledger | Content-addressed hash chain | 54 records, head `597f3a15`; deterministic replay |
+| Ledger | Content-addressed hash chain | 58 records, head `026efe99`; deterministic replay |
 
-**Status.** Isabelle UORW session green (build 9, exit 0, 1:53). Lean CI green. K1–K124 substrate 5,774 checks, 0 failures. Open: freeze seal stale (5,762 vs 5,774), Z3 checker, embedding sign (5/16 mismatch), Coq CI false positive. No blanket production claim. The full proof stack follows below.
+**Status.** Isabelle UORW session green (build 9, exit 0, 1:53). Lean CI green. K1–K124 substrate 5,774 checks, 0 failures, freeze seal current (58 records, head `026efe99`). Open: Z3 checker, embedding sign (5/16 mismatch), Coq CI false positive. No blanket production claim. The full proof stack follows below.
 
 ```mermaid
 flowchart TB
@@ -44,7 +44,7 @@ flowchart TB
     LEAN["Lean 4.34.1<br/>proofs/formal/lean/<br/>7 files, 34 receipts"]
     COQ["Coq 8.18.0<br/>proofs/formal/coq/<br/>kernel-checked CRT"]
     ISA["Isabelle2026<br/>isabelle/<br/>UORW session, 14 spec IDs"]
-    LEDGER["UORW ledger<br/>uorw/ledger/<br/>54 records, head 597f3a15"]
+    LEDGER["UORW ledger<br/>uorw/ledger/<br/>58 records, head 026efe99"]
     OWL --> OLSL
     GRH --> OLSL
     OLSL --> KERNELS
@@ -96,7 +96,7 @@ The mathematical purpose is narrow and explicit: to decide, for each candidate p
 
 Symbolic computation and formal theorem proving play different roles here, and the architecture keeps them separate. Symbolic computation — the Janet kernels, the Racket lattice, the Prolog composition engine, the Picat search — explores, composes, and ranks. It produces candidate derivations, counterexamples, and measurements. Formal theorem proving — Lean, Coq, Isabelle — checks. A derivation that the symbolic side composes is a conjecture until a proof kernel accepts it and a receipt is written. The receipt is the only bridge between the two sides, and it carries the proposition, the proof artifact, the toolchain, the source digest, the axiom dependencies, and the kernel result. Nothing crosses without one.
 
-The K1–K124 substrate is the computational foundation: 124 numbered kernels, implemented in Janet, covering arithmetic, parsing, symbolic evaluation, relational logic, transformations, search, lowering, runtime semantics, and provenance. Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract. The substrate is frozen: 126 test files, 5,774 checks, 0 failures, sealed into the ledger (`audit/freeze-k1-k124.jdn`). The freeze is a snapshot, not a living claim — the seal file records the 5,762-check snapshot taken at seal time, and the current measured total is 5,774.
+The K1–K124 substrate is the computational foundation: 124 numbered kernels, implemented in Janet, covering arithmetic, parsing, symbolic evaluation, relational logic, transformations, search, lowering, runtime semantics, and provenance. Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract. The substrate is frozen: 126 test files, 5,774 checks, 0 failures, sealed into the ledger (`audit/freeze-k1-k124.jdn`). The freeze is a snapshot, not a living claim — the seal file records 5,774 checks, 0 failures, sealed into the ledger (58 records, head `026efe99`).
 
 Formal Concept Analysis organizes everything the system knows. Objects (lemmas, candidates, kernels) and attributes (invariant bits, evidence kinds, source repositories) form a formal context; Galois closure computes the concepts; NextClosure enumerates them in lectic order; the Hasse diagram gives the concept hierarchy. The lattice is not a visualization. It is the computational foundation of the invariant search: the Racket implementation is typed, so an inadmissible evidence state is unrepresentable, and a contradictory classification is routed to an uninhabited type rather than to a value.
 
@@ -124,7 +124,7 @@ All counts are derived from remote main `df2b7078` (1,362 blobs). Historical fre
 | Lean source files | 820 | 807 GRH + 13 `lean-formalization/` |
 | Maintained kernel modules (K1–K124) | 124 | `kernels/` + `janet/` |
 | Test suites (freeze inventory) | 126 files | `audit/freeze-k1-k124.jdn` |
-| Assertion checks, freeze seal (historical) | 5,762, 0 failures | `audit/freeze-k1-k124.jdn` |
+| Assertion checks, freeze seal | 5,774, 0 failures | `audit/freeze-k1-k124.jdn` |
 | Assertion checks, current build | 5,774, 0 failures | measured; K111 test 24 → 36 |
 | Formal theorem declarations (spec IDs) | 19 | `audit/formal-spec.md` |
 | Lean spec IDs kernel-verified | 16 of 19 | `audit/formal-catalog.md` |
@@ -133,7 +133,7 @@ All counts are derived from remote main `df2b7078` (1,362 blobs). Historical fre
 | Alloy bounded counterexamples | 3 (QLB) | `proofs/formal/alloy/qlb-RESULTS.md` |
 | FCA objects / attributes / concepts / Hasse edges (QLB) | 93 / 19 / 43 / 93 | `audit/qlb-report.md` |
 | QROM table size / quantum registers | 93 rows / 27 qubits (addr 7 + data 19 + flag 1) | `qlb/` |
-| Ledger records / chain head | 54 / `597f3a15…` | `uorw/ledger/`, verified true |
+| Ledger records / chain head | 58 / `026efe99…` | `uorw/ledger/`, verified true |
 | Preserved original files | 999, byte-identical | branch `preserved/original-bridge` |
 
 The 999 preserved originals live on branch `preserved/original-bridge`, not in the active tree. The active tree holds the migrated Janet implementations, the formal artifacts, the imported GRH corpus, and the generated evidence. Section 20 gives the preservation inventory.
@@ -343,7 +343,7 @@ The manifest gate (`verify-contraction-rewrite`) is the inductive meet: the bitw
 
 ## 5. K1–K124 kernel catalog
 
-The computational substrate is 124 numbered kernels, all implemented in Janet except the three formal artifacts (K116, K117, K123). Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract in `proofs/grh-graph/uorw-contracts.pl` (115 contracts; the 9 excluded kernels carry none). Check counts are from the freeze seal (`audit/freeze-k1-k124.jdn`, 5,762 checks, 0 failures); the current measured total is 5,774, the difference being the K111 test, which grew from 24 to 36 checks. Excluded and quarantined kernels are listed, not omitted.
+The computational substrate is 124 numbered kernels, all implemented in Janet except the three formal artifacts (K116, K117, K123). Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract in `proofs/grh-graph/uorw-contracts.pl` (115 contracts; the 9 excluded kernels carry none). Check counts are from the freeze seal (`audit/freeze-k1-k124.jdn`, 5,774 checks, 0 failures), re-sealed after the convergence work; the seal total includes the K111 test, which grew from 24 to 36 checks. Excluded and quarantined kernels are listed, not omitted.
 
 ### 5.1 Core (`janet/`)
 
@@ -893,7 +893,7 @@ A receipt is verified by recomputing the blanked hash and comparing it to the st
 
 An existing receipt is not a newly reproduced proof. The following are recorded separately:
 
-- **Freeze seal (stale).** `audit/freeze-k1-k124.jdn` records 5,762 checks at seal time. The current measured total is 5,774 (K111 test 24 → 36 checks) and the contract headers changed kernel-file digests. The seal file is not re-run until every source modification is complete; the freeze command (`janet main.janet freeze`) fails closed on the count mismatch, as designed.
+- **Freeze seal (current).** `audit/freeze-k1-k124.jdn` records 5,774 checks, 0 failures, re-sealed after the convergence work (ledger 58 records, head `026efe99`). The freeze command (`janet main.janet freeze`) fails closed on the count mismatch, as designed.
 - **Coq four-file receipts (withdrawn).** The binding table's Coq "PROVED" column for `TheoremsFixed.v`, `SpectralOracle.v`, `ZMCandidates.v`, and `UORWMachine.v` is withdrawn: the files do not compile as written. Their 141 Qed-closed theorems are source-level only.
 - **Isabelle receipt (current).** `isabelle/receipt.json` is current for build 9 (df2b7078): all 8 per-theory SHA-256 values match the committed `.thy` files.
 - **Lean receipts (current).** All 27 Lean receipts verify against the current Lean sources (ok=34, bad=0 across Lean + Coq).
@@ -1003,7 +1003,7 @@ Let $P_i$ be the canonical payload bytes of record $i$ and $H_i$ its entry hash.
 $$P_i = \mathrm{SHA256}(\mathrm{canonical\_bytes}(\mathrm{payload}_i))$$
 $$H_i = \mathrm{SHA256}(\mathrm{envelope}(\mathrm{chain\_id}, i, \mathrm{opcode}_i, H_{i-1}, P_i))$$
 
-with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-256 over the canonical payload bytes. The entry hash $H_i$ is the SHA-256 over the 113-byte envelope. The chain head is $H_{53}$ for the 54-record production chain (`597f3a15…`).
+with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-256 over the canonical payload bytes. The entry hash $H_i$ is the SHA-256 over the 113-byte envelope. The chain head is $H_{57}$ for the 58-record production chain (`026efe99…`).
 
 ### 15.4 Genesis, append, continuity, checkpoint, resolution, replay
 
@@ -1011,13 +1011,13 @@ with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-
 
 **Append preservation.** An append is admitted exactly when its sequence is tip+1 and its `prev-hash` is the tip hash (`uorw/ledger.janet`, `append-record-if-new`). Duplicates are refused. Every `prev-hash` links to the previous entry hash; verification walks the chain and fails on the first broken link.
 
-**Predecessor continuity.** Verification checks, for every record, that `:prev-hash` equals the previous record's `:entry-hash`, starting from the zero hash at genesis. The production chain (54 records) verifies true.
+**Predecessor continuity.** Verification checks, for every record, that `:prev-hash` equals the previous record's `:entry-hash`, starting from the zero hash at genesis. The production chain (58 records) verifies true.
 
 **Checkpoint identity.** A `:checkpoint` record carries `:head` (the entry hash at checkpoint time), `:objects` (the object count), `:chain-id`, `:prev-run` (the previous run's checkpoint), `:state-digest`, and `:operation`. The freeze checkpoint (seq 53) carries `:head` = `6f239a5e…`, `:objects` 53, `:prev-run` `c9914e2d…`, `:state-digest` = the freeze SHA `ae8b797f…`, `:operation` `freeze-k1-k124`. Checkpoint files live in `uorw/ledger/checkpoints/`, named by their head hash.
 
 **Artifact resolution.** An `:artifact` record carries `:ref` (a reference), `:oid` (a `sha256:` content address), and `:bytes`. Resolution is by content address: the artifact is the bytes whose SHA-256 equals the `:oid`. The freeze artifact (seq 52) carries `:oid` `sha256:ae8b797f…` and `:bytes` 58782.
 
-**Deterministic reconstruction.** Replay (`uorw/replay.janet`) re-derives the chain from genesis and checks every predecessor digest; a replay that reproduces the committed head is identical. The production chain replays 54 records, identical, true. Hash-chain replay is record integrity, not re-execution: it does not re-run the computations. Computational replay (rebuilding the state from genesis in an empty workspace, `janet main.janet reconstruct`) is a separate, stronger check with its own obligations — it returns ADMIT or REJECT.
+**Deterministic reconstruction.** Replay (`uorw/replay.janet`) re-derives the chain from genesis and checks every predecessor digest; a replay that reproduces the committed head is identical. The production chain replays 58 records, identical, true. Hash-chain replay is record integrity, not re-execution: it does not re-run the computations. Computational replay (rebuilding the state from genesis in an empty workspace, `janet main.janet reconstruct`) is a separate, stronger check with its own obligations — it returns ADMIT or REJECT.
 
 ### 15.5 Canonical normalization rules
 
@@ -1180,7 +1180,7 @@ Every number below is a measured result from an executed run, with its source. E
 | Golden-ratio identities (Z3, depths 0–6) | φ² = φ + 1 and φⁿ = F(n)φ + F(n−1) verified as unsat smoke tests | `kernels/symbolic/z3-check.janet` |
 | TRS canonical value | ≈ 388.985128 | `clojure/sovereign/resonance.clj` |
 | ATS2 e8 tensor contraction | 4,521,984 words; 268,435,456 ops; exact mod 2⁶⁴ | `lattice/lexlean-ats.dats` (`patscc` exit 0) |
-| K1–K124 substrate | 126 test files, 5,774 checks, 0 failures | `audit/freeze-k1-k124.jdn` (5,762 at seal) + current run |
+| K1–K124 substrate | 126 test files, 5,774 checks, 0 failures | `audit/freeze-k1-k124.jdn` (sealed, current) |
 
 ### 18.2 Graph traversal
 
@@ -1262,11 +1262,11 @@ Current status at remote main `df2b7078`. No blanket production claim is made: t
 | Coq (3 checked modules) | Verified | All exit 0, zero axioms |
 | Isabelle UORW session (build 9) | Verified | Exit 0, 1:53; 14 of 19 spec IDs proved |
 | QLB | Verified | All parts measured; simulator 25/25; Lean/Coq exit 0 |
-| UORW ledger | Verified | 54 records, head `597f3a15…`, verified true; replay identical true |
+| UORW ledger | Verified | 58 records, head `026efe99…`, verified true; replay identical true |
 | OLSL lowering | Verified | 16/16 checks; integration 12/12; WASM read-back byte-identical |
 | GRH declaration index | Verified | 68/68 independent checks |
 | 34 formal receipts | Verified | ok=34, bad=0 |
-| Freeze seal | Stale | Records 5,762 checks; current total is 5,774; re-seal pending |
+| Freeze seal | Sealed | Records 5,774 checks, 0 failures; ledger 58 records, head `026efe99…` |
 | Full `./verify.sh` | Failing | Last full run finished exit=8 (stage 2: AGPL header gate on 7 files; Z3 test exit 124) |
 | Z3 checker | Open | 95 PASS / 2 FAIL, does not complete at CHAIN-02 (hangs); the 11 Q(√5) identities remain `:z3-pending` |
 | Embeddings | Open | `REFERENCE_COMPARE=FAIL` (5 of 16 candidates, single-coordinate sign flips) |
