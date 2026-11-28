@@ -2,7 +2,7 @@
 (* SPDX-License-Identifier: AGPL-3.0-only *)
 
 theory UORW_Search
-  imports Main "HOL.Real"
+  imports Main "HOL.Real" "HOL.Field_Simp"
 begin
 
 text \<open>

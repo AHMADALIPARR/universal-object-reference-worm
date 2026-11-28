@@ -218,9 +218,9 @@ lemma generation_monotonicity:
 proof -
   have h1: "\<not> jsealed j" "valid_event e1" "egen_before e1 = last_gen (jevents j)"
       "j' = j\<lparr>jevents := jevents j @ [e1]\<rparr>"
-    using a1 by (simp add: append_event_Some)
+    using a1 by (auto simp add: append_event_Some)
   have h2: "valid_event e2" "egen_before e2 = last_gen (jevents j')"
-    using a2 by (simp add: append_event_Some)
+    using a2 by (auto simp add: append_event_Some)
   have lg: "last_gen (jevents j') = egen_after e1"
   proof -
     have "jevents j' = jevents j @ [e1]" using h1 by simp
