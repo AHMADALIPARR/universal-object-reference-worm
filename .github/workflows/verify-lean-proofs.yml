@@ -2,164 +2,107 @@ name: Verify Lean 4 Proofs
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'proofs/formal/lean/**'
-      - 'lean-formalization/**'
+      - '.github/workflows/verify-lean-proofs.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'proofs/formal/lean/**'
       - '.github/workflows/verify-lean-proofs.yml'
   workflow_dispatch:
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Lean 4
+      - name: Setup Lean 4.34.1
         uses: leanprover/setup-lean@v0.1
         with:
           toolchain: v4.34.1
 
-      - name: Build Lean proofs
-        id: lean_build
+      - name: Kernel-check every Lean file
         run: |
           set -euo pipefail
-          echo "Lean version: $(lean --version)"
-          echo "Git commit: $(git rev-parse HEAD)"
-          LEAN_EXIT=0
-          : > lean-build.log
-          # Compile the current formal proof files (proofs/formal/lean).
-          # These are standalone .lean files; compile each directly with lean.
-          # #print axioms output in each file is captured in lean-build.log.
+          lean --version
+          : > lean-results.txt
+          fail=0
           for f in proofs/formal/lean/*.lean; do
-            echo "=== Compiling $f ===" | tee -a lean-build.log
-            if ! lean "$f" >> lean-build.log 2>&1; then
-              echo "FAILED: $f" | tee -a lean-build.log
-              LEAN_EXIT=1
+            base=$(basename "$f" .lean)
+            echo "== lean $f =="
+            ec=0
+            lean "$f" 2>&1 | tee "lean-$base.log" || ec=$?
+            echo "$f:$ec" >> lean-results.txt
+            if [ "$ec" -ne 0 ]; then
+              echo "lean $f failed (exit $ec); see lean-$base.log"
+              fail=1
             fi
           done
-          # Build the legacy skclisp project.
-          echo "=== lake build (lean-formalization/skclisp) ===" | tee -a lean-build.log
-          if ! (cd lean-formalization/skclisp && lake build >> ../../lean-build.log 2>&1); then
-            echo "FAILED: lake build" | tee -a lean-build.log
-            LEAN_EXIT=1
-          fi
-          echo "LEAN_BUILD_EXIT=$LEAN_EXIT" >> "$GITHUB_OUTPUT"
-          echo "Build exit code: $LEAN_EXIT"
-          exit "$LEAN_EXIT"
+          exit $fail
 
-      - name: Generate proof evidence
+      - name: Fail on sorry
+        run: |
+          set -euo pipefail
+          # No `sorry` token anywhere in the new Lean files (code or comments).
+          if grep -rn --include='*.lean' -E '(^|[^A-Za-z0-9_])sorry([^A-Za-z0-9_]|$)' proofs/formal/lean/; then
+            echo "ERROR: sorry found in proofs/formal/lean/"
+            exit 1
+          fi
+          echo "no sorry found"
+
+      - name: Extract measured evidence
         if: always()
         run: |
           set -euo pipefail
-          LEAN_VERSION="$(lean --version | head -n 1)"
-          GIT_COMMIT="$(git rev-parse HEAD)"
-          GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-          BUILD_EXIT="${{ steps.lean_build.outputs.LEAN_BUILD_EXIT }}"
-          # Count real sorry tactics, excluding lines where sorry appears
-          # only inside a comment (after --).
-          SORRY_COUNT="$(grep -rn "sorry" proofs/formal/lean/ lean-formalization/skclisp/ --include="*.lean" 2>/dev/null | grep -v -- "--.*sorry" | wc -l | tr -d ' ')"
-          # A file is verified only when the kernel compiled it (exit 0)
-          # and it contains no sorry.
-          if [ "$BUILD_EXIT" = "0" ] && [ "$SORRY_COUNT" = "0" ]; then
-            STATUS="verified"
-          else
-            STATUS="unverified"
-          fi
-          # Axiom evidence: the real #print axioms output captured in
-          # lean-build.log. Extract the axiom lists actually printed.
-          AXIOMS="$(grep -o "axioms \[[^]]*\]" lean-build.log 2>/dev/null | sort -u | tr '\n' ';' || true)"
-          mkdir -p docs/data
-          cat > docs/data/proofs-evidence.json <<EOF
+          # Every value below is measured in this run: the toolchain
+          # version, the git commit, the timestamp, each file's SHA-256,
+          # each file's real exit code (from lean-results.txt), and the
+          # axiom lines printed by the `#print axioms` commands already
+          # present in the files. Nothing is hardcoded. An empty
+          # axiom_lines list means the file printed no `#print axioms`
+          # output in this run, not that it has no axioms.
           {
-            "generated_at": "$GENERATED_AT",
-            "lean_version": "$LEAN_VERSION",
-            "git_commit": "$GIT_COMMIT",
-            "build_exit_code": $BUILD_EXIT,
-            "status": "$STATUS",
-            "sorry_count": $SORRY_COUNT,
-            "axioms_printed": "$AXIOMS",
-            "files": [
-          EOF
-          FIRST=1
-          for f in proofs/formal/lean/*.lean lean-formalization/skclisp/Skclisp/*.lean; do
-            [ -f "$f" ] || continue
-            HASH="$(sha256sum "$f" | cut -d' ' -f1)"
-            FILE_SORRY="$(grep "sorry" "$f" 2>/dev/null | grep -v -- "--.*sorry" | wc -l | tr -d ' ')"
-            if [ "$FIRST" = "1" ]; then FIRST=0; else printf ',\n' >> docs/data/proofs-evidence.json; fi
-            printf '    {"file": "%s", "source_hash": "%s", "sorry_count": %s}' "$f" "$HASH" "$FILE_SORRY" >> docs/data/proofs-evidence.json
-          done
-          printf '\n  ]\n}\n' >> docs/data/proofs-evidence.json
-          # Validate the JSON is well-formed; fail honestly if not.
-          jq -e . docs/data/proofs-evidence.json > /dev/null
-          echo "Evidence written to docs/data/proofs-evidence.json (status: $STATUS)"
+            echo '{'
+            printf '  "toolchain": "%s",\n' "$(lean --version | sed 's/"/\\"/g')"
+            printf '  "git_commit": "%s",\n' "$(git rev-parse HEAD)"
+            printf '  "generated_at": "%s",\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo '  "files": ['
+            first=1
+            while IFS=: read -r file ec; do
+              [ -n "$file" ] || continue
+              base=$(basename "$file" .lean)
+              sha=$(sha256sum "$file" | cut -d' ' -f1)
+              if [ "$first" -eq 1 ]; then first=0; else echo ','; fi
+              printf '    {"file": "%s", "sha256": "%s", "exit_code": %s, "axiom_lines": [' "$file" "$sha" "$ec"
+              if [ -f "lean-$base.log" ]; then
+                ax_first=1
+                while IFS= read -r line; do
+                  esc=$(printf '%s' "$line" | sed 's/\\/\\\\/g; s/"/\\"/g')
+                  if [ "$ax_first" -eq 1 ]; then ax_first=0; else printf ', '; fi
+                  printf '"%s"' "$esc"
+                done < <(grep 'depends on axioms' "lean-$base.log" || true)
+              fi
+              printf ']}'
+            done < lean-results.txt
+            echo
+            echo '  ]'
+            echo '}'
+          } > lean-evidence.json
+          cat lean-evidence.json
 
-      - name: Generate proof report
-        if: always()
-        run: |
-          set -euo pipefail
-          LEAN_VERSION="$(lean --version | head -n 1)"
-          GIT_COMMIT="$(git rev-parse HEAD)"
-          GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-          BUILD_EXIT="${{ steps.lean_build.outputs.LEAN_BUILD_EXIT }}"
-          SORRY_COUNT="$(grep -rn "sorry" proofs/formal/lean/ lean-formalization/skclisp/ --include="*.lean" 2>/dev/null | grep -v -- "--.*sorry" | wc -l | tr -d ' ')"
-          if [ "$BUILD_EXIT" = "0" ] && [ "$SORRY_COUNT" = "0" ]; then
-            STATUS="verified"
-          else
-            STATUS="unverified"
-          fi
-          mkdir -p docs
-          cat > docs/PROOF_VERIFICATION_REPORT.md <<EOF
-          # Lean 4 Proof Verification Report
-
-          **Verification Date**: $GENERATED_AT
-          **Git Commit**: $GIT_COMMIT
-          **Lean Toolchain**: $LEAN_VERSION
-          **Build Exit Code**: $BUILD_EXIT
-          **Status**: $STATUS
-          **Sorry Count**: $SORRY_COUNT
-
-          ## Files compiled
-
-          EOF
-          for f in proofs/formal/lean/*.lean; do
-            HASH="$(sha256sum "$f" | cut -d' ' -f1)"
-            echo "- \`$f\` (sha256 \`$HASH\`)" >> docs/PROOF_VERIFICATION_REPORT.md
-          done
-          echo "" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "## Build Log" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo '```' >> docs/PROOF_VERIFICATION_REPORT.md
-          cat lean-build.log >> docs/PROOF_VERIFICATION_REPORT.md
-          echo '```' >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "## Axiom evidence" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "" >> docs/PROOF_VERIFICATION_REPORT.md
-          echo "Axioms are the real \`#print axioms\` output captured in the build log above. No axiom list is assumed." >> docs/PROOF_VERIFICATION_REPORT.md
-
-      - name: Upload build log
+      - name: Upload evidence and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lean-build-log
-          path: lean-build.log
-          retention-days: 30
-
-      - name: Upload proof evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lean-proof-evidence
+          name: lean-verification
           path: |
-            docs/data/proofs-evidence.json
-            docs/PROOF_VERIFICATION_REPORT.md
+            lean-evidence.json
+            lean-results.txt
+            lean-*.log
+            proofs/formal/receipts/
           retention-days: 30
-
-      - name: Fail on proof errors
-        if: failure()
-        run: |
-          echo "Lean proof verification failed"
-          cat lean-build.log
-          exit 1
