@@ -1,0 +1,511 @@
+% Copyright (C) 2026 AHMADALIPARR
+% SPDX-License-Identifier: AGPL-3.0-only
+%
+% contract-path.pi -- BOTT-GALOIS SYMBOLIC TENSOR KERNEL, component 5
+% Picat contraction-path optimization under established mathematical
+% invariants (see lattice/compiler_manifest.rkt).
+%
+% Usage (run from ~/workspace/zeta-mirror):
+%   ~/workspace/.tools/picat/Picat/picat lattice/contract-path.pi
+% main runs all three test networks, prints real costs and orderings,
+% and exits 0 when every check passes (Picat 3.3).
+%
+% NOTE ON PICAT RULE STYLE. Predicates here are written as Prolog
+% clauses (facts with "." and rules with ":-"), NOT as Picat
+% pattern-matching rules ("=>"). Picat "=>" matching does not unify
+% an unbound call argument with a literal in the head (e.g. a call
+% len([1,2,3], N) never matches a rule len([], 0) => ... on the way
+% down, and z(0, M) never matches z(0, 0) => ...), so "=>"
+% definitions of output-binding predicates fail or loop. ":-" rules
+% use full unification and behave as expected.
+%
+% ------------------------------------------------------------------
+% Model
+% ------------------------------------------------------------------
+% A tensor is [Name, Indices, Mask]:
+%   Name    : string, e.g. "A"
+%   Indices : list of [IndexName, Dim], IndexName a string, Dim a
+%             positive integer, e.g. [["i",8],["j",8]]
+%   Mask    : 6-bit invariant mask (see below)
+%
+% A network is [Tensors, PairMasks]:
+%   Tensors   : list of tensors
+%   PairMasks : list of [NameA, NameB, Mask]; the mask preserved by
+%               the direct pairwise kernel that contracts leaf
+%               tensors NameA and NameB. A pair absent from this
+%               table uses the exact kernel (mask 63).
+%
+% A contraction path is an ordering of pairwise contractions. Two
+% tensors may be contracted iff they share at least one index. The
+% cost of contracting A with B over their shared indices is the
+% standard flop count
+%     prod(dims of A) * prod(dims of B) div prod(shared dims)
+% computed exactly with integers. The total path cost is the sum of
+% the step costs. The result tensor keeps the remaining indices
+% (shared indices are summed out), its name is NameA ++ "+" ++ NameB,
+% and its mask is the meet (bitwise and) of the two operand masks.
+%
+% ------------------------------------------------------------------
+% Invariant gate (compiler_manifest.rkt)
+% ------------------------------------------------------------------
+% Invariant bits (6-bit subset of the 60-bit FxVector word):
+%   0 linearity, 1 symmetry, 2 rank-preserving, 3 norm-preserving,
+%   4 group-equivariant, 5 contraction-assoc.
+% Required mask = bits 0 and 5 = 1 + 32 = 33.
+%
+% Each pairwise contraction step carries an invariant mask: the meet
+% of the two tensors' masks and the step's pairwise-kernel mask,
+%     StepMeet = (MaskA /\ MaskB) /\ StepMask.
+% The step is admissible iff StepMeet preserves every required bit:
+%     (StepMeet /\ 33) == 33.
+% The lost mask of a rejected step is 33 - (StepMeet /\ 33), i.e. the
+% required bits the step drops (bit 5 = 32 means contraction-assoc).
+% An ordering that uses even one inadmissible step is rejected, even
+% if it is cheaper.
+%
+% NOTE on why the step mask matters. Under pure meet-propagation
+% (every StepMask = 63) the gate outcome is the SAME for every
+% complete contraction ordering: each step's meet is the meet of the
+% union of its operands' original tensors, and the last step's meet
+% is the meet of all tensors, which is a subset of every earlier
+% step's meet. So either every ordering is admissible (meet of all
+% preserves required) or every ordering is inadmissible. The
+% ordering-dependent gate -- a cheap ordering rejected while a
+% pricier ordering is admitted -- therefore lives in the per-step
+% pairwise-kernel mask: the direct kernel for one leaf pair may be
+% approximate (it drops contraction-assoc), while the fused kernel
+% used once tensors are merged is exact. Networks (a) and (b) below
+% declare no pair masks, so their gate is exactly the manifest's
+% meet of the two tensors' masks; network (c) declares one
+% approximate direct kernel to demonstrate the rejection.
+%
+% ------------------------------------------------------------------
+% Optimizer
+% ------------------------------------------------------------------
+% Exhaustive branch-and-bound over contraction orderings (exact for
+% the small networks here, up to 4-5 tensors). The search is seeded
+% with the greedy solution (always contract the cheapest admissible
+% pair); a partial path is pruned as soon as its accumulated cost
+% reaches the best cost found so far. A full enumeration of all
+% orderings (ignoring the gate) is run alongside as a cross-check:
+% the branch-and-bound optimum must equal the cheapest admissible
+% ordering in the enumeration, and rejected orderings are reported
+% with their lost masks.
+
+% ---------- basic helpers ----------
+
+% prod_list(Dims, P): P = product of Dims (exact integers).
+prod_list([], 1).
+prod_list([D|Ds], P) :- prod_list(Ds, P1), P = D*P1.
+
+% dims_of(Indices, Dims)
+dims_of([], []).
+dims_of([[_,D]|Rest], [D|Ds]) :- dims_of(Rest, Ds).
+
+% names_of(Indices, Names)
+names_of([], []).
+names_of([[N,_]|Rest], [N|Ns]) :- names_of(Rest, Ns).
+
+% idx_dim(Name, Dim, Indices): [Name,Dim] occurs in Indices.
+idx_dim(N, D, [[N,D]|_]).
+idx_dim(N, D, [_|Rest]) :- idx_dim(N, D, Rest).
+
+% idx_in(Name, Indices): Name occurs as an index name.
+idx_in(N, [[N,_]|_]).
+idx_in(N, [_|Rest]) :- idx_in(N, Rest).
+
+% drop_shared(Indices, Shared, Rest): Indices minus the shared ones.
+drop_shared([], _Shared, []).
+drop_shared([[N,D]|Rest], Shared, Out) :-
+  ( idx_in(N, Shared) ->
+    drop_shared(Rest, Shared, Out)
+  ;
+    drop_shared(Rest, Shared, Out1),
+    Out = [[N,D]|Out1]
+  ).
+
+% join_names(Names, Str): "j,k" style join.
+join_names([], "").
+join_names([N], N).
+join_names([N|Rest], S) :-
+  join_names(Rest, S1),
+  S = N ++ "," ++ S1.
+
+% dims_str(Dims, Str): "8x8x8" style.
+dims_str([], "").
+dims_str([D], S) :- S = to_string(D).
+dims_str([D|Rest], S) :-
+  dims_str(Rest, S1),
+  S = to_string(D) ++ "x" ++ S1.
+
+% pair_mask(NameA, NameB, PairMasks, Mask): declared direct-kernel
+% mask for the leaf pair, or 63 (exact) when undeclared.
+pair_mask(_NA, _NB, [], 63).
+pair_mask(NA, NB, [[NA,NB,M]|_], M).
+pair_mask(NA, NB, [[NB,NA,M]|_], M).
+pair_mask(NA, NB, [_|Rest], M) :- pair_mask(NA, NB, Rest, M).
+
+% remove_at(List, I, Out): List without its I-th element (1-based).
+remove_at([_|Rest], 1, Rest).
+remove_at([X|Rest], I, [X|Out]) :-
+  I1 = I - 1,
+  remove_at(Rest, I1, Out).
+
+% tensor_prod(Tensor, P): product of all dims.
+tensor_prod([_, Idx, _], P) :- dims_of(Idx, Ds), prod_list(Ds, P).
+
+% shared_indices(T1, T2, Shared): indices (with dims) in both.
+shared_indices([_, I1, _], [_, I2, _], Shared) :-
+  Shared = [[N,D] : [N,D] in I1, idx_dim(N, D, I2)].
+
+% candidate_pairs(State, Pairs): [I,J,Shared] for I<J sharing >=1 index.
+candidate_pairs([Ts,_], Pairs) :-
+  N = length(Ts),
+  Pairs = [[I,J,Sh] : I in 1..N, J in 1..N, J > I,
+            shared_indices(Ts[I], Ts[J], Sh), length(Sh) > 0].
+
+% step_info(State, I, J, Shared, StepCost, Adm, Lost, NewState, Desc)
+% Desc = [Label, StepCost], Label e.g. "A x B over j".
+% Adm = 1 iff the step preserves required bits 0 and 5.
+% Lost = required bits the step drops (0 when admissible).
+step_info([Ts, PMs], I, J, Shared, StepCost, Adm, Lost, NewState, Desc) :-
+  T1 = Ts[I],
+  T2 = Ts[J],
+  T1 = [N1, I1, M1],
+  T2 = [N2, I2, M2],
+  tensor_prod(T1, P1),
+  tensor_prod(T2, P2),
+  dims_of(Shared, SDs),
+  prod_list(SDs, PS),
+  StepCost = P1*P2 div PS,
+  pair_mask(N1, N2, PMs, SM),
+  Meet = (M1 /\ M2) /\ SM,
+  Preserved = Meet /\ 33,
+  Lost = 33 - Preserved,
+  ( Preserved == 33 -> Adm = 1 ; Adm = 0 ),
+  drop_shared(I1, Shared, R1),
+  drop_shared(I2, Shared, R2),
+  NewIdx = R1 ++ R2,
+  NewMask = M1 /\ M2,
+  NewName = N1 ++ "+" ++ N2,
+  NewTensor = [NewName, NewIdx, NewMask],
+  remove_at(Ts, J, Tmp),
+  remove_at(Tmp, I, Tmp2),
+  NewTs = [NewTensor|Tmp2],
+  NewState = [NewTs, PMs],
+  names_of(Shared, SNames),
+  join_names(SNames, SStr),
+  Label = N1 ++ " x " ++ N2 ++ " over " ++ SStr,
+  Desc = [Label, StepCost].
+
+% ---------- branch and bound ----------
+% bb(State, Acc, Bound, SeedOrder, SeedFound, Found, BestCost, BestOrder, Pruned)
+% Searches for an admissible completion of State with total cost
+% strictly below Bound (Bound = best cost found so far; the seed is
+% the greedy solution, so a tie with greedy keeps the greedy order).
+% Pruned counts partial paths cut by the bound.
+bb(State, Acc, Bound, SeedOrder, SeedFound, Found, BestCost, BestOrder, Pruned) :-
+  [Ts, _] = State,
+  ( length(Ts) == 1 ->
+    Found = 1, BestCost = Acc, BestOrder = [], Pruned = 0
+  ;
+    candidate_pairs(State, Pairs),
+    bb_loop(Pairs, State, Acc, Bound, SeedOrder, SeedFound, 0, Found, BestCost, BestOrder, Pruned)
+  ).
+
+% bb_loop(Pairs, State, Acc, CurBest, CurOrder, Found, PrunedAcc,
+%         FoundOut, BestCost, BestOrder, PrunedOut)
+bb_loop([], _State, _Acc, CurBest, CurOrder, Found, PrunedAcc, Found, CurBest, CurOrder, PrunedAcc).
+bb_loop([Pair|Rest], State, Acc, CurBest, CurOrder, Found, PrunedAcc, FoundOut, BestCost, BestOrder, PrunedOut) :-
+  Pair = [I, J, Shared],
+  step_info(State, I, J, Shared, StepCost, Adm, _Lost, NewState, Desc),
+  ( Adm == 0 ->
+    bb_loop(Rest, State, Acc, CurBest, CurOrder, Found, PrunedAcc, FoundOut, BestCost, BestOrder, PrunedOut)
+  ; Acc + StepCost >= CurBest ->
+    Pruned1 = PrunedAcc + 1,
+    bb_loop(Rest, State, Acc, CurBest, CurOrder, Found, Pruned1, FoundOut, BestCost, BestOrder, PrunedOut)
+  ;
+    Acc1 = Acc + StepCost,
+    bb(NewState, Acc1, CurBest, [], 0, SubFound, C, O, P1),
+    P2 = PrunedAcc + P1,
+    ( SubFound == 1 ->
+      bb_loop(Rest, State, Acc, C, [Desc|O], 1, P2, FoundOut, BestCost, BestOrder, PrunedOut)
+    ;
+      bb_loop(Rest, State, Acc, CurBest, CurOrder, Found, P2, FoundOut, BestCost, BestOrder, PrunedOut)
+    )
+  ).
+
+% ---------- greedy heuristic ----------
+% greedy(State, Acc, Order, Cost): always contract the cheapest
+% admissible pair. Fails when no admissible pair exists.
+greedy(State, Acc, Order, Cost) :-
+  [Ts, _] = State,
+  ( length(Ts) == 1 ->
+    Order = [], Cost = Acc
+  ;
+    candidate_pairs(State, Pairs),
+    cheapest_pair(Pairs, State, BestDesc, BestCost, BestState),
+    Acc1 = Acc + BestCost,
+    greedy(BestState, Acc1, RestOrder, Cost),
+    Order = [BestDesc|RestOrder]
+  ).
+
+% cheapest_pair(Pairs, State, BestDesc, BestCost, BestState)
+cheapest_pair(Pairs, State, BestDesc, BestCost, BestState) :-
+  cheapest_loop(Pairs, State, 1000000000000000000, [], [], 0, BestDesc, BestCost, BestState).
+
+cheapest_loop([], _State, CurCost, CurDesc, CurState, Found, BestDesc, BestCost, BestState) :-
+  ( Found == 1 ->
+    BestDesc = CurDesc, BestCost = CurCost, BestState = CurState
+  ;
+    fail
+  ).
+cheapest_loop([Pair|Rest], State, CurCost, CurDesc, CurState, Found, BestDesc, BestCost, BestState) :-
+  Pair = [I, J, Shared],
+  step_info(State, I, J, Shared, StepCost, Adm, _Lost, NewState, Desc),
+  ( Adm == 1, StepCost < CurCost ->
+    cheapest_loop(Rest, State, StepCost, Desc, NewState, 1, BestDesc, BestCost, BestState)
+  ;
+    cheapest_loop(Rest, State, CurCost, CurDesc, CurState, Found, BestDesc, BestCost, BestState)
+  ).
+
+% ---------- full enumeration (cross-check + rejected list) ----------
+% enum_all(State, Acc, Order, AdmSoFar, LostSoFar, Out)
+% Out = list of [TotalCost, Order, Adm, LostList]; LostList holds
+% [StepLabel, LostMask] for each inadmissible step of the ordering.
+% The gate is NOT used to prune here: every ordering is enumerated
+% and its admissibility recorded, so rejected orderings are visible.
+enum_all(State, Acc, Order, AdmSoFar, LostSoFar, Out) :-
+  [Ts, _] = State,
+  ( length(Ts) == 1 ->
+    Out = [[Acc, Order, AdmSoFar, LostSoFar]]
+  ;
+    candidate_pairs(State, Pairs),
+    enum_pairs(Pairs, State, Acc, Order, AdmSoFar, LostSoFar, Out)
+  ).
+
+enum_pairs([], _State, _Acc, _Order, _Adm, _Lost, []).
+enum_pairs([Pair|Rest], State, Acc, Order, AdmSoFar, LostSoFar, Out) :-
+  Pair = [I, J, Shared],
+  step_info(State, I, J, Shared, StepCost, StepAdm, StepLost, NewState, Desc),
+  Desc = [Label, _SC],
+  ( StepAdm == 1 ->
+    Adm2 = AdmSoFar, Lost2 = LostSoFar
+  ;
+    Adm2 = 0, Lost2 = [[Label, StepLost]|LostSoFar]
+  ),
+  Acc1 = Acc + StepCost,
+  Order1 = Order ++ [Desc],
+  enum_all(NewState, Acc1, Order1, Adm2, Lost2, SubOut),
+  enum_pairs(Rest, State, Acc, Order, AdmSoFar, LostSoFar, RestOut),
+  Out = SubOut ++ RestOut.
+
+% min_pair_list(Pairs, BestC, BestO): Pairs = [[C,O],...], non-empty.
+min_pair_list([[C,O]], C, O).
+min_pair_list([[C,O]|Rest], BestC, BestO) :-
+  min_pair_list(Rest, C1, O1),
+  ( C < C1 -> BestC = C, BestO = O ; BestC = C1, BestO = O1 ).
+
+% min_trip_list(Trips, BestC, BestO, BestL): Trips = [[C,O,L],...].
+min_trip_list([[C,O,L]], C, O, L).
+min_trip_list([[C,O,L]|Rest], BestC, BestO, BestL) :-
+  min_trip_list(Rest, C1, O1, L1),
+  ( C < C1 -> BestC = C, BestO = O, BestL = L ; BestC = C1, BestO = O1, BestL = L1 ).
+
+% ---------- printing ----------
+
+print_order([]).
+print_order([[Label, C]|Rest]) :-
+  printf("      %s   (step cost %d)\n", Label, C),
+  print_order(Rest).
+
+print_lost([]).
+print_lost([[Label, LM]|Rest]) :-
+  printf("        step %s lost invariant mask %d\n", Label, LM),
+  print_lost(Rest).
+
+print_rejected([]).
+print_rejected([[C, O, L]|Rest]) :-
+  printf("    rejected ordering, total cost %d:\n", C),
+  print_order(O),
+  print_lost(L),
+  print_rejected(Rest).
+
+print_tensor([Name, Idx, Mask]) :-
+  dims_of(Idx, Ds),
+  dims_str(Ds, DStr),
+  printf("  %s  dims [%s]  mask %d\n", Name, DStr, Mask).
+
+print_tensors([]).
+print_tensors([T|Rest]) :- print_tensor(T), print_tensors(Rest).
+
+print_pairmasks([]).
+print_pairmasks([[A,B,M]|Rest]) :-
+  printf("  direct kernel %s x %s preserves mask %d\n", A, B, M),
+  print_pairmasks(Rest).
+
+% check(Ok, Label): Ok = 1 passes; Ok = 0 prints FAIL and fails.
+check(1, Label) :- printf("  CHECK PASS: %s\n", Label).
+check(0, Label) :- printf("  CHECK FAIL: %s\n", Label), fail.
+
+% ---------- per-network driver ----------
+% run_network(Title, State, BestCost, GCost, NRej, CheapRejCost,
+%             CheapRejLostMasks)
+% BestCost/GCost/CheapRejCost are -1 when absent; CheapRejLostMasks
+% is the list of lost masks of the cheapest rejected ordering.
+run_network(Title, State, BestCost, GCost, NRej, CheapRejCost, CheapRejLostMasks) :-
+  printf("\n--- %s ---\n", Title),
+  State = [Ts, PMs],
+  println("tensors:"),
+  print_tensors(Ts),
+  println("pair masks (direct kernels):"),
+  ( PMs == [] ->
+    println("  (none declared; every direct kernel is exact, mask 63)")
+  ;
+    print_pairmasks(PMs)
+  ),
+  println("required mask = 33 (bits 0 linearity + 5 contraction-assoc)"),
+  enum_all(State, 0, [], 1, [], All),
+  NOrd = length(All),
+  printf("orderings enumerated (gate ignored): %d\n", NOrd),
+  AllRes = [[C,O] : [C,O,_A,_L] in All],
+  AdmRes = [[C,O] : [C,O,A,_L] in All, A == 1],
+  RejRes = [[C,O,L] : [C,O,A,L] in All, A == 0],
+  NRej = length(RejRes),
+  ( AllRes == [] ->
+    println("no complete contraction ordering exists"),
+    BestCost = -1, GCost = -1, CheapRejCost = -1, CheapRejLostMasks = []
+  ;
+    min_pair_list(AllRes, CheapCost, CheapOrder),
+    printf("unconstrained cheapest ordering (gate ignored): cost %d\n", CheapCost),
+    print_order(CheapOrder),
+    ( RejRes == [] ->
+      println("rejected orderings: 0"),
+      CheapRejCost = -1, CheapRejLostMasks = []
+    ;
+      printf("rejected orderings: %d\n", NRej),
+      print_rejected(RejRes),
+      min_trip_list(RejRes, CheapRejCost, CheapRejOrder, CheapRejLost),
+      printf("cheapest inadmissible ordering: cost %d\n", CheapRejCost),
+      print_order(CheapRejOrder),
+      print_lost(CheapRejLost),
+      CheapRejLostMasks = [M : [_Lab, M] in CheapRejLost]
+    ),
+    ( greedy(State, 0, GOrder1, GCost1) ->
+      GCost = GCost1, GOrder = GOrder1,
+      printf("greedy ordering (cheapest admissible pair first): cost %d\n", GCost),
+      print_order(GOrder)
+    ;
+      GCost = -1, GOrder = [],
+      println("greedy: no admissible ordering exists")
+    ),
+    ( GCost == -1 ->
+      Bound = 1000000000000000000, SeedOrder = [], SeedFound = 0
+    ;
+      Bound = GCost, SeedOrder = GOrder, SeedFound = 1
+    ),
+    bb(State, 0, Bound, SeedOrder, SeedFound, FoundBB, BBCost, BBOrder, Pruned),
+    ( FoundBB == 1 ->
+      BestCost = BBCost, BestOrder = BBOrder,
+      printf("branch-and-bound optimal ADMISSIBLE ordering: cost %d (pruned %d partial paths)\n", BestCost, Pruned),
+      print_order(BestOrder),
+      ( AdmRes == [] ->
+        println("cross-check: enumeration has no admissible ordering -- MISMATCH"),
+        fail
+      ;
+        min_pair_list(AdmRes, MinAdmC, _MinAdmO),
+        ( MinAdmC == BestCost ->
+          printf("cross-check: B&B cost %d == enumerated min admissible cost %d: MATCH\n", BestCost, MinAdmC)
+        ;
+          printf("cross-check: B&B cost %d != enumerated min admissible cost %d: MISMATCH\n", BestCost, MinAdmC),
+          fail
+        )
+      )
+    ;
+      println("branch-and-bound: NO ADMISSIBLE ORDERING EXISTS"),
+      BestCost = -1
+    ),
+    ( GCost == -1 ->
+      println("greedy vs optimal: no admissible ordering")
+    ; BestCost == -1 ->
+      println("greedy vs optimal: no admissible ordering")
+    ; GCost == BestCost ->
+      printf("greedy vs optimal: greedy cost %d == optimal cost %d (greedy is optimal)\n", GCost, BestCost)
+    ;
+      Gap = GCost - BestCost,
+      printf("greedy vs optimal: greedy cost %d, optimal cost %d, greedy is worse by %d\n", GCost, BestCost, Gap)
+    )
+  ).
+
+% ---------- test networks ----------
+
+% (a) 3-tensor chain, BM2 shapes [8,8,8] x [8,8] x [8].
+% A shares j with B; B shares l with C. All masks full.
+network_a(State) :-
+  State = [
+    [["A", [["i",8],["j",8],["k",8]], 63],
+     ["B", [["j",8],["l",8]], 63],
+     ["C", [["l",8]], 63]],
+    []].
+
+% (b) 4-tensor chain, matrix-chain dims [10,20,5,30,15].
+% Greedy takes the cheapest pair first (M1 x M2 = 1000) and ends at
+% 7000; the optimum pairs (M1 x M2) and (M3 x M4) first: 4000.
+network_b(State) :-
+  State = [
+    [["M1", [["i",10],["j",20]], 63],
+     ["M2", [["j",20],["k",5]], 63],
+     ["M3", [["k",5],["l",30]], 63],
+     ["M4", [["l",30],["m",15]], 63]],
+    []].
+
+% (c) 3-tensor chain where the cheapest ordering is inadmissible.
+% Shapes: A [2,8,2], B [8,1], C [1]. A x B first costs 32 + 4 = 36;
+% B x C first costs 8 + 32 = 40. The direct A x B kernel is
+% approximate: it preserves mask 31 (bits 0-4) and drops bit 5
+% (contraction-assoc), so the 36-cost ordering is rejected and the
+% optimizer must return the 40-cost admissible ordering.
+network_c(State) :-
+  State = [
+    [["A", [["i",2],["j",8],["k",2]], 63],
+     ["B", [["j",8],["l",1]], 63],
+     ["C", [["l",1]], 63]],
+    [["A","B",31]]].
+
+% ---------- main: runs all three networks ----------
+
+main =>
+  println("=== BOTT-GALOIS SYMBOLIC TENSOR KERNEL, component 5 ==="),
+  println("contract-path.pi -- Picat contraction-path optimization under"),
+  println("  the 6-invariant gate (compiler_manifest.rkt)"),
+  println("required mask = 33 (bits 0 linearity + 5 contraction-assoc)"),
+  network_a(SA),
+  run_network("Network (a) -- 3-tensor chain, BM2 shapes [8,8,8] x [8,8] x [8]", SA, BestA, GreedyA, NRejA, _CheapRejA, _LostA),
+  ( BestA == 576 -> C1 = 1 ; C1 = 0 ),
+  check(C1, "(a) optimal admissible cost = 576"),
+  ( GreedyA == 576 -> C2 = 1 ; C2 = 0 ),
+  check(C2, "(a) greedy cost = 576"),
+  ( NRejA == 0 -> C3 = 1 ; C3 = 0 ),
+  check(C3, "(a) zero rejected orderings"),
+  network_b(SB),
+  run_network("Network (b) -- 4-tensor chain, greedy is suboptimal", SB, BestB, GreedyB, _NRejB, _CheapRejB, _LostB),
+  ( BestB == 4000 -> C4 = 1 ; C4 = 0 ),
+  check(C4, "(b) optimal admissible cost = 4000"),
+  ( GreedyB == 7000 -> C5 = 1 ; C5 = 0 ),
+  check(C5, "(b) greedy cost = 7000"),
+  ( BestB < GreedyB -> C6 = 1 ; C6 = 0 ),
+  check(C6, "(b) optimal 4000 < greedy 7000"),
+  network_c(SC),
+  run_network("Network (c) -- cheapest ordering is inadmissible", SC, BestC, GreedyC, NRejC, CheapRejC, LostC),
+  ( CheapRejC == 36 -> C7 = 1 ; C7 = 0 ),
+  check(C7, "(c) cheapest (unconstrained) ordering costs 36 and is rejected"),
+  ( LostC == [32] -> C8 = 1 ; C8 = 0 ),
+  check(C8, "(c) cheapest rejected ordering loses mask 32 (bit 5 contraction-assoc)"),
+  ( BestC == 40 -> C9 = 1 ; C9 = 0 ),
+  check(C9, "(c) optimal admissible cost = 40"),
+  ( NRejC == 1 -> C10 = 1 ; C10 = 0 ),
+  check(C10, "(c) exactly 1 rejected ordering"),
+  ( GreedyC == 40 -> C11 = 1 ; C11 = 0 ),
+  check(C11, "(c) greedy (admissible) cost = 40"),
+  printf("\n"),
+  println("ALL CHECKS PASSED").
