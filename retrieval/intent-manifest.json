@@ -1,0 +1,553 @@
+{
+  "manifest_version": 1,
+  "license": "AGPL-3.0-only",
+  "source": "zeta-mirror.owl sourceRecordJSON per candidate, epoch 12",
+  "intent_count": 16,
+  "intents": {
+    "ZM-01": {
+      "id": "ZM-01",
+      "epoch": 12,
+      "domain_pair": [
+        "13 Information geometry",
+        "01 Quantum mechanics"
+      ],
+      "formal_expression": "ds^2_FR(p) = sum_i (dp_i)^2 / p_i = 4 sum_i (dx_i)^2 = 4 ds^2_{S^(n-1)}(x), p_i = x_i^2",
+      "assumptions": [
+        "x in S^(n-1)_+ (positive orthant)",
+        "smooth interior p_i > 0"
+      ],
+      "classification": "ISOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-06"
+      ],
+      "handler": "Run verify_zm01_fisher_rao_slerp() in Python/NumPy",
+      "evidence": "Numerical tangent check on S^5: Fisher-Rao ds^2=3.999995232815e-12, 4*||dx||^2=4.000000000166e-12, rel_err=1.192e-06",
+      "fitness_F": 0.96896,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:76986312e0131a37b35dcd89e6a884fdc03eb31e96165110f1932e3720438eaa"
+    },
+    "ZM-02": {
+      "id": "ZM-02",
+      "epoch": 12,
+      "domain_pair": [
+        "02 Number theory",
+        "18 Semiconductor architecture"
+      ],
+      "formal_expression": "Z / (prod m_i) Z ~= prod (Z / m_i Z) for gcd(m_i, m_j) = 1",
+      "assumptions": [
+        "Pairwise coprime moduli m_i",
+        "Inputs bounded within dynamic range M = prod m_i"
+      ],
+      "classification": "ISOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm02_crt_rns() with SymPy crt()",
+      "evidence": "SymPy CRT round-trip exact over M=948892238557: (123456789+987654321) mod M = 1111111110 == 1111111110",
+      "fitness_F": 0.955491,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:37f8b7a50bbc6bbe1ce4ffc83d2494ab64c015b2144f04ecb7bb1b48d4d1d46d"
+    },
+    "ZM-03": {
+      "id": "ZM-03",
+      "epoch": 12,
+      "domain_pair": [
+        "17 Spectral graph theory",
+        "19 Statistical mechanics"
+      ],
+      "formal_expression": "t_mix(eps) <= (1 / (1 - lambda_2(P))) * ln(1 / (eps * pi_min))",
+      "assumptions": [
+        "Irreducible, aperiodic, reversible Markov chain P",
+        "Stationary distribution pi"
+      ],
+      "classification": "HOMOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-08"
+      ],
+      "handler": "Run verify_zm03_spectral_gap_mixing() in SciPy",
+      "evidence": "6-cycle lazy walk eigenvalues=[1.0, 0.75, 0.75, 0.25, 0.25, -0.0], spectral_gap=0.250000 (analytic 0.25)",
+      "fitness_F": 0.946635,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:36d7f2ec49fd2fd52e5e4cad69d769c0dfdf5d1d25511346521c217f9ed2f52f"
+    },
+    "ZM-04": {
+      "id": "ZM-04",
+      "epoch": 12,
+      "domain_pair": [
+        "10 Category theory",
+        "14 Functional programming"
+      ],
+      "formal_expression": "(f >=> g)(x) = sum_y f(x,y) g(y,.);  (f >=> g) >=> h == f >=> (g >=> h)",
+      "assumptions": [
+        "Measurable/finite state spaces",
+        "Normalized stochastic kernels"
+      ],
+      "classification": "ISOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm04_kleisli_chapman_kolmogorov() in NumPy",
+      "evidence": "Kleisli composition associativity max_err=5.551e-17, stochastic row_sum_err=2.220e-16",
+      "fitness_F": 0.949011,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:f67fa70ef63780d9134a35309b99d127bc7c1762b0509a93a555f4b62cb6370f"
+    },
+    "ZM-05": {
+      "id": "ZM-05",
+      "epoch": 12,
+      "domain_pair": [
+        "09 Tensor algebra",
+        "16 Emergent computational systems"
+      ],
+      "formal_expression": "S_vN(rho_A) <= ln(chi_bond) for rank-chi Matrix Product State",
+      "assumptions": [
+        "1D bipartition of tensor network",
+        "Normalized pure state"
+      ],
+      "classification": "HOMOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-09"
+      ],
+      "handler": "Run verify_zm05_mps_entanglement_bound() via NumPy SVD",
+      "evidence": "Rank-3 MPS cut entropy S=1.080771 <= ln(3)=1.098612",
+      "fitness_F": 0.951783,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:0ed0880f953993afbb1ef0f3a55107c1732d10ef58697e43fb616fd22af2c9fb"
+    },
+    "ZM-06": {
+      "id": "ZM-06",
+      "epoch": 12,
+      "domain_pair": [
+        "11 Aerospace engineering",
+        "13 Information geometry"
+      ],
+      "formal_expression": "SLERP(u,v,lam) = (sin((1-lam)*th)/sin(th))*u + (sin(lam*th)/sin(th))*v",
+      "assumptions": [
+        "||u||_2 = ||v||_2 = 1",
+        "th = arccos(u.v) in (0, pi)"
+      ],
+      "classification": "ISOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-01"
+      ],
+      "handler": "Run verify_zm06_slerp_quaternion_geodesic() in NumPy",
+      "evidence": "S^3 SLERP max_norm_err=2.220e-16, max_angular_linearity_err=1.110e-16",
+      "fitness_F": 0.961564,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:3d7f7605a02d54b1528fa2fe5082b1522a35a2db0d895f2b94ba9d6cf42ccdf2"
+    },
+    "ZM-07": {
+      "id": "ZM-07",
+      "epoch": 12,
+      "domain_pair": [
+        "08 Computational physics",
+        "15 Formal verification"
+      ],
+      "formal_expression": "det(D Phi_dt) = 1;  |H(q_n, p_n) - H(q_0, p_0)| = O(dt^2)",
+      "assumptions": [
+        "Separable Hamiltonian H(q,p) = T(p) + V(q)",
+        "Bounded step size dt"
+      ],
+      "classification": "APPROXIMATION",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm07_symplectic_leapfrog() in Python",
+      "evidence": "500-step leapfrog bounded energy oscillation max|E-0.5|=1.249952e-03 (O(dt^2)=1.00e-02)",
+      "fitness_F": 0.947888,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:22e9fcfa96f69c7706eb379a2cb58b6ef41a2e13cb52940c5b02619755a2fbd8"
+    },
+    "ZM-08": {
+      "id": "ZM-08",
+      "epoch": 12,
+      "domain_pair": [
+        "04 Cryptography",
+        "17 Spectral graph theory"
+      ],
+      "formal_expression": "|lambda_i(A)| <= 2 * sqrt(d - 1) for all nontrivial eigenvalues",
+      "assumptions": [
+        "d-regular connected undirected graph",
+        "Non-bipartite for mixing"
+      ],
+      "classification": "HOMOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-03"
+      ],
+      "handler": "Run verify_zm08_ramanujan_bound() in SciPy",
+      "evidence": "K_5 (d=4) max nontrivial |lambda|=1.0000 <= 2*sqrt(d-1)=3.4641",
+      "fitness_F": 0.953263,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:a92380e54634e9085182b8924a3b88b4b2378daee9d2fa25690243d0adb40fb4"
+    },
+    "ZM-09": {
+      "id": "ZM-09",
+      "epoch": 12,
+      "domain_pair": [
+        "12 Civilian tactical logistics",
+        "17 Spectral graph theory"
+      ],
+      "formal_expression": "max_flow(s, t) = min_{S: s in S, t not in S} cap(delta^+(S))",
+      "assumptions": [
+        "Non-negative edge capacities",
+        "Directed acyclic or general capacitated graph"
+      ],
+      "classification": "ISOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [
+        "ZM-05"
+      ],
+      "handler": "Run verify_zm09_maxflow_mincut() via SciPy csgraph",
+      "evidence": "SciPy Edmonds-Karp max_flow(0->3)=15 == min-cut capacity (10+5=15)",
+      "fitness_F": 0.950674,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:d24aa544b0603038d3b21338c1578edb948def4bfb557c95670e3d03b5176f12"
+    },
+    "ZM-10": {
+      "id": "ZM-10",
+      "epoch": 12,
+      "domain_pair": [
+        "15 Formal verification",
+        "20 Distributed intelligence"
+      ],
+      "formal_expression": "N >= 3f + 1 => Q1 intersect Q2 >= f + 1 for |Q| = 2f + 1",
+      "assumptions": [
+        "Asynchronous network with at most f Byzantine nodes",
+        "Authenticated channels"
+      ],
+      "classification": "HOMOMORPHISM",
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm10_bft_quorum() in Python",
+      "evidence": "Quorum intersection invariant 2(2f+1)-(3f+1)=f+1 verified for f=1..5: [(1, 4, 3, 2), (2, 7, 5, 3), (3, 10, 7, 4), (4, 13, 9, 5), (5, 16, 11, 6)]",
+      "fitness_F": 0.950776,
+      "equivalence_class": "ADMIT-G01G02G03G04G06G07",
+      "content_hash": "sha256:7b9242475ad9de7f85b705e1b185f5f00323ab0e5e3f4d2cea1ea1ac73930998"
+    },
+    "ZM-11": {
+      "id": "ZM-11",
+      "epoch": 12,
+      "domain_pair": [
+        "02 Number theory",
+        "05 Proof-of-work optimization"
+      ],
+      "formal_expression": "Pr[SHA256(gamma_k || nonce) < T] != T / 2^256",
+      "assumptions": [
+        "None (explicitly contradicted by pseudorandomness of SHA-256)"
+      ],
+      "classification": "NO_RELATION",
+      "verdict": "REJECT",
+      "gates": [
+        "G01",
+        "G03",
+        "G04"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm11_zeta_sha256_reject() with hashlib.sha256",
+      "evidence": "SHA-256 avalanche test over 100 zeta-seeded inputs: 60/100 first bytes < 128 (mean=0.50 expected, no predictive bias)",
+      "fitness_F": 0.23,
+      "equivalence_class": "REJECT-G01G03G04",
+      "content_hash": "sha256:63d9109c552c9a470558bd9f6d679dc906b428c28dd56f9bbb41318f3a52bfb3"
+    },
+    "ZM-12": {
+      "id": "ZM-12",
+      "epoch": 12,
+      "domain_pair": [
+        "01 Quantum mechanics",
+        "06 Authorized cryptocurrency mining"
+      ],
+      "formal_expression": "T_quantum(unstructured search of N) = O(log N)",
+      "assumptions": [
+        "Black-box oracle access to hash predicate"
+      ],
+      "classification": "NO_RELATION",
+      "verdict": "REJECT",
+      "gates": [
+        "G01",
+        "G03",
+        "G04"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm12_quantum_pow_reject()",
+      "evidence": "BBBV lower bound: for N=2^20 unstructured space, Grover requires ~804.2 queries (quadratic, not exponential)",
+      "fitness_F": 0.2205,
+      "equivalence_class": "REJECT-G01G03G04",
+      "content_hash": "sha256:e548c40eaaeefe5a61dc5d8f94d8a0ba0115fdc49b96eafbe1fec64c95387cdf"
+    },
+    "ZM-13": {
+      "id": "ZM-13",
+      "epoch": 12,
+      "domain_pair": [
+        "03 Mathematical puzzles",
+        "09 Tensor algebra"
+      ],
+      "formal_expression": "rank(T) == max_slice_rank(T) for all 3-tensors T",
+      "assumptions": [
+        "Over any field F"
+      ],
+      "classification": "NO_RELATION",
+      "verdict": "REJECT",
+      "gates": [
+        "G01",
+        "G03",
+        "G04"
+      ],
+      "dependencies": [],
+      "handler": "Run verify_zm13_tensor_rank_reject() in SymPy",
+      "evidence": "Counterexample verified in SymPy: 2x2 matmul tensor has slice rank 4 but exact Strassen rank 7 (c11=m1+m4-m5+m7)",
+      "fitness_F": 0.23,
+      "equivalence_class": "REJECT-G01G03G04",
+      "content_hash": "sha256:1d86be0a345c2b350f7dcf18a59e423e4799e47619b525195cc4f85abc8f8ef6"
+    },
+    "ZM-14": {
+      "id": "ZM-14",
+      "epoch": 12,
+      "domain_pair": [
+        "02 Number theory",
+        "01 Quantum mechanics"
+      ],
+      "formal_expression": "Spec(H_zeta) = {gamma_k : zeta(1/2 + i*gamma_k) = 0}, H_zeta = H_zeta^*",
+      "assumptions": [
+        "Existence of Hilbert space and self-adjoint Hamiltonian H_zeta"
+      ],
+      "classification": "CONJECTURE",
+      "verdict": "UNRESOLVED",
+      "gates": [
+        "G01",
+        "G03",
+        "G05"
+      ],
+      "dependencies": [
+        "ZM-03"
+      ],
+      "handler": "Run verify_zm14_hilbert_polya_unresolved() on ZETA_ZEROS",
+      "evidence": "First 10 zeros mean spacing=3.9599; GUE statistics empirically match, but explicit self-adjoint operator remains unproven",
+      "fitness_F": 0.707735,
+      "equivalence_class": "UNRESOLVED-G01G03G05",
+      "content_hash": "sha256:dce7d12557e97d4c3dce89c133e961ff426b27d470ab39e39fd073173ad485c2"
+    },
+    "ZM-15": {
+      "id": "ZM-15",
+      "epoch": 12,
+      "domain_pair": [
+        "04 Cryptography",
+        "15 Formal verification"
+      ],
+      "formal_expression": "(P != NP) => Exists One-Way Function f",
+      "assumptions": [
+        "Worst-case hardness of NP implies average-case hardness"
+      ],
+      "classification": "CONJECTURE",
+      "verdict": "UNRESOLVED",
+      "gates": [
+        "G01",
+        "G03",
+        "G05"
+      ],
+      "dependencies": [
+        "ZM-10"
+      ],
+      "handler": "Formal literature / oracle barrier check",
+      "evidence": "OWF => P!=NP holds, but P!=NP => OWF (Impagliazzo Pessiland vs Minicrypt) remains open without relativizing/natural-proofs barriers",
+      "fitness_F": 0.716079,
+      "equivalence_class": "UNRESOLVED-G01G03G05",
+      "content_hash": "sha256:304690979f378f35cc8f7bd32913a643a4aaa074bdc20f7dce515ce91635994e"
+    },
+    "ZM-16": {
+      "id": "ZM-16",
+      "epoch": 12,
+      "domain_pair": [
+        "16 Emergent computational systems",
+        "20 Distributed intelligence"
+      ],
+      "formal_expression": "Exists p_c(G) separating consensus vs fragmentation under adversarial drift",
+      "assumptions": [
+        "Bounded degree graph G",
+        "Local synchronous/asynchronous update rule"
+      ],
+      "classification": "CONJECTURE",
+      "verdict": "UNRESOLVED",
+      "gates": [
+        "G01",
+        "G05",
+        "G06"
+      ],
+      "dependencies": [
+        "ZM-03",
+        "ZM-10"
+      ],
+      "handler": "Finite-size scaling check on random regular graphs",
+      "evidence": "Mean-field phase transitions exist on regular lattices, but universal critical threshold under arbitrary adversarial topology is unestablished",
+      "fitness_F": 0.710526,
+      "equivalence_class": "UNRESOLVED-G01G05G06",
+      "content_hash": "sha256:5525a9bdeecd2e0aec66f80796e4a10056076bc51ddbcb6e64fc2cf23cadc2bd"
+    }
+  },
+  "equivalence_classes": {
+    "ADMIT-G01G02G03G04G06G07": {
+      "verdict": "ADMIT",
+      "gates": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G06",
+        "G07"
+      ],
+      "members": [
+        "ZM-01",
+        "ZM-02",
+        "ZM-03",
+        "ZM-04",
+        "ZM-05",
+        "ZM-06",
+        "ZM-07",
+        "ZM-08",
+        "ZM-09",
+        "ZM-10"
+      ],
+      "dispatch": "serve"
+    },
+    "REJECT-G01G03G04": {
+      "verdict": "REJECT",
+      "gates": [
+        "G01",
+        "G03",
+        "G04"
+      ],
+      "members": [
+        "ZM-11",
+        "ZM-12",
+        "ZM-13"
+      ],
+      "dispatch": "refuse"
+    },
+    "UNRESOLVED-G01G03G05": {
+      "verdict": "UNRESOLVED",
+      "gates": [
+        "G01",
+        "G03",
+        "G05"
+      ],
+      "members": [
+        "ZM-14",
+        "ZM-15"
+      ],
+      "dispatch": "report_unresolved"
+    },
+    "UNRESOLVED-G01G05G06": {
+      "verdict": "UNRESOLVED",
+      "gates": [
+        "G01",
+        "G05",
+        "G06"
+      ],
+      "members": [
+        "ZM-16"
+      ],
+      "dispatch": "report_unresolved"
+    }
+  },
+  "cycles": [
+    {
+      "members": [
+        "ZM-01",
+        "ZM-06"
+      ]
+    },
+    {
+      "members": [
+        "ZM-03",
+        "ZM-08"
+      ]
+    },
+    {
+      "members": [
+        "ZM-05",
+        "ZM-09"
+      ]
+    }
+  ]
+}
