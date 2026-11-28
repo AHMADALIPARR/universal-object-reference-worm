@@ -317,9 +317,9 @@ next
     ultimately show ?thesis using Cons.IH h5 by simp
   qed
   then obtain s' where s': "replay (s\<lparr>mgen := egen_after e\<rparr>) es = Some s'" by blast
-  have "replay s (e # es) = replay (s\<lparr>mgen := egen_after e\<rparr>) es"
+  have hrep: "replay s (e # es) = replay (s\<lparr>mgen := egen_after e\<rparr>) es"
     using h1 h2 h3 by (simp add: replay.simps)
-  then show ?case using s' by blast
+  then show ?case using s' hrep by auto
 qed
 
 section \<open>Rollback\<close>
@@ -348,7 +348,7 @@ next
     show ?thesis
     proof (cases "takeWhile P xs = []")
       case True
-      then have "takeWhile P (x # xs) = [x]" using True Cons by simp
+      then have "takeWhile P (x # xs) = [x]" by (simp add: takeWhile.simps True)
       then show ?thesis using True by simp
     next
       case False

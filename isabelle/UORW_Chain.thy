@@ -319,7 +319,8 @@ proof -
     then have h1n: "i + 1 < n" using hi len by simp
     then have hi_cs: "i < length cs" using h1 by simp
     then have hi_n: "i < n" using h1n by simp
-    then have e1: "(take n cs) ! (i + 1) = cs ! (i + 1)" by (simp add: nth_take h1n)
+    then have h1n': "Suc i < n" using h1n by simp
+    then have e1: "(take n cs) ! Suc i = cs ! Suc i" by (simp add: nth_take h1n')
     have e2: "(take n cs) ! i = cs ! i" by (rule nth_take[OF hi_n])
     show "uprev ((take n cs) ! (i + 1)) = uentry ((take n cs) ! i)"
       using assms h1 by (simp add: valid_chain_def e1 e2)
@@ -329,7 +330,8 @@ proof -
     assume ne: "take n cs \<noteq> []"
     then have hne: "n > 0 \<and> cs \<noteq> []" by (cases n; simp add: ne)
     then have hcs: "cs \<noteq> []" using hne by simp
-    have htake: "hd (take n cs) = hd cs" by (simp add: hd_take)
+    then have hn: "n > 0" using hne by simp
+    have htake: "hd (take n cs) = hd cs" by (simp add: hd_take hn)
     show "uprev (hd (take n cs)) = 0" using assms hcs htake by (simp add: valid_chain_def)
   qed
   show "valid_chain env (take n cs)"

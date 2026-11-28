@@ -417,7 +417,8 @@ theorem decOneVal_roundtrip (v : CVal) (fuel : Nat)
     decOneVal (decVal fuel) (u32be (encVal v).length ++ (encVal v ++ rest))
       = some (v, rest) := by
   unfold decOneVal
-  simp only [decU32_u32be _ hLen _, decBytes_prefix, hRT, Option.bind_some]
+  simp only [decU32_u32be _ hLen _, decBytes_prefix, hRT, Option.bind_some,
+    ite_true]
 
 /-- One table entry inverts its encoding. -/
 theorem decOneEntry_roundtrip (k : String) (v : CVal) (fuel : Nat)
@@ -433,9 +434,25 @@ theorem decOneEntry_roundtrip (k : String) (v : CVal) (fuel : Nat)
   have hKey : (strBytes k).length < 2 ^ 32 := by
     simp only [strBytes, List.length_map]
     exact hKeyLen
+  have hBytesK : decBytes (strBytes k).length
+      (strBytes k ++ (u32be (encVal v).length ++ (encVal v ++ rest)))
+      = some (strBytes k, u32be (encVal v).length ++ (encVal v ++ rest)) :=
+    decBytes_prefix (strBytes k) _
+  have hBytesV : decBytes (encVal v).length (encVal v ++ rest)
+      = some (encVal v, rest) :=
+    decBytes_prefix (encVal v) rest
   unfold decOneEntry
-  simp only [decU32_u32be _ hKey _, decBytes_prefix, decU32_u32be _ hLen _,
-    hRT, Option.bind_some, bytesToStr_strBytes k hKeyAscii]
+  rw [decU32_u32be _ hKey _, Option.bind_some]
+  dsimp only
+  rw [hBytesK, Option.bind_some]
+  dsimp only
+  rw [decU32_u32be _ hLen _, Option.bind_some]
+  dsimp only
+  rw [hBytesV, Option.bind_some]
+  dsimp only
+  rw [hRT, Option.bind_some]
+  dsimp only
+  rw [if_pos rfl, bytesToStr_strBytes k hKeyAscii]
 
 /-- The array-element loop inverts the array encoding. -/
 theorem decValsLoop_roundtrip (xs : List CVal) (fuel : Nat)
@@ -456,8 +473,9 @@ theorem decValsLoop_roundtrip (xs : List CVal) (fuel : Nat)
     show decValsLoop (decVal fuel) (xs.length + 1)
         (u32be (encVal v).length ++ encVal v ++ encVals xs)
         = some (v :: xs, [])
-    rw [List.append_assoc]
-    simp only [decValsLoop, hOne, ih', Option.bind_some]
+    rw [List.append_assoc, decValsLoop, hOne, Option.bind_some]
+    dsimp only
+    rw [ih', Option.bind_some]
 
 /-- The table-entry loop inverts the table encoding. -/
 theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
@@ -489,5 +507,336 @@ theorem decEntriesLoop_roundtrip (es : List (String × CVal)) (fuel : Nat)
         (u32be (strBytes k).length ++ strBytes k ++ u32be (encVal v).length ++
           encVal v ++ encEntries es)
         = some ((k, v) :: es, [])
-    rw [List.append_assoc, List.append_assoc, List.append_assoc]
-    simp only [decEntriesLoop, hOne, ih', Option.bind_some]
+    rw [List.append_assoc, List.append_assoc, List.append_assoc, decEntriesLoop,
+      hOne, Option.bind_some]
+    dsimp only
+    rw [ih', Option.bind_some]
+
+-- ============================================================================
+-- Hash chain (UORW-APPEND-001/002, UORW-PREV-001, UORW-GENESIS-001).
+-- The chain models uorw/uorw.janet (113-byte envelope H_i =
+-- SHA-256(D || C || I_i || K_i || H_{i-1} || P_i)). Two model deviations:
+--   (a) the sequence number is encoded with u32be (4 bytes) rather than
+--       the real 8-byte big-endian encoding, so the model envelope is
+--       109 bytes (8 + 32 + 4 + 1 + 32 + 32), not 113;
+--   (b) the payload digest P_i is carried as a 32-byte list (a parameter),
+--       not computed from a payload here.
+-- SHA-256 is a PARAMETER with collision-freedom as an explicit hypothesis.
+-- ============================================================================
+
+variable (sha256 : List UInt8 → List UInt8)
+variable (shaCollisionFree : ∀ a b : List UInt8, sha256 a = sha256 b → a = b)
+variable (chainId : List UInt8)
+variable (chainIdLen : chainId.length = 32)
+
+/-- The domain separator "UORWv001" as bytes. -/
+def domainBytes : List UInt8 :=
+  "UORWv001".toList.map (fun c => UInt8.ofNat c.toNat)
+
+/-- The domain separator is 8 bytes. -/
+theorem domainBytes_length : domainBytes.length = 8 := rfl
+
+/-- The entry envelope (model: 109 bytes; see the header deviations). -/
+def envelope (seq opcode : Nat) (prev payloadDigest : List UInt8) : List UInt8 :=
+  domainBytes ++ chainId ++ u32be (seq % 2 ^ 32) ++ [UInt8.ofNat opcode] ++
+    prev ++ payloadDigest
+
+/-- The envelope length, given 32-byte digests. -/
+theorem envelope_length (seq opcode : Nat) (prev payloadDigest : List UInt8)
+    (hPrev : prev.length = 32) (hPd : payloadDigest.length = 32) :
+    (envelope seq opcode prev payloadDigest).length = 109 := by
+  simp only [envelope, List.length_append, domainBytes_length, chainIdLen,
+    u32be_length, List.length_cons, List.length_nil, hPrev, hPd]
+
+/-- A chain entry. -/
+structure Entry where
+  seq : Nat
+  opcode : Nat
+  prev : List UInt8
+  payloadDigest : List UInt8
+  hash : List UInt8
+  deriving Repr
+
+/-- The entry hash is SHA-256 over the envelope. -/
+def entryHash (seq opcode : Nat) (prev payloadDigest : List UInt8) : List UInt8 :=
+  sha256 (envelope seq opcode prev payloadDigest)
+
+/-- Collision-freedom, used: equal entry hashes force equal envelopes. -/
+theorem entryHash_injective_envelope (seq opcode : Nat) (prev pd1 pd2 : List UInt8)
+    (h : entryHash seq opcode prev pd1 = entryHash seq opcode prev pd2) :
+    envelope seq opcode prev pd1 = envelope seq opcode prev pd2 :=
+  shaCollisionFree _ _ h
+
+/-- The genesis entry (sequence 0, 32 zero bytes as predecessor). -/
+def genesisEntry : Entry :=
+  { seq := 0
+    opcode := 0
+    prev := List.replicate 32 0
+    payloadDigest := List.replicate 32 0
+    hash := entryHash 0 0 (List.replicate 32 0) (List.replicate 32 0) }
+
+/-- (UORW-GENESIS-001, part 1) The genesis entry has sequence 0 and a
+    32-zero-byte predecessor. -/
+theorem genesisEntry_spec :
+    genesisEntry.seq = 0 ∧ genesisEntry.prev = List.replicate 32 0 :=
+  ⟨rfl, rfl⟩
+
+/-- The expected predecessor digest of a chain (head hash, or 32 zeros). -/
+def expectedPrev (chain : List Entry) : List UInt8 :=
+  match chain.head? with
+  | some e => e.hash
+  | none => List.replicate 32 0
+
+/-- Append an entry (uorw/uorw.janet `append-entry`). -/
+def appendEntry (chain : List Entry) (opcode : Nat)
+    (payloadDigest : List UInt8) : List Entry :=
+  { seq := chain.length
+    opcode := opcode
+    prev := expectedPrev chain
+    payloadDigest := payloadDigest
+    hash := entryHash chain.length opcode (expectedPrev chain) payloadDigest }
+    :: chain
+
+/-- (UORW-APPEND-001) Appending preserves every old entry. -/
+theorem appendEntry_preserves (chain : List Entry) (opcode : Nat)
+    (payloadDigest : List UInt8) (e : Entry) (h : e ∈ chain) :
+    e ∈ appendEntry chain opcode payloadDigest :=
+  List.mem_cons_of_mem _ h
+
+/-- (UORW-PREV-001) The new entry's predecessor digest is the hash of the
+    previous head (or 32 zeros for genesis). -/
+theorem appendEntry_prev (chain : List Entry) (opcode : Nat)
+    (payloadDigest : List UInt8) :
+    (appendEntry chain opcode payloadDigest).head?.map Entry.prev =
+      some (expectedPrev chain) := rfl
+
+/-- Append, admitted only when the claimed predecessor digest matches the
+    chain (uorw/uorw.janet continuity check). -/
+def appendChecked (chain : List Entry) (opcode : Nat)
+    (payloadDigest prevClaim : List UInt8) : Option (List Entry) :=
+  if prevClaim = expectedPrev chain then
+    some (appendEntry chain opcode payloadDigest)
+  else none
+
+/-- (UORW-APPEND-002) A checked append succeeds only on a matching
+    predecessor digest. -/
+theorem appendChecked_sound (chain : List Entry) (opcode : Nat)
+    (payloadDigest prevClaim : List UInt8) (c : List Entry)
+    (h : appendChecked chain opcode payloadDigest prevClaim = some c) :
+    prevClaim = expectedPrev chain := by
+  unfold appendChecked at h
+  by_cases hc : prevClaim = expectedPrev chain
+  · exact hc
+  · rw [if_neg hc] at h
+    exact absurd h (by simp)
+
+/-- Replay a list of opcodes from genesis (recursive form, newest first). -/
+def replayOps : List Nat → List Entry
+  | [] => [genesisEntry]
+  | op :: ops => appendEntry (replayOps ops) op (List.replicate 32 0)
+
+/-- (UORW-GENESIS-001, part 2) Genesis is present in every replay. -/
+theorem genesisEntry_mem_replayOps (ops : List Nat) :
+    genesisEntry ∈ replayOps ops := by
+  induction ops with
+  | nil => simp [replayOps]
+  | cons op ops ih =>
+    simp only [replayOps]
+    exact appendEntry_preserves _ _ _ _ ih
+
+-- ============================================================================
+-- State machine and transition determinism (UORW-DET-001, UORW-REPLAY-001/002).
+-- ============================================================================
+
+/-- A minimal machine state (the model of the ledger's mutable state). -/
+structure MState where
+  counter : Nat
+  sealed : Bool
+  deriving DecidableEq, Repr
+
+/-- One transition step (the model of the ledger's `step` function):
+    opcode 0 increments the counter, opcode 1 seals, anything else is a no-op. -/
+def step (s : MState) (op : Nat) : MState :=
+  if op = 0 then { s with counter := s.counter + 1 }
+  else if op = 1 then { s with sealed := true }
+  else s
+
+/-- (UORW-DET-001) The step function is deterministic: equal inputs give
+    equal outputs. -/
+theorem step_deterministic (s1 s2 : MState) (op : Nat) (h : s1 = s2) :
+    step s1 op = step s2 op := by
+  subst h
+  rfl
+
+/-- Sealing is monotone: once sealed, a state stays sealed. -/
+theorem step_sealed_mono (s : MState) (op : Nat) (h : s.sealed = true) :
+    (step s op).sealed = true := by
+  unfold step
+  by_cases h0 : op = 0
+  · rw [if_pos h0]
+    exact h
+  · rw [if_neg h0]
+    by_cases h1 : op = 1
+    · rw [if_pos h1]
+      rfl
+    · rw [if_neg h1]
+      exact h
+
+/-- Computational replay: fold the step function over an opcode list. -/
+def replayState (ops : List Nat) (init : MState) : MState :=
+  ops.foldl step init
+
+/-- (UORW-REPLAY-001) Replaying a concatenation equals replaying in two
+    chunks (foldl over append). -/
+theorem replayState_append (ops1 ops2 : List Nat) (init : MState) :
+    replayState (ops1 ++ ops2) init =
+      replayState ops2 (replayState ops1 init) := by
+  simp only [replayState, List.foldl_append]
+
+/-- A journal entry records an opcode, the state it claims to produce, and
+    the entry hash it claims (covering opcode and predecessor only). -/
+structure JournalEntry where
+  op : Nat
+  recorded : MState
+  hash : List UInt8
+  deriving Repr
+
+/-- The hash-chain replay check: every entry's stored hash must equal the
+    envelope hash of its (opcode, predecessor) pair. The recorded state is
+    NOT covered by the hash (that is the REPLAY-002 separation). -/
+def hashReplayOk (prevHash : List UInt8) : List JournalEntry → Bool
+  | [] => true
+  | e :: rest =>
+    (e.hash == entryHash 0 e.op prevHash (List.replicate 32 0)) &&
+    hashReplayOk (entryHash 0 e.op prevHash (List.replicate 32 0)) rest
+
+/-- (UORW-REPLAY-002) Hash-chain replay is not computational replay: there
+    is a journal whose hashes all check out while the recorded state differs
+    from the computed state. Witness: a single opcode-0 entry with the
+    correct hash but recording a counter of 999 (the computation gives 1). -/
+theorem replay_separation :
+    ∃ (j : List JournalEntry) (init : MState),
+      hashReplayOk (List.replicate 32 0) j = true ∧
+      (j.foldl (fun s e => step s e.op) init) ≠
+        (j.map JournalEntry.recorded).getLast?.getD init := by
+  use [{ op := 0, recorded := { counter := 999, sealed := false },
+         hash := entryHash 0 0 (List.replicate 32 0) (List.replicate 32 0) },
+    { counter := 0, sealed := false }]
+  constructor
+  · rfl
+  · decide
+
+-- ============================================================================
+-- Object store and reference integrity (UORW-CANON-003, UORW-REF-001).
+-- ============================================================================
+
+/-- An object store: an association list of id to value (newest first). -/
+def Store := List (String × CVal)
+
+/-- Resolve an object reference (uorw/uorw.janet `resolve`). -/
+def resolve (store : Store) (id : String) : Option CVal :=
+  store.lookup id
+
+/-- Put (replace) an object in the store. -/
+def storePut (store : Store) (id : String) (v : CVal) : Store :=
+  (id, v) :: store.filter (fun p => p.1 != id)
+
+/-- (UORW-CANON-003) Resolving a stored object returns it. -/
+theorem resolve_storePut (store : Store) (id : String) (v : CVal) :
+    resolve (storePut store id v) id = some v := by
+  simp [resolve, storePut, List.lookup]
+
+/-- (UORW-REF-001) Appending a different object does not change an existing
+    reference's resolution. -/
+theorem resolve_cons_other (store : Store) (id newId : String) (w : CVal)
+    (h : newId ≠ id) :
+    resolve ((newId, w) :: store) id = resolve store id := by
+  simp [resolve, List.lookup, h]
+
+-- ============================================================================
+-- Pipeline lineage (UORW-LINEAGE-001): the 8 stages.
+-- ============================================================================
+
+/-- The 8 pipeline stages (CORPUS to REPLAY). -/
+inductive Stage where
+  | corpus : Stage
+  | index : Stage
+  | owl : Stage
+  | symbolicIR : Stage
+  | computation : Stage
+  | oracle : Stage
+  | uorw : Stage
+  | replay : Stage
+  deriving DecidableEq, Repr
+
+/-- The next stage, if any. -/
+def stageSucc : Stage → Option Stage
+  | Stage.corpus => some Stage.index
+  | Stage.index => some Stage.owl
+  | Stage.owl => some Stage.symbolicIR
+  | Stage.symbolicIR => some Stage.computation
+  | Stage.computation => some Stage.oracle
+  | Stage.oracle => some Stage.uorw
+  | Stage.uorw => some Stage.replay
+  | Stage.replay => none
+
+/-- The stage number (0-7). -/
+def stageNum : Stage → Nat
+  | Stage.corpus => 0
+  | Stage.index => 1
+  | Stage.owl => 2
+  | Stage.symbolicIR => 3
+  | Stage.computation => 4
+  | Stage.oracle => 5
+  | Stage.uorw => 6
+  | Stage.replay => 7
+
+/-- (UORW-LINEAGE-001) Every stage transition strictly increases the stage
+    number (the lineage is a chain of 8, in order). -/
+theorem stageSucc_increases (s t : Stage) (h : stageSucc s = some t) :
+    stageNum s < stageNum t := by
+  cases s <;> simp [stageSucc, stageNum] at h <;> omega
+
+/-- There are exactly 8 stages. -/
+theorem stage_count :
+    ([Stage.corpus, Stage.index, Stage.owl, Stage.symbolicIR,
+      Stage.computation, Stage.oracle, Stage.uorw, Stage.replay].length : Nat)
+      = 8 := rfl
+
+-- ============================================================================
+-- Quarantine exclusion (UORW-QUAR-001).
+-- ============================================================================
+
+/-- Quarantined path prefixes (the worm must never seal these). -/
+def quarantinePrefixes : List String :=
+  ["orchestrator/", "shadow/", "worm/", "backend/bob/", "docs/", ".github/",
+    "target/", "build/", "dist/", ".git/"]
+
+/-- Sealable file extensions. -/
+def sealableExtensions : List String :=
+  ["cljs", "coq", "v", "lean", "lisp", "forth", "fth", "pl", "hs", "rb"]
+
+/-- A path is quarantined when it starts with a quarantined prefix. -/
+def quarantined (path : String) : Bool :=
+  quarantinePrefixes.any (fun p => p.isPrefixOf path)
+
+/-- A path is sealable when it is not quarantined and has a sealable
+    extension. -/
+def sealable (path : String) : Bool :=
+  !quarantined path &&
+    sealableExtensions.any (fun ext => path.endsWith ("." ++ ext))
+
+/-- (UORW-QUAR-001) A path under a quarantined prefix is never sealable. -/
+theorem quarantined_not_sealable (path : String) (h : quarantined path = true) :
+    sealable path = false := by
+  simp [sealable, h]
+
+/-- The worm ledger itself is quarantined (concrete instance). -/
+theorem worm_ledger_quarantined :
+    sealable "worm/ledger.janet" = false := by decide
+
+/-- A formal proof file is sealable (concrete instance). -/
+theorem lean_file_sealable :
+    sealable "proofs/formal/lean/UORWMachine.lean" = true := by decide
+
+end UORWMachine

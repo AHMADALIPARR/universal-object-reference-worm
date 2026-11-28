@@ -106,7 +106,14 @@ lemma eta_bound:
 proof -
   have hpos: "1 + e > 0" using assms by simp
   have h1: "0.1 / (1 + e) * 0.5 = 0.05 / (1 + e)"
-    by (simp add: divide_inverse mult_ac)
+  proof -
+    have a1: "0.1 / (1 + e) * 0.5 = inverse (1 + e) * (0.1 * 0.5)"
+      by (simp only: divide_inverse mult.assoc mult.left_commute)
+    have a2: "(0.1 :: real) * 0.5 = 0.05" by simp
+    have a3: "inverse (1 + e) * 0.05 = 0.05 * inverse (1 + e)" by (rule mult.commute)
+    have a4: "0.05 / (1 + e) = 0.05 * inverse (1 + e)" by (simp only: divide_inverse)
+    show ?thesis by (simp only: a1 a2 a3 a4)
+  qed
   have h2: "0.05 / (1 + e) \<le> 0.05"
   proof -
     have h: "0.05 / (1 + e) \<le> 0.05 \<longleftrightarrow> 0.05 \<le> 0.05 * (1 + e)"
