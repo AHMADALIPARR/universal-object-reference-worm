@@ -11,6 +11,26 @@
 
 A computational system that turns mathematical knowledge into checked, content-addressed evidence. An OWL ontology of candidate propositions is lowered into a typed semantic intermediate representation, evaluated by a frozen substrate of 124 mathematical kernels, organized by a formal concept lattice, composed under machine-checked contracts, and verified by three independent proof kernels (Lean 4, Coq/Rocq, Isabelle/HOL). Every result is sealed into a content-addressed ledger whose replay is deterministic. A quantum-addressable lemma index (QLB) provides reversible QROM lookup over the same lattice, simulated exactly and measured against exhaustive classical lookup.
 
+## The 60-second version
+
+**Thesis.** UORW turns mathematical knowledge into checked, content-addressed evidence. An OWL ontology of 16 candidate propositions (ZM-01–ZM-16) and an imported Lean corpus of the Generalized Riemann Hypothesis are lowered into a typed semantic representation, evaluated by 124 frozen mathematical kernels, organized by a formal concept lattice, composed under machine-checked contracts, and verified by three independent proof kernels (Lean 4, Coq/Rocq, Isabelle/HOL). Every result is sealed into a content-addressed ledger whose replay is deterministic. A quantum-addressable lemma index (QLB) gives reversible QROM lookup over the same lattice, simulated exactly and measured against exhaustive classical lookup.
+
+**What it is not.** Not a vector database — similarity ranks candidates but never admits one; only a proof kernel does. Not an LLM inference engine — nothing is generated and then trusted; every synthesis carries its derivation. Not a theorem database — it computes. Not a general-purpose compiler — it synthesizes proof-directed programs from contracts. Not an AGI, not a physical quantum computer, not a universally verified compiler. The Riemann hypothesis is not solved here.
+
+| Stage | What it does | Key numbers |
+|---|---|---|
+| Knowledge sources | OWL ontology + imported GRH Lean corpus | 1,494 triples, ZM-01–16; 807 files, 10,957 declarations |
+| Semantic lowering (OLSL) | OWL → typed IR → WASM | 10 opcodes; 215-byte WASM, sha256-verified read-back |
+| K1–K124 substrate | Frozen mathematical kernels | 124 kernels; 126 tests, 5,774 checks, 0 failures |
+| Formal concept lattice | Galois closure, NextClosure, Hasse | Typed Racket; 43 QLB concepts, 93 Hasse edges |
+| Contracts | Machine-checked invariants | 115 contracts; 2 kernel-verified (K66, K112) |
+| Composition | Relational synthesis (Prolog + Picat) | Trace identity composed; Hilbert–Pólya stays a conjecture |
+| Quantum Lemma Brain | Reversible QROM + Grover | 93 lemmas; 27 qubits; 18,426 gates, depth 9,921 |
+| Proof kernels | Lean 4, Coq/Rocq, Isabelle/HOL | 34 receipts; Isabelle 14 of 19 spec IDs proved |
+| Ledger | Content-addressed hash chain | 54 records, head `597f3a15`; deterministic replay |
+
+**Status.** Isabelle UORW session green (build 9, exit 0, 1:53). Lean CI green. K1–K124 substrate 5,774 checks, 0 failures. Open: freeze seal stale (5,762 vs 5,774), Z3 checker, embedding sign (5/16 mismatch), Coq CI false positive. No blanket production claim. The full proof stack follows below.
+
 ```mermaid
 flowchart TB
     OWL["OWL ontology<br/>zeta-mirror.owl<br/>1,494 triples, ZM-01..16"]
