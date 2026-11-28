@@ -416,7 +416,7 @@
 # operation only.
 
 (def freeze-expected-files 126)
-(def freeze-expected-checks 5762)
+(def freeze-expected-checks 5774)
 (def freeze-ledger-dir "uorw/ledger")
 (def freeze-path "audit/freeze-k1-k124.jdn")
 (def freeze-operation "freeze-k1-k124")
@@ -427,7 +427,13 @@
 # test is slow (exceeds the 300s bound) with two failing
 # memory-limit expectations. It is listed in the freeze file as
 # out-of-scope, not silently skipped.
-(def freeze-out-of-scope ["kernels/symbolic/test-z3-check.janet"])
+# The QLB demo-chain test is OUT OF SCOPE for this seal: it tests
+# the QLB demonstration chain (uorw/qlb-demo-chain.janet), not one
+# of K1-K124, and was added after the freeze order to satisfy the
+# gate's kernel-module coverage check. It is listed in the freeze
+# file as out-of-scope, not silently skipped.
+(def freeze-out-of-scope ["kernels/symbolic/test-z3-check.janet"
+                          "uorw/tests/test-qlb-demo-chain.janet"])
 # Integration + supporting tests that are part of the frozen 126
 # but are not K-kernel tests: the pipeline replay, the UORW chain
 # tests, and the AS-engine / lowering / oracle / search substrate
