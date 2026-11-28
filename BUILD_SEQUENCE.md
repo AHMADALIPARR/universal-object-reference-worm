@@ -51,26 +51,27 @@ computational engine with a native CLI:
   and the 8 DOT generators all run as compiled WASM under
   wasmtime. No JavaScript at runtime; the only JavaScript left
   in the tree is `olsl/build.mjs`, build-time only.
-- **Lisp quotation fixed** in the AssemblyScript evaluator:
+- **Lisp quotation verified** in the AssemblyScript evaluator:
   `'x`, `'(1 2 3)`, `'(a (b c))`, `(quote (a b c))`, `''x`,
   `'()` all lower to the equivalent explicit `quote` AST
-  (11 regression checks inside the 82). The old bridge's Rust
-  parser had a dead path that dropped the quoted expression;
-  that whole Rust runtime is gone from this tree.
+  (11 regression checks inside the 82). The bridge's Rust
+  parser is preserved byte-identical as an original file; its
+  dead path drops the quoted expression, and that is the
+  original's behavior — quotation is verified in the evaluator,
+  not by patching the original.
 - **CLI** (`olsl.sh`, at the root): the 15 contract commands —
   ingest, graph validate/topo/inspect, tensor inspect/export,
   compile, run, verify --all, spectral inspect, search
   (zeta/sobol), compare, evidence export, replay — plus `dot`
   (9 DOT + 9 SVG from runtime state) and `build`.
-- **Repo slim-down**: 493 files / 8.1 MB down to 71 core files.
-  The bridge dump (backend/bob, backend/snap-os,
-  orchestrator, docs, src, coq, governance, lean-formalization,
-  dsssl-synthesis, pli-formalization, skclisp-formal, .github,
-  the loose top-level bridge docs/scripts) was removed; every
-  removed file still lives in the source bridge repo. The
-  frontend (index.html, template.html, graph.json) and GitHub
-  Pages were removed. No Pages, no Three.js, no WebGL, no
-  browser-side computation.
+- **Repo slim-down** (superseded): the bridge dump was cut to
+  71 core files, then to 42 with Rust removed. Both cuts were
+  reversed by the recovery: the full original bridge repository
+  (999 files) is preserved byte-identical in this tree
+  (`original-manifest.txt`, `original-hashes.txt`), and the
+  engine is the additive layer on top of it. The frontend
+  (index.html, template.html, graph.json) and GitHub Pages stay
+  removed — those were never part of the original bridge.
 - **Verification chain** (`olsl.sh verify --all`): AS engine
   82/82, structure gate (AGPL headers, paren balance, key
   files), Clojure verify.clj 16/16, integration 12/12, exit 0.

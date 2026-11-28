@@ -1,5 +1,3 @@
-; Copyright (C) 2026 AHMADALIPARR
-; SPDX-License-Identifier: AGPL-3.0-only
 (ns sovereign.resonance
   "Symbolic TRS — Total Resonance Sum over Q(√5).
    All phi-weights reduce to (F_n)φ + F_{n-1} via φ²=φ+1.

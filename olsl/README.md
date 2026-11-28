@@ -240,10 +240,10 @@ worked around in silence:
   (`lisp.ts`): `'x`, `'(1 2 3)`, `'(a (b c))`,
   `(quote (a b c))`, `''x`, `'()` all lower to the equivalent
   explicit `quote` AST (11 regression checks inside the 82).
-  The old bridge's Rust parser had a dead path that dropped
-  the quoted expression; that whole Rust runtime is gone from
-  this tree — Lisp is the kernel, and it runs on this evaluator
-  and the Clojure machine, not on Rust.
+  The bridge's Rust parser is preserved byte-identical as an
+  original file; its dead path drops the quoted expression, and
+  that is the original's behavior — quotation is verified in
+  this evaluator, not by patching the original.
 - **No dotted pairs.** The parser accumulates list items and has no
   `.` handling, so `(a . 1)` is a three-element list, not a pair.
   The tables here use two-element lists (`(const 0)`, `(zm-02 2)`).

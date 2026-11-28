@@ -1,5 +1,3 @@
-; Copyright (C) 2026 AHMADALIPARR
-; SPDX-License-Identifier: AGPL-3.0-only
 ;; ahmad-docking/clojure/lisp_machine.clj
 ;;
 ;; Clojure port of the Sovereign Lisp Machine (Rust canonical in src/lisp/).
