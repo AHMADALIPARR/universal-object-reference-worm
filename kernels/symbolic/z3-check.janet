@@ -30,12 +30,20 @@
 # consistency check for a formal proof.
 #
 # INVOCATION (runsolver mirror): /usr/bin/z3 is spawned as a
-# subprocess; stdout/stderr are capped, the run is polled
-# every 500 ms, and the process is killed on timeout (TIME),
-# on peak virtual memory over the limit (MEMORY), or on
-# output over the limit (OUTPUT). The Result carries status,
-# return_value and runtime, with ResultCode OK=0, BUG=3,
-# ERROR=4, TIME=5, MEMORY=6. No Z3 library is linked or
+# subprocess; stdout/stderr are capped, and the process is
+# killed on timeout (TIME), on peak virtual memory over the
+# limit (MEMORY), or on output over the limit (OUTPUT). The
+# Result carries status, return_value and runtime, with
+# ResultCode OK=0, BUG=3, ERROR=4, TIME=5, MEMORY=6. The
+# poll checks the memory limit BEFORE completion, at most
+# 1 ms apart starting immediately after spawn, so a fast
+# solver cannot finish between polls with its peak
+# unobserved; the address-space limit is ALSO enforced by
+# the kernel via prlimit RLIMIT_AS, so a solver that dies
+# at startup under a too-small limit is reported MEMORY,
+# not OK. The deadline runs on the monotonic clock and the
+# poll loop has an absolute iteration cap, so no clock jump
+# or stuck poll can hang a run. No Z3 library is linked or
 # loaded: the checker shells out to the installed binary and
 # parses stdout/stderr/exit code. No z3test file is copied,
 # vendored or embedded here (MIT, not AGPLv3).
@@ -74,6 +82,19 @@
 (def default-memory-limit-kb 1000000)
 (def default-output-cap 1000000)
 (def poll-interval-s 0.5)
+
+# Wall-clock jumps (NTP / VM time sync stepping the
+# realtime clock) must never delay a timeout: all runner
+# timing uses the monotonic clock.
+(defn- mono-now []
+  "Monotonic seconds (never jumps backward)."
+  (os/clock :monotonic))
+
+# prlimit(1) (util-linux) enforces the address-space limit
+# in the kernel via RLIMIT_AS. Present on this host; the
+# runner falls back to polling-only enforcement when it is
+# absent.
+(def prlimit-path "/usr/bin/prlimit")
 
 # The explicit non-formal-proof tag carried by every receipt.
 (def not-a-proof-tag
@@ -224,9 +245,18 @@
   \"unknown\"/nil :runtime <seconds> :exit-code <int/nil>
   :stdout <capped> :stderr <capped> :model <table/nil>}.
   The query is fed on stdin from a temp file; stdout and
-  stderr go to temp files. Polls every 500 ms and kills on
-  timeout (:timeout-ms, default 30000) or peak virtual
-  memory over :memory-limit-kb (default 1000000 kB).
+  stderr go to temp files. The run is checked immediately
+  after spawn and then at most 1 ms apart (never coarser
+  than :poll-interval-s), and killed on timeout
+  (:timeout-ms, default 30000, monotonic clock) or peak
+  virtual memory over :memory-limit-kb (default 1000000 kB)
+  — the memory check runs BEFORE the completion check, so
+  an over-limit solver is killed even if it would finish
+  on the next poll. The limit is also enforced by the
+  kernel: the solver is spawned under prlimit RLIMIT_AS
+  (when prlimit is installed), so a solver that cannot
+  even start inside the limit dies at startup and is
+  reported :memory instead of slipping through as :ok.
   :output-cap (default 1000000 bytes) truncates captured
   output. Never throws on a solver failure: the failure is
   the Result."
@@ -239,7 +269,19 @@
         in-path (string tag ".smt2")
         out-path (string tag ".out")
         err-path (string tag ".err")
-        start (os/clock)]
+        start (mono-now)
+        # Spawn argv: under prlimit RLIMIT_AS when a
+        # positive memory limit is set and prlimit exists.
+        # prlimit execs the solver in place, so the polled
+        # pid IS the solver. When prlimit is absent the
+        # solver is spawned directly (polling-only
+        # enforcement).
+        argv (if (and (number? mem-limit-kb) (> mem-limit-kb 0)
+                      (not (nil? (os/stat prlimit-path))))
+               [prlimit-path
+                (string "--as=" (* mem-limit-kb 1024))
+                "--" (z3-path) "-in" "-smt2"]
+               [(z3-path) "-in" "-smt2"])]
     (spit in-path smt)
     (let [inf (file/open in-path :r)
           of (file/open out-path :w)
@@ -252,36 +294,63 @@
           (os/rm in-path) (os/rm out-path) (os/rm err-path)
           (error "z3-check: cannot open solver capture files"))
         (let [[ok proc] (protect
-                          (os/spawn [(z3-path) "-in" "-smt2"] :p
+                          (os/spawn argv :p
                                     {:in inf :out of :err ef}))]
           (if (not ok)
             (do
               (file/close inf) (file/close of) (file/close ef)
               (os/rm in-path) (os/rm out-path) (os/rm err-path)
               {:status :error :result-code (result-codes :error)
-               :return-value nil :runtime (- (os/clock) start)
+               :return-value nil :runtime (- (mono-now) start)
                :exit-code nil :stdout "" :stderr (string proc)
                :model nil})
             (do
               (var outcome :running)
+              (var iters 0)
               (let [pid (get proc :pid)
-                    deadline (+ start (/ timeout-ms 1000))]
-                # Poll loop: sleep, then kill on timeout or
-                # memory over the limit.
+                    deadline (+ start (/ timeout-ms 1000))
+                    # Detection cadence: never coarser than
+                    # 1 ms, whatever :poll-interval-s says.
+                    # A solver that finishes in under one
+                    # poll interval used to slip past the
+                    # memory check entirely (the old loop
+                    # slept a full interval, then checked
+                    # completion BEFORE memory, so a fast
+                    # over-limit run came back :ok).
+                    step-s (if (and (number? poll-s) (> poll-s 0))
+                             (min poll-s 0.001)
+                             0.001)
+                    # Absolute bound on the loop: the
+                    # monotonic deadline is the primary
+                    # timeout, this cap is the backstop if
+                    # the clock ever misbehaves.
+                    max-iters (+ 10 (math/ceil
+                                      (/ timeout-ms (* step-s 1000))))]
+                # Poll loop: check FIRST (immediately after
+                # spawn), then sleep at most 1 ms between
+                # checks. Memory is checked BEFORE
+                # completion on every iteration. Kills are
+                # SIGKILL (os/proc-kill default), which the
+                # solver cannot ignore.
                 (while (= outcome :running)
-                  (os/sleep poll-s)
+                  (++ iters)
                   (cond
-                    (proc-zombie? pid)
-                    (set outcome :finished)
-                    (>= (os/clock) deadline)
-                    (do (protect (os/proc-kill proc))
-                        (set outcome :time))
                     (let [peak (proc-vmpeak-kb pid)]
                       (and peak (> peak mem-limit-kb)))
                     (do (protect (os/proc-kill proc))
-                        (set outcome :memory))))
+                        (set outcome :memory))
+                    (proc-zombie? pid)
+                    (set outcome :finished)
+                    (>= (mono-now) deadline)
+                    (do (protect (os/proc-kill proc))
+                        (set outcome :time))
+                    (>= iters max-iters)
+                    (do (protect (os/proc-kill proc))
+                        (set outcome :time)))
+                  (when (= outcome :running)
+                    (os/sleep step-s)))
                 (let [rc (os/proc-wait proc)
-                      runtime (- (os/clock) start)]
+                      runtime (- (mono-now) start)]
                   (file/close inf)
                   (file/close of)
                   (file/close ef)
@@ -322,19 +391,50 @@
                                       (parse-model
                                         (string/join (slice lines 1) "\n"))
                                       nil)}
-                            # No parseable verdict: a crash (no
-                            # "error" text on stdout or stderr) is
-                            # BUG; a solver-side "error" (e.g.
-                            # malformed query — z3 prints parse
-                            # errors to stdout) is ERROR.
+                            # No parseable verdict: a solver-side
+                            # "error" (e.g. malformed query — z3
+                            # prints parse errors to stdout) is
+                            # ERROR, and a prlimit "failed to
+                            # execute" (missing/unrunnable binary)
+                            # is ERROR. A signal death (rc 134
+                            # SIGABRT / 137 SIGKILL / 139 SIGSEGV
+                            # in this Janet build) with NO output
+                            # at all is MEMORY: the solver died at
+                            # startup under the RLIMIT_AS this
+                            # runner set — a 100 kB limit cannot
+                            # map the solver binary, so the loader
+                            # segfaults in <10 ms with empty
+                            # stdout/stderr (verified). (out/err are
+                            # slurp buffers, so emptiness is tested
+                            # by length: = never equates a buffer
+                            # with a string.) A genuine
+                            # solver crash with no output would
+                            # land here too; that ambiguity is
+                            # inherent to signal death with no
+                            # output, and the VmPeak poll above
+                            # stays the primary mechanism for a
+                            # solver that grows past its limit
+                            # while running. Anything else
+                            # nonzero with no verdict is BUG.
                             (not= rc 0)
-                            {:status (if (string/find "error" (string/ascii-lower (string out err)))
-                                       :error :bug)
-                             :result-code (if (string/find "error" (string/ascii-lower (string out err)))
-                                            (result-codes :error)
-                                            (result-codes :bug))
-                             :return-value nil :runtime runtime
-                             :exit-code rc :stdout out :stderr err :model nil}
+                            (let [low (string/ascii-lower (string out err))
+                                  errlow (string/ascii-lower err)
+                                  [st code]
+                                  (cond
+                                    (string/find "failed to execute" errlow)
+                                    [:error (result-codes :error)]
+                                    (string/find "error" low)
+                                    [:error (result-codes :error)]
+                                    (and (or (= rc 134) (= rc 137) (= rc 139))
+                                         (= (length out) 0) (= (length err) 0))
+                                    [:memory (result-codes :memory)]
+                                    (string/find "out of memory" low)
+                                    [:memory (result-codes :memory)]
+                                    [:bug (result-codes :bug)])]
+                              {:status st :result-code code
+                               :return-value nil :runtime runtime
+                               :exit-code rc :stdout out :stderr err
+                               :model nil})
                             {:status :error :result-code (result-codes :error)
                              :return-value nil :runtime runtime
                              :exit-code rc :stdout out :stderr err :model nil}))))))))))))))
@@ -1255,7 +1355,11 @@
 (defn audit-discrepancy [receipt variants]
   "Off-by-one / quantization audit for a Stage 2
   discrepancy. `variants` is [{:name :run}] where :run is
-  a 0-arg fn returning a receipt. When a variant holds,
+  a 0-arg fn returning a receipt. HARD RULE: a variant
+  :run MUST call a RAW (unaudited) check core — a variant
+  that calls a public audited check re-enters the audit,
+  and since truncate-zeros-6dp is a fixed point past 6dp,
+  that recurses forever. When a variant holds,
   the discrepancy disappears under it: the discrepancy is
   an artifact explained by that variant (alternate index
   origin, or a rounding/truncation boundary), NOT a drift
@@ -1283,7 +1387,12 @@
   false), audit it FIRST: re-run under the alternate
   index origin and at the truncation boundary before
   reporting a drift violation. `check-fn` re-runs the
-  same check on given zeros."
+  same check on given zeros. HARD RULE: `check-fn` MUST
+  be the check's RAW core (check-zeta-0N*), never the
+  public audited check: the public check re-enters this
+  audit, and truncate-zeros-6dp is a fixed point past
+  6dp, so an audited `check-fn` recurses forever on any
+  persistent failure."
   (if (not= (receipt :holds) false)
     receipt
     (audit-discrepancy
@@ -1293,9 +1402,11 @@
        {:name "truncation-boundary-6dp"
         :run (fn [] (check-fn (truncate-zeros-6dp zeros)))}])))
 
-(defn check-zeta-01 [zeros &opt opts]
-  "ZETA-01: the ten zeta zeros are strictly increasing
-  over 1..10 (monotonic ordering)."
+(defn- check-zeta-01* [zeros &opt opts]
+  "ZETA-01 core: the solver run only, no audit. The
+  public check-zeta-01 applies maybe-audit; audit
+  variants MUST call this raw core, never the public
+  check."
   (default opts {})
   (let [r (check-query
             {:theorem-id "ZETA-01"
@@ -1315,10 +1426,20 @@
              :stage 2
              :dependency-closure zeta-deps}
             opts)]
-    (maybe-audit r zeros (fn [zs] (check-zeta-01 zs opts)))))
+    r))
 
-(defn check-zeta-02 [zeros &opt opts]
-  "ZETA-02: every consecutive gap is in (0, 10) (spacing bounds)."
+(defn check-zeta-01 [zeros &opt opts]
+  "ZETA-01: the ten zeta zeros are strictly increasing
+  over 1..10 (monotonic ordering)."
+  (default opts {})
+  (let [r (check-zeta-01* zeros opts)]
+    (maybe-audit r zeros (fn [zs] (check-zeta-01* zs opts)))))
+
+(defn- check-zeta-02* [zeros &opt opts]
+  "ZETA-02 core: the solver run only, no audit. The
+  public check-zeta-02 applies maybe-audit; audit
+  variants MUST call this raw core, never the public
+  check."
   (default opts {})
   (let [r (check-query
             {:theorem-id "ZETA-02"
@@ -1338,7 +1459,13 @@
              :stage 2
              :dependency-closure zeta-deps}
             opts)]
-    (maybe-audit r zeros (fn [zs] (check-zeta-02 zs opts)))))
+    r))
+
+(defn check-zeta-02 [zeros &opt opts]
+  "ZETA-02: every consecutive gap is in (0, 10) (spacing bounds)."
+  (default opts {})
+  (let [r (check-zeta-02* zeros opts)]
+    (maybe-audit r zeros (fn [zs] (check-zeta-02* zs opts)))))
 
 (defn check-zeta-03 [zeros &opt opts]
   "ZETA-03: the claim 'all consecutive gaps exceed 7' is
@@ -1384,10 +1511,11 @@
                           "kernels/arithmetic/crt.janet"]}
     opts))
 
-(defn check-zeta-05 [zeros &opt opts]
-  "ZETA-05: index origin — zero(i) = seed-gamma(i+1):
-  the 0-based zero export and the 1-based seed-gamma
-  export agree on the same underlying value."
+(defn- check-zeta-05* [zeros &opt opts]
+  "ZETA-05 core: the solver run only, no audit. The
+  public check-zeta-05 applies maybe-audit; audit
+  variants MUST call this raw core, never the public
+  check."
   (default opts {})
   (let [r (check-query
             {:theorem-id "ZETA-05"
@@ -1408,15 +1536,20 @@
              :stage 2
              :dependency-closure zeta-deps}
             opts)]
-    (maybe-audit r zeros (fn [zs] (check-zeta-05 zs opts)))))
+    r))
 
-(defn check-zeta-06 [zeros &opt opts]
-  "ZETA-06: the SHIFTED origin — zero(i) = seed-gamma(i)
-  with seed-gamma read 0-based. Expected sat: the shift
-  mismatches at i = 0. The audit then shows the
-  discrepancy disappears under the correct 1-based
-  origin, so it is reported as an off-by-one artifact,
-  not a drift violation."
+(defn check-zeta-05 [zeros &opt opts]
+  "ZETA-05: index origin — zero(i) = seed-gamma(i+1):
+  the 0-based zero export and the 1-based seed-gamma
+  export agree on the same underlying value."
+  (default opts {})
+  (let [r (check-zeta-05* zeros opts)]
+    (maybe-audit r zeros (fn [zs] (check-zeta-05* zs opts)))))
+
+(defn- check-zeta-06* [zeros &opt opts]
+  "ZETA-06 core: the solver run only, no audit. The
+  public check-zeta-06 audits the receipt; audit variants
+  MUST call this raw core, never the public check."
   (default opts {})
   (let [wrong-seed (slice zeros 1)
         r (check-query
@@ -1438,15 +1571,30 @@
              :stage 2
              :dependency-closure zeta-deps}
             opts)]
+    r))
+
+(defn check-zeta-06 [zeros &opt opts]
+  "ZETA-06: the SHIFTED origin — zero(i) = seed-gamma(i)
+  with seed-gamma read 0-based. Expected sat: the shift
+  mismatches at i = 0. The audit then shows the
+  discrepancy disappears under the correct 1-based
+  origin, so it is reported as an off-by-one artifact,
+  not a drift violation."
+  (default opts {})
+  (let [r (check-zeta-06* zeros opts)]
     # The shifted check flags a discrepancy by design:
     # audit it before reporting. The correct origin
     # (ZETA-05) holds, so the shift is an artifact.
+    # Audit variants call the RAW cores (check-zeta-05* /
+    # check-zeta-06*): a variant calling a public audited
+    # check re-enters the audit and recurses forever
+    # (truncate-zeros-6dp is a fixed point past 6dp).
     (audit-discrepancy
       r
       [{:name "alternate-index-origin"
-        :run (fn [] (check-zeta-05 zeros opts))}
+        :run (fn [] (check-zeta-05* zeros opts))}
        {:name "truncation-boundary-6dp"
-        :run (fn [] (check-zeta-06 (truncate-zeros-6dp zeros) opts))}])))
+        :run (fn [] (check-zeta-06* (truncate-zeros-6dp zeros) opts))}])))
 
 # --- stage runners + GATE-1 ----------------------------------------------
 # Stage 1 (resonance spacing) is the ground truth. Stage 2
