@@ -41,16 +41,18 @@ appropriate.
 | K6 — SHA-256 digest helpers | `mcp/util.cljs` + `dump/serializer.cljs` + `dump/restore.cljs` | `sha256-digest.janet` | 10/10 in `test-sha256.janet` |
 | K7 — Embedding mean-pool + L2-normalize | `embedding/pipeline.cljs` + `embedding/model.cljs` | `embedding.janet` | 19/19 in `test-embedding.janet` |
 | K8 — ONNX MiniLM embedding, 384-dim | `knowledge/embedding.cljs` | `onnx-embedding.janet` | 13/13 in `test-onnx-embedding.janet` |
-| K9–K124 | see `audit/kernels.md` | not yet translated | — |
+| K9 — Cosine vector search (Qdrant) | `knowledge/qdrant.cljs` + `qdrant/points.cljs` | `qdrant-search.janet` | 25/25 in `test-qdrant-search.janet` |
+| K10–K124 | see `audit/kernels.md` | not yet translated | — |
 
 K1 is the flagship: the Lisp machine is the kernel that
 powered the bridge. K2 is the φ-power / TRS arithmetic. K3
 is the paragraph-aware text chunker. K4 is the chunk overlap
 dedup. K5 is the SHA-1 UUID. K6 is the SHA-256 digest
 helpers. K7 is the embedding mean-pool + L2-normalize. K8 is
-the ONNX MiniLM embedding. The remaining 116 kernels are
-mapped in the audit and translated in the same pattern, one
-file per kernel family, each with its own equivalence tests.
+the ONNX MiniLM embedding. K9 is the cosine vector search.
+The remaining 115 kernels are mapped in the audit and
+translated in the same pattern, one file per kernel family,
+each with its own equivalence tests.
 
 ## K1 — Lisp machine evaluator
 Original: `clojure/ahmad_lisp_machine.clj` — `evaluate`,
@@ -471,3 +473,60 @@ one after a bad hash (the original never verified at all);
 vector, rejects a dimension mismatch, and rejects an empty
 hidden state; and the 384/768 dimensions are carried
 explicitly and differ.
+
+## K9 — Cosine vector search (Qdrant)
+
+Original: `src/snapkitty/lisp/knowledge/qdrant.cljs`
+(`http-request`, `ensure-collection!`, `upsert-point!`,
+`search-points`, `delete-point!`) and
+`src/doomsun/solarium/qdrant/points.cljs` (`search`,
+`scroll`).
+
+Janet: `qdrant-search.janet`.
+
+### Deviations from the original (each documented in-code)
+
+- **D1 — vector search stays in Qdrant (audit K9 point 13).**
+  Janet needs only the HTTP client and the exact
+  request/response shapes. The HTTP transport is injected (a
+  function taking url/headers/body and returning {:ok bool
+  :status int :json any}), so no HTTP library is
+  reimplemented here.
+- **D2 — the cosine math is implemented here as a pure
+  function** (`cosine-similarity`) for local ranking and
+  verification. Qdrant computes cosine server-side; the
+  client-side copy lets the caller verify a returned ranking
+  and re-rank locally. Scores are doubles in [-1, 1].
+- **D3 — the dimension contract is checked.** The query
+  vector dimension must match the collection (384 snapkitty,
+  768 Solarium — audit K9 point 3). `search-points` throws
+  "dimension mismatch" before any request is sent.
+- **D4 — the two sides' request shapes are kept distinct.**
+  The snapkitty side posts {:vector :limit (or 10) :filter}
+  and returns the whole response; the Solarium side posts
+  {:vector :limit :with_payload true} (+ :filter) and returns
+  (:result resp). Both shapes are preserved exactly, not
+  merged.
+- **D5 — error mapping is preserved.** A non-ok HTTP
+  response throws "Qdrant error: <status>" with the status in
+  the error value (snapkitty side).
+
+### Janet gotchas (in addition to the K1–K8 lists)
+
+- `merge` returns a TABLE, not a struct — a struct literal
+  must be written out when the result is compared with `=`
+  against a struct. `sorted-by` returns an ARRAY; wrap in
+  `(tuple ;...)` to return the tuple the original's vector
+  corresponds to.
+
+### Verification (25/25 in `test-qdrant-search.janet`)
+
+Cosine similarity (identical, orthogonal, opposite, scaled,
+45°, zero vector); the exact request bodies for both sides
+(search, search with default limit, Solarium with and
+without filter, collection 384 and 768, upsert, delete);
+re-ranking by score descending; and `search-points` against
+a stub fetch — the URL, api-key header, and body are
+asserted, the response is returned, a dimension mismatch is
+caught before any request is sent, and a non-ok response
+throws "Qdrant error: 404".
