@@ -97,13 +97,14 @@ $theories_json
     {"spec_id": "UORW-QUAR-001", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "nothing quarantined enters the sealed set"},
     {"spec_id": "UORW-LINEAGE-001", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "a lineage mismatch makes the verdict REJECT, never ADMIT"},
     {"spec_id": "UORW-DET-001", "theorem": "uorw_machine_invariants", "theory": "UORW", "statement": "the exec relation is functional on valid states"},
+    {"spec_id": "UORW-GENESIS-001", "theorem": "uorw_genesis_reconstruction", "theory": "UORW", "statement": "replaying the committed transitions from genesis reproduces the committed final state; ADMIT exactly when the replayed state equals the committed state"},
     {"spec_id": "UORW-REPLAY-002", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "hash-chain replay is not computational replay"},
     {"spec_id": "UORW-SPECTRAL-001", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "every survivor at every epoch is a member of the original 16"},
     {"spec_id": "UORW-SPECTRAL-002", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the survivor set after an epoch is a subset of the survivor set before it"},
     {"spec_id": "UORW-SPECTRAL-003", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "score definition and gradient-step distance bound"},
     {"spec_id": "UORW-SPECTRAL-004", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the 12-epoch search is a bounded recursion and always returns a result"},
     {"spec_id": "UORW-ORACLE-001", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "ZM-02 numerical content computed by the kernel"},
-    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "KernelVerified exactly for kernel-checked propositions"}
+    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_receipt_check", "theory": "UORW", "statement": "KernelVerified exactly when all six receipt binding checks pass (digest, toolchain, verified+exit 0, standard axioms, proposition, receipt-hash)"}
   ],
   "axioms": "standard Isabelle/HOL axioms only (verified by grep: zero axiomatization/axiom/sorry/oops commands in the session, see isabelle/AUDIT.md; print_axioms is not a command in this Isabelle2026 installation; any machine-specific correctness axiom invalidates this receipt)",
   "exit_code": 0

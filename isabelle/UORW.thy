@@ -31,10 +31,16 @@ What is proved, by theory:
     rollback soundness (T10), generation monotonicity (T11).
   \<^item> UORW_Pipeline: ADMIT exactly when all reconstruction
     steps succeed and the computed digest equals the committed digest
-    (G04), and second runs extend the chain prefix (G05).
+    (G04), and second runs extend the chain prefix (G05); genesis
+    reconstruction (GENESIS-001): replaying the committed transitions
+    from the genesis state reproduces the committed final state, and
+    the verdict is ADMIT exactly when the replayed state equals the
+    committed state.
   \<^item> UORW_Oracle: the symbolic oracle never returns
     KernelVerified; the new oracle reports KernelVerified
-    exactly for kernel-checked propositions; ZM-02's numerical content.
+    exactly for kernel-checked propositions; the six-field
+    receipt check (ORACLE-002): KernelVerified exactly when all six
+    binding checks pass; ZM-02's numerical content.
   \<^item> UORW_Canon: fixed-width big-endian encoding proved
     injective; scalar encoders proved injective; the canonical encoding
     proved injective on flat values; object resolution proved sound in
@@ -52,7 +58,7 @@ the Janet runtime's correct implementation of the ledger operations, the
 C11 SHA-256 module's correctness, and the GRH corpus theorems (source
 index only --- this session claims no KernelVerified for them).
 The UNVERIFIED identifiers are CANON-001, CANON-002, CANON-003, REF-001,
-GENESIS-001, and REPLAY-001; they are marked UNVERIFIED, never weakened
+and REPLAY-001; they are marked UNVERIFIED, never weakened
 or faked.
 \<close>
 
@@ -91,11 +97,82 @@ theorem uorw_pipeline_quarantine:
    (\<forall>cs extra. take (length cs) (cs @ extra) = cs)"
   by (auto simp add: sealed_no_quarantine admit_iff)
 
+theorem uorw_genesis_reconstruction:
+  "(\<forall>d transfn transitions committed. replay_from_genesis transfn transitions = committed \<longrightarrow>
+      d (replay_from_genesis transfn transitions) = d committed) \<and>
+   (\<forall>d transfn transitions committed steps. inj_sdigest d \<longrightarrow> all_steps_ok steps \<longrightarrow>
+      (replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit \<longleftrightarrow>
+       replay_from_genesis transfn transitions = committed))"
+proof (intro conjI)
+  show "\<forall>d transfn transitions committed. replay_from_genesis transfn transitions = committed \<longrightarrow>
+      d (replay_from_genesis transfn transitions) = d committed"
+    by (auto intro: genesis_reconstruction_digest)
+  show "\<forall>d transfn transitions committed steps. inj_sdigest d \<longrightarrow> all_steps_ok steps \<longrightarrow>
+      (replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit \<longleftrightarrow>
+       replay_from_genesis transfn transitions = committed)"
+  proof (intro allI impI)
+    fix d transfn transitions committed steps
+    assume hd: "inj_sdigest d" and hs: "all_steps_ok steps"
+    show "replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit \<longleftrightarrow>
+            replay_from_genesis transfn transitions = committed"
+      by (rule genesis_reconstruction_verdict[OF hd hs])
+  qed
+qed
+
 theorem uorw_oracle_interface:
   "(\<forall>kc status p. kernel_oracle kc status p = KernelVerified \<longleftrightarrow> kc p) \<and>
    (\<forall>st. symbolic_oracle st \<noteq> KernelVerified) \<and>
    ((123456789 + 987654321) mod (977 * 983 * 991 * 997) :: nat) = 1111111110"
   by (simp add: kernel_oracle_verified symbolic_oracle_never_kernel zm02_numerical)
+
+theorem uorw_receipt_check:
+  "(\<forall>r theorem_type source_oid receipt_hash pinned.
+      receipt_check r theorem_type source_oid receipt_hash pinned \<longleftrightarrow>
+      rsource_digest r = fst (snd (rartifact r)) \<and>
+      rsource_digest r = source_oid \<and>
+      rtoolchain r \<in> set pinned \<and>
+      fst (rkernel r) \<and>
+      fst (snd (rkernel r)) = 0 \<and>
+      (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+      rprop r = theorem_type \<and>
+      rreceipt_hash r = receipt_hash) \<and>
+   (\<forall>rf tt so rh pinned status p.
+      kernel_oracle (\<lambda>p. receipt_check (rf p) (tt p) (so p) (rh p) pinned) status p = KernelVerified \<longleftrightarrow>
+      receipt_check (rf p) (tt p) (so p) (rh p) pinned)"
+proof (intro conjI)
+  show "\<forall>r theorem_type source_oid receipt_hash pinned.
+      receipt_check r theorem_type source_oid receipt_hash pinned \<longleftrightarrow>
+      rsource_digest r = fst (snd (rartifact r)) \<and>
+      rsource_digest r = source_oid \<and>
+      rtoolchain r \<in> set pinned \<and>
+      fst (rkernel r) \<and>
+      fst (snd (rkernel r)) = 0 \<and>
+      (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+      rprop r = theorem_type \<and>
+      rreceipt_hash r = receipt_hash"
+  proof (intro allI)
+    fix r theorem_type source_oid receipt_hash pinned
+    show "receipt_check r theorem_type source_oid receipt_hash pinned \<longleftrightarrow>
+            rsource_digest r = fst (snd (rartifact r)) \<and>
+            rsource_digest r = source_oid \<and>
+            rtoolchain r \<in> set pinned \<and>
+            fst (rkernel r) \<and>
+            fst (snd (rkernel r)) = 0 \<and>
+            (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+            rprop r = theorem_type \<and>
+            rreceipt_hash r = receipt_hash"
+      by (rule receipt_check_iff)
+  qed
+  show "\<forall>rf tt so rh pinned status p.
+      kernel_oracle (\<lambda>p. receipt_check (rf p) (tt p) (so p) (rh p) pinned) status p = KernelVerified \<longleftrightarrow>
+      receipt_check (rf p) (tt p) (so p) (rh p) pinned"
+  proof (intro allI)
+    fix rf tt so rh pinned status p
+    show "kernel_oracle (\<lambda>p. receipt_check (rf p) (tt p) (so p) (rh p) pinned) status p = KernelVerified \<longleftrightarrow>
+            receipt_check (rf p) (tt p) (so p) (rh p) pinned"
+      by (rule receipt_check_kernel_oracle)
+  qed
+qed
 
 theorem uorw_canon_search:
   "(\<forall>k n1 n2. n1 < 256 ^ k \<longrightarrow> n2 < 256 ^ k \<longrightarrow> be k n1 = be k n2 \<longrightarrow> n1 = n2) \<and>

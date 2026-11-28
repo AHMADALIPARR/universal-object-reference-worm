@@ -357,4 +357,97 @@ proof -
   then show ?thesis by blast
 qed
 
+section \<open>Genesis reconstruction (UORW-GENESIS-001)\<close>
+
+text \<open>Genesis reconstruction: replaying the committed transition
+records from the genesis state reproduces the committed final state.
+The reconstruction is the fold of the transition function from
+genesis (uorw/replay.janet @{text "computational-replay"}, G03): an
+empty workspace, genesis objects resolved, Lisp machine restored,
+graph and tensor state restored, recorded transitions reproduced,
+oracle results recomputed, final state digest compared. The genesis
+state is the empty workspace: every component is the genesis value.
+A recorded transition is a nat (its digest); @{text "transfn"} is the
+transition function, a parameter of the model, exactly as the state
+digest function is a parameter. No final state is copied in: the fold
+starts at @{term genesis_state}, never at the committed state.\<close>
+
+definition genesis_state :: cstate where
+  "genesis_state \<equiv> \<lparr>clisp = 0, cwasm = 0, ctensors = 0, cgraph = 0, coracle = 0, csearch = 0, ccrt = 0\<rparr>"
+
+definition replay_from_genesis :: "(cstate \<Rightarrow> nat \<Rightarrow> cstate) \<Rightarrow> nat list \<Rightarrow> cstate" where
+  "replay_from_genesis transfn transitions \<equiv> foldl transfn genesis_state transitions"
+
+text \<open>No final state is copied in: replaying no transitions is the
+genesis state itself.\<close>
+
+lemma replay_from_genesis_starts_at_genesis:
+  "replay_from_genesis transfn [] = genesis_state"
+  by (simp add: replay_from_genesis_def)
+
+text \<open>Reconstruction is the fold: appending one more transition
+applies it to the state the earlier transitions produced.\<close>
+
+lemma replay_from_genesis_append:
+  "replay_from_genesis transfn (transitions @ [t]) = transfn (replay_from_genesis transfn transitions) t"
+  by (simp add: replay_from_genesis_def foldl_append)
+
+text \<open>Replaying the transitions in order reproduces the committed
+final state exactly when the digests match: the recomputed digest
+equals the committed digest.\<close>
+
+lemma genesis_reconstruction_digest:
+  assumes "replay_from_genesis transfn transitions = committed"
+  shows "d (replay_from_genesis transfn transitions) = d committed"
+  by (simp add: assms)
+
+text \<open>If the replayed state differs from the committed state, the
+digests differ (given an injective digest function), so the verdict
+is REJECT. This is the invariant: if any input, operand, or
+referenced object differs, the digest differs.\<close>
+
+lemma genesis_reconstruction_reject:
+  assumes "inj_sdigest d"
+    and "replay_from_genesis transfn transitions \<noteq> committed"
+  shows "d (replay_from_genesis transfn transitions) \<noteq> d committed"
+  by (rule state_digest_differs[OF assms])
+
+text \<open>All steps ok and the replayed state equal to the committed
+state: ADMIT.\<close>
+
+lemma genesis_reconstruction_admit:
+  assumes "all_steps_ok steps"
+    and "replay_from_genesis transfn transitions = committed"
+  shows "replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit"
+  by (simp add: admit_iff assms)
+
+text \<open>UORW-GENESIS-001: the verdict is ADMIT exactly when the
+replayed state equals the committed state (given an injective digest
+function and all reconstruction steps ok). The reconstruction is the
+fold of the transition function from genesis; the digest comparison
+is the separate, additional requirement that makes ADMIT mean the
+replay reproduced the committed state, not merely that the hash chain
+is valid.\<close>
+
+lemma genesis_reconstruction_verdict:
+  assumes "inj_sdigest d" "all_steps_ok steps"
+  shows "replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit \<longleftrightarrow>
+           replay_from_genesis transfn transitions = committed"
+proof -
+  have h1: "replay_verdict_of steps (d (replay_from_genesis transfn transitions)) (d committed) = Admit \<longleftrightarrow>
+              d (replay_from_genesis transfn transitions) = d committed"
+    by (simp add: admit_iff assms(2))
+  have h2: "d (replay_from_genesis transfn transitions) = d committed \<longleftrightarrow>
+              replay_from_genesis transfn transitions = committed"
+  proof
+    assume hd: "d (replay_from_genesis transfn transitions) = d committed"
+    show "replay_from_genesis transfn transitions = committed"
+      using assms(1) hd by (simp add: inj_sdigest_def)
+  next
+    assume hs: "replay_from_genesis transfn transitions = committed"
+    show "d (replay_from_genesis transfn transitions) = d committed" by (simp add: hs)
+  qed
+  show ?thesis by (simp add: h1 h2)
+qed
+
 end

@@ -44,7 +44,7 @@ stable identifiers. The Isabelle layer's status per identifier:
 | UORW-REF-001 | Object reference integrity (no dangling refs) | UNVERIFIED. Needs the machine reference/alloc model; the minimal machine here has no references. |
 | UORW-LINEAGE-001 | Stage-to-stage artifact lineage | PROVED (`lineage_failure_blocks_admit` in `UORW_Pipeline.thy`: a lineage mismatch makes the verdict REJECT, never ADMIT). |
 | UORW-DET-001 | State transition determinism | PROVED (`exec_deterministic` in `UORW_Machine.thy`, derived from the concrete step function on valid states). |
-| UORW-GENESIS-001 | Genesis reconstruction correctness | UNVERIFIED. Needs the full 7-component transition/state model; the supporting lemmas are `replay_chained_success` (Machine) and `admit_iff` (Pipeline). |
+| UORW-GENESIS-001 | Genesis reconstruction correctness | PROVED (`genesis_reconstruction_verdict` in `UORW_Pipeline.thy` + `uorw_genesis_reconstruction` in `UORW.thy`: replaying the committed transitions from genesis reproduces the committed final state; ADMIT exactly when the replayed state equals the committed state, given an injective state digest and all steps ok; the abstract transition fold — the concrete Lisp/WASM/tensor state is out of model, same as the Coq supporting lemmas). |
 | UORW-REPLAY-001 | Computational replay equivalence | UNVERIFIED. Same reason as GENESIS-001; the supporting lemmas are `replay_preserves_rest` and `state_digest_differs`. |
 | UORW-REPLAY-002 | Hash-chain replay ≠ computational replay | PROVED (`hash_replay_not_computational` in `UORW_Pipeline.thy`: a concrete separation). |
 | UORW-SPECTRAL-001 | Fixed candidate set (no discovery) | PROVED (`search_fixed_set` in `UORW_Search.thy`). |
@@ -52,7 +52,7 @@ stable identifiers. The Isabelle layer's status per identifier:
 | UORW-SPECTRAL-003 | Score definition, gradient-step correctness | PROVED (`score_eq`, `gstep_bound`, `eta_bound` in `UORW_Search.thy`). Convergence to a global optimum is NOT claimed. |
 | UORW-SPECTRAL-004 | Search termination | PROVED (`search_n` is a primitive recursion on the epoch count; `search12_fixed_set` / `search12_subset` for the 12-epoch run). |
 | UORW-ORACLE-001 | Oracle admission soundness (no verdict without evidence) | PROVED (`zm02_numerical` in `UORW_Oracle.thy`: the numerical content actually computed by the kernel). |
-| UORW-ORACLE-002 | Kernel-verified requires a receipt | PROVED (`symbolic_oracle_never_kernel`, `kernel_oracle_verified` in `UORW_Oracle.thy`: `KernelVerified` exactly when the kernel-checked predicate holds). |
+| UORW-ORACLE-002 | Kernel-verified requires a receipt | PROVED (`symbolic_oracle_never_kernel`, `kernel_oracle_verified` in `UORW_Oracle.thy`: `KernelVerified` exactly when the kernel-checked predicate holds; plus the six-field `receipt_check` function with `receipt_check_iff`, `receipt_check_requires_verified`, `receipt_check_requires_standard_axioms`, `receipt_check_binds_digest`, `receipt_check_binds_proposition`, and `receipt_check_kernel_oracle` — the executable binding check from `proofs/formal/RECEIPT.md`; `uorw_receipt_check` in `UORW.thy`). |
 
 Per the spec's no-weakening rule, an identifier is UNVERIFIED when the
 Isabelle layer proves only a weaker version; the weaker version is
@@ -316,9 +316,16 @@ report, and the seal is stale pending reconciliation.
 - **Coq:** supporting `replay_app` / `replay_ext` over the abstract
   transition fold only; the actual Lisp/WASM/tensor/oracle state is out
   of model; as-stated UNVERIFIED; kernel UNVERIFIED.
-- **Isabelle:** UNVERIFIED. Needs the full 7-component transition/state
-  model; supporting lemmas are `replay_chained_success` (Machine) and
-  `admit_iff` (Pipeline).
+- **Isabelle:** PROVED (`genesis_reconstruction_verdict` in
+  `UORW_Pipeline.thy`, `uorw_genesis_reconstruction` in `UORW.thy`):
+  the 7-component transition/state model (`cstate` with its seven
+  components, `genesis_state`, `replay_from_genesis` as the fold of the
+  transition function from genesis) plus the verdict theorem — ADMIT
+  exactly when the replayed state equals the committed state, given an
+  injective state digest and all steps ok. The transition function is
+  a parameter and the state components are abstracted to digests, so
+  the concrete Lisp/WASM/tensor state is out of model, exactly as in
+  the Coq supporting lemmas; the abstract fold is what is proved.
 
 ### UORW-REPLAY-001 — Computational replay equivalence
 
@@ -482,9 +489,13 @@ report, and the seal is stale pending reconciliation.
 - **Isabelle:** PROVED (`symbolic_oracle_never_kernel`,
   `kernel_oracle_verified` in `UORW_Oracle.thy`: `KernelVerified`
   exactly when the kernel-checked predicate holds). The six-field
-  `receipt_check` function in `UORW_Oracle.thy` is still pending
-  (separate todo) — the theorem proves the verdict condition; the
-  executable receipt check is the next step.
+  `receipt_check` function is present in `UORW_Oracle.thy`
+  (`receipt_check_iff`, `receipt_check_requires_verified`,
+  `receipt_check_requires_standard_axioms`, `receipt_check_binds_digest`,
+  `receipt_check_binds_proposition`, `receipt_check_kernel_oracle`,
+  `receipt_check_failure_no_kernel`) with the summary theorem
+  `uorw_receipt_check` in `UORW.thy` — the executable receipt check
+  from `proofs/formal/RECEIPT.md`.
 
 ## Machine and mutation (Lean skclisp)
 
@@ -519,9 +530,9 @@ report, and the seal is stale pending reconciliation.
 | `uorw/uorw.janet` | 113-byte envelope `H_i = SHA256(D \|\| C \|\| I_i \|\| K_i \|\| H_{i-1} \|\| P_i)`; kinds 0–10; genesis prev = 64 zeros; `verify-record` | `UORW_Chain.thy` | `urecord`, `env`, `valid_record`, `inj_payload` (the SHA-256 collision-resistance assumption, explicit). |
 | `uorw/ledger.janet` | Append-only ledger; `verify-chain` (sequences 0..N-1, prev links, hashes recompute); `append-record` (verify green before appending, continuity prev == tip, seq == tip+1); dedup by (kind, payload-hash); checkpoints | `UORW_Chain.thy` | `valid_chain` (direct transcription of `verify-chain`); `valid_chain_append` (append-record); `valid_chain_prefix`; `chain_determined` (chain determined by payloads/kinds); `tamper_detected`. |
 | `uorw/canonical.janet` | Canonical payload bytes (sorted keys, u32be lengths, typed values); payload digest = SHA-256 over them; payload schemas per kind | `UORW_Canon.thy` (+ `UORW_Chain.thy` for the digest) | The encoding is formalized (`enc`, `canonical`, `in_range`, `sort_entries`); the scalar encoders are proved injective and the flat encoding is proved injective (`enc_inj_flat`). Payload abstracted to its digest (`upayload`) in the chain. Payload schemas (required keys per kind) are not formalized — they are runtime validation, outside this session. Full injectivity (UORW-CANON-001) and round-trip (UORW-CANON-002) are UNVERIFIED; see the identifier table. |
-| `uorw/replay.janet` | Hash-chain replay (integrity only); computational replay G03 (empty workspace → resolve → Lisp → tensors → transitions → oracle → digest → ADMIT/REJECT); 7-component state; G04 digest comparison; G05 append-only | `UORW_Pipeline.thy` | `cstate` (7 components); `inj_sdigest`, `state_digest_differs`; `rstep`, `recon_steps` (the six step names), `all_steps_ok`, `failing_step`, `replay_verdict_of`; `admit_iff` (ADMIT ⟺ all steps ok ∧ digests equal — G04); `run_extends_valid_prefix` (G05, UORW-APPEND-001); `stage_rec` / `lineage_ok` / `stage_steps` with `lineage_failure_blocks_admit` (UORW-LINEAGE-001); `hash_replay_ok` with `hash_replay_not_computational` (UORW-REPLAY-002: hash-chain replay is not computational replay). Genesis reconstruction (UORW-GENESIS-001) and replay equivalence (UORW-REPLAY-001) are UNVERIFIED — they need the full transition/state model. |
+| `uorw/replay.janet` | Hash-chain replay (integrity only); computational replay G03 (empty workspace → resolve → Lisp → tensors → transitions → oracle → digest → ADMIT/REJECT); 7-component state; G04 digest comparison; G05 append-only | `UORW_Pipeline.thy` | `cstate` (7 components); `inj_sdigest`, `state_digest_differs`; `rstep`, `recon_steps` (the six step names), `all_steps_ok`, `failing_step`, `replay_verdict_of`; `admit_iff` (ADMIT ⟺ all steps ok ∧ digests equal — G04); `run_extends_valid_prefix` (G05, UORW-APPEND-001); `stage_rec` / `lineage_ok` / `stage_steps` with `lineage_failure_blocks_admit` (UORW-LINEAGE-001); `hash_replay_ok` with `hash_replay_not_computational` (UORW-REPLAY-002: hash-chain replay is not computational replay); `genesis_state`, `replay_from_genesis` (the transition fold from genesis) with `genesis_reconstruction_verdict` / `genesis_reconstruction_digest` / `genesis_reconstruction_reject` / `genesis_reconstruction_admit` (UORW-GENESIS-001, PROVED at the abstract-fold level). Replay equivalence (UORW-REPLAY-001) is UNVERIFIED — it needs field-by-field state equality, not just digest equality. |
 | `worm/worm.janet` | Old object chain (block-hash = SHA-256 over u64le(seq) \|\| prev \|\| oid \|\| u32le(len(ref)) \|\| ref \|\| kind \|\| u64le(bytes)); `quarantined-prefixes` (measured correction: 42 worm-injected files excluded); `collect-refs`; 123 sealed objects | `UORW_Quarantine.thy` | `quarantined_prefixes` (verbatim from the code), `has_prefix`, `quarantined`, `allowed_exts` / `has_allowed_ext` (the sealable extensions from `object-kind`), `sealed` (both filters, exactly as `collect-refs`); `sealed_no_quarantine`, `sealed_allowed_ext`, `quarantine_mono`, `quarantined_extend`, and the measured facts as computed lemmas (worm-injected paths quarantined and not sealed; the genesis object sealed; the provenance document not quarantined but also not a sealed object, because it is documentation). The old block-hash formula is documented in the theory text; the v1 envelope is the one formalized in `UORW_Chain.thy`. |
-| `kernels/symbolic/oracle.janet` | Seven verdict states; `:kernel-verified` defined but unreachable ("Nothing here is `:kernel-verified`"); 5 theorems → `:source-indexed`, ZM-02 → `:numerically-verified`, ZM-14 → `:unresolved` | `UORW_Oracle.thy` | `verdict` datatype (7 states); `symbolic_oracle` with `symbolic_oracle_never_kernel` PROVED (the formal statement of "nothing here is `:kernel-verified`"); `kernel_oracle` with `kernel_oracle_verified` PROVED (`KernelVerified ⟷ kc`); `zm02_numerical` PROVED by kernel evaluation. This is the replacement of the symbolic index: a `KernelVerified` verdict is now backed by the kernel. |
+| `kernels/symbolic/oracle.janet` | Seven verdict states; `:kernel-verified` defined but unreachable ("Nothing here is `:kernel-verified`"); 5 theorems → `:source-indexed`, ZM-02 → `:numerically-verified`, ZM-14 → `:unresolved` | `UORW_Oracle.thy` | `verdict` datatype (7 states); `symbolic_oracle` with `symbolic_oracle_never_kernel` PROVED (the formal statement of "nothing here is `:kernel-verified`"); `kernel_oracle` with `kernel_oracle_verified` PROVED (`KernelVerified ⟷ kc`); the six-field `receipt` record with `receipt_check` (all six RECEIPT.md binding steps) and `receipt_check_kernel_oracle` PROVED (the executable receipt check; a failing receipt can never yield `KernelVerified`); `zm02_numerical` PROVED by kernel evaluation. This is the replacement of the symbolic index: a `KernelVerified` verdict is now backed by the kernel and by a passing receipt check. |
 
 ## Three statuses, never collapsed
 

@@ -121,6 +121,139 @@ lemma kernel_oracle_fallback:
   "\<not> kc p \<Longrightarrow> kernel_oracle kc status p = symbolic_oracle (status p)"
   by (simp add: kernel_oracle_def)
 
+section \<open>Proof-kernel receipt check: UORW-ORACLE-002\<close>
+
+text \<open>The six binding fields of a receipt (proofs/formal/RECEIPT.md):
+proposition, proof artifact (ref, oid, bytes), toolchain (name,
+version, commit), source digest, kernel result (status, exit code,
+axioms), receipt hash. The version and the verification timestamp are
+metadata, not binding fields: they do not enter the check. Digests are
+abstracted to strings; SHA-256 collision resistance is the external
+assumption (the same shadow as @{text "inj_payload"} and
+@{term inj_sdigest} in the chain and pipeline theories). The six
+binding-check steps of RECEIPT.md are the six conjuncts of
+@{term receipt_check}: (1) the source digest equals the artifact oid
+and the recomputed source digest; (2) the toolchain is pinned;
+(3) the kernel result is verified with exit code 0; (4) every axiom is
+a standard axiom; (5) the proposition equals the THEOREM record's
+type; (6) the receipt hash equals the recomputed receipt hash. Only
+then may the oracle return @{term KernelVerified} for that
+proposition.\<close>
+
+type_synonym artifact = "string \<times> string \<times> nat"
+
+type_synonym kernel_result = "bool \<times> nat \<times> string list"
+
+record receipt =
+  rprop :: string
+  rartifact :: artifact
+  rtoolchain :: string
+  rsource_digest :: string
+  rkernel :: kernel_result
+  rreceipt_hash :: string
+
+text \<open>The permitted axioms (proofs/formal/RECEIPT.md): Lean's standard
+axioms and Coq's standard axioms, listed explicitly, never hidden.
+Anything else fails the binding.\<close>
+
+definition standard_axioms :: "string set" where
+  "standard_axioms \<equiv> {''propext'', ''Classical.choice'', ''Quot.sound'',
+    ''Classical'', ''functional_extensionality''}"
+
+definition receipt_check :: "receipt \<Rightarrow> string \<Rightarrow> string \<Rightarrow> string \<Rightarrow> string list \<Rightarrow> bool" where
+  "receipt_check r theorem_type recomputed_source_oid recomputed_receipt_hash pinned \<equiv>
+     rsource_digest r = fst (snd (rartifact r)) \<and>
+     rsource_digest r = recomputed_source_oid \<and>
+     rtoolchain r \<in> set pinned \<and>
+     fst (rkernel r) \<and>
+     fst (snd (rkernel r)) = 0 \<and>
+     (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+     rprop r = theorem_type \<and>
+     rreceipt_hash r = recomputed_receipt_hash"
+
+lemma receipt_check_iff:
+  "receipt_check r theorem_type source_oid receipt_hash pinned \<longleftrightarrow>
+     rsource_digest r = fst (snd (rartifact r)) \<and>
+     rsource_digest r = source_oid \<and>
+     rtoolchain r \<in> set pinned \<and>
+     fst (rkernel r) \<and>
+     fst (snd (rkernel r)) = 0 \<and>
+     (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+     rprop r = theorem_type \<and>
+     rreceipt_hash r = receipt_hash"
+  by (simp add: receipt_check_def)
+
+text \<open>A receipt that fails the kernel result can never pass the
+check: a non-zero exit, a timeout, or any @{text "sorry"} /
+@{text "Admitted"} in the source invalidates the receipt outright.\<close>
+
+lemma receipt_check_requires_verified:
+  "receipt_check r theorem_type source_oid receipt_hash pinned \<Longrightarrow>
+     fst (rkernel r) \<and> fst (snd (rkernel r)) = 0"
+  by (simp add: receipt_check_def)
+
+text \<open>A machine-specific correctness axiom can never pass the check:
+every axiom in the receipt must be a standard axiom.\<close>
+
+lemma receipt_check_requires_standard_axioms:
+  "receipt_check r theorem_type source_oid receipt_hash pinned \<Longrightarrow>
+     \<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms"
+  by (simp add: receipt_check_def)
+
+text \<open>The digest binding: the source digest must equal the artifact
+oid and the recomputed source digest, or the receipt binds to
+nothing.\<close>
+
+lemma receipt_check_binds_digest:
+  "receipt_check r theorem_type source_oid receipt_hash pinned \<Longrightarrow>
+     rsource_digest r = fst (snd (rartifact r)) \<and> rsource_digest r = source_oid"
+proof -
+  assume h: "receipt_check r theorem_type source_oid receipt_hash pinned"
+  have hc: "rsource_digest r = fst (snd (rartifact r)) \<and>
+            rsource_digest r = source_oid \<and>
+            rtoolchain r \<in> set pinned \<and>
+            fst (rkernel r) \<and>
+            fst (snd (rkernel r)) = 0 \<and>
+            (\<forall>a \<in> set (snd (snd (rkernel r))). a \<in> standard_axioms) \<and>
+            rprop r = theorem_type \<and>
+            rreceipt_hash r = receipt_hash"
+    using h by (rule iffD1[OF receipt_check_iff])
+  have h1: "rsource_digest r = fst (snd (rartifact r))" by (rule conjunct1[OF hc])
+  have h2: "rsource_digest r = source_oid" by (rule conjunct1[OF conjunct2[OF hc]])
+  show "rsource_digest r = fst (snd (rartifact r)) \<and> rsource_digest r = source_oid"
+    by (rule conjI[OF h1 h2])
+qed
+
+text \<open>The proposition binding: the receipt's proposition must equal
+the THEOREM record's type, or the receipt is for a different
+statement.\<close>
+
+lemma receipt_check_binds_proposition:
+  "receipt_check r theorem_type source_oid receipt_hash pinned \<Longrightarrow>
+     rprop r = theorem_type"
+  by (simp add: receipt_check_def)
+
+text \<open>The oracle connection: instantiate the kernel-checked predicate
+@{text "kc"} with the receipt check, and the oracle reports
+@{term KernelVerified} exactly when the receipt check passes. This is
+the executable form of @{term kernel_oracle_verified} --- the
+receipt-binding check is what makes @{text "kc"} non-vacuous for a
+proposition that carries a receipt.\<close>
+
+lemma receipt_check_kernel_oracle:
+  "kernel_oracle (\<lambda>p. receipt_check (rf p) (tt p) (so p) (rh p) pinned) status p = KernelVerified \<longleftrightarrow>
+     receipt_check (rf p) (tt p) (so p) (rh p) pinned"
+  by (simp add: kernel_oracle_verified)
+
+text \<open>A receipt that fails the check can never yield
+@{term KernelVerified}: there is no fallback to a weaker verdict that
+claims proof.\<close>
+
+lemma receipt_check_failure_no_kernel:
+  "\<not> receipt_check (rf p) (tt p) (so p) (rh p) pinned \<Longrightarrow>
+     kernel_oracle (\<lambda>p. receipt_check (rf p) (tt p) (so p) (rh p) pinned) status p \<noteq> KernelVerified"
+  by (simp add: kernel_oracle_verified)
+
 section \<open>Numerically verified content: ZM-02\<close>
 
 text \<open>The one numerical oracle result this session checks directly.
