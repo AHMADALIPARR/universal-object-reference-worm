@@ -105,7 +105,8 @@ next
         using True by arith
       finally show ?thesis .
     qed
-    show ?thesis using vs llen e by (simp add: valid_state_def)
+    have hs: "length (mstack s') ≤ 256" using vs llen by simp
+    show ?thesis using vs hs e by (simp add: valid_state_def)
   next
     case False
     have "step s Add = None" using Add False by (simp add: step.simps)
@@ -383,7 +384,12 @@ proof -
       using last_takeWhile False by simp
     then show ?thesis by (simp add: last_gen_def False)
   qed
-  show ?thesis using rb lg by blast
+  show ?thesis
+  proof (rule exI)
+    show "rollback j gen = Some (j\<lparr>jevents := takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)\<rparr>) \<and>
+          last_gen (jevents (j\<lparr>jevents := takeWhile (\<lambda>e. egen_after e \<le> gen) (jevents j)\<rparr>)) \<le> gen"
+      using rb lg by simp
+  qed
 qed
 
 end

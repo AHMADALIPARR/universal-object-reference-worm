@@ -215,7 +215,11 @@ proof -
   have zlen: "length (zip stages (tl stages)) = length stages - 1"
     by (simp add: length_zip min_absorb2)
   have hi2: "i < length (zip stages (tl stages))" using hi zlen by simp
-  have tl_lt: "i < length (tl stages)" using hi by simp
+  have tl_lt: "i < length (tl stages)"
+  proof -
+    have hlen: "length (tl stages) = length stages - 1" by (simp only: length_tl)
+    show ?thesis using hi hlen by arith
+  qed
   have zp: "zip stages (tl stages) ! i = (stages ! i, stages ! (i + 1))"
   proof -
     have "zip stages (tl stages) ! i = (stages ! i, tl stages ! i)"

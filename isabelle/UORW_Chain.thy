@@ -172,11 +172,12 @@ proof -
     show "uprev ((cs @ [r]) ! (i + 1)) = uentry ((cs @ [r]) ! i)"
     proof (cases "i + 1 < length cs")
       case True
-      then have ilt: "i < length cs" by simp
-      then have e1: "(cs @ [r]) ! (i + 1) = cs ! (i + 1)" by (simp add: nth_append)
+      then have hlt: "Suc i < length cs" by simp
+      have ilt: "i < length cs" using hlt by simp
+      have e1: "(cs @ [r]) ! Suc i = cs ! Suc i" by (simp add: nth_append hlt)
       have e2: "(cs @ [r]) ! i = cs ! i"
         by (simp add: nth_append ilt)
-      show ?thesis using vc True by (simp add: valid_chain_def e1 e2)
+      show ?thesis using vc hlt by (simp add: valid_chain_def e1 e2)
     next
       case False
       then have ieq: "i + 1 = length cs" using hi len by simp
@@ -237,16 +238,19 @@ proof -
   proof (intro impI)
     assume csne: "cs \<noteq> []"
     have pos: "0 < length cs" using csne by simp
-    have i_lt: "Suc (length cs - 1) < length (cs @ [r])"
+    have i_lt: "(length cs - 1) + 1 < length (cs @ [r])"
     proof -
-      have hsucc: "Suc (length cs - 1) = length cs" using pos by simp
+      have hsucc: "(length cs - 1) + 1 = length cs" using pos by simp
       then show ?thesis by (simp add: len)
     qed
     have h: "uprev ((cs @ [r]) ! Suc (length cs - 1)) =
              uentry ((cs @ [r]) ! (length cs - 1))"
       using valid_chain_link[OF assms i_lt] by simp
     have e1: "(cs @ [r]) ! Suc (length cs - 1) = r"
-      by (simp add: nth_append_length pos)
+    proof -
+      have hsucc: "Suc (length cs - 1) = length cs" using pos by simp
+      show ?thesis by (simp add: nth_append_length hsucc)
+    qed
     have e2: "(cs @ [r]) ! (length cs - 1) = last cs"
     proof -
       have "(cs @ [r]) ! (length cs - 1) = cs ! (length cs - 1)"
@@ -313,18 +317,18 @@ proof -
     then have h1n: "i + 1 < n" using hi len by simp
     then have hi_cs: "i < length cs" using h1 by simp
     then have hi_n: "i < n" using h1n by simp
-    then have e1: "(take n cs) ! (i + 1) = cs ! (i + 1)" by (simp add: nth_take h1 h1n)
-    have e2: "(take n cs) ! i = cs ! i" by (simp add: nth_take hi_cs hi_n)
+    then have e1: "(take n cs) ! (i + 1) = cs ! (i + 1)" by (rule nth_take[OF h1n])
+    have e2: "(take n cs) ! i = cs ! i" by (rule nth_take[OF hi_n])
     show "uprev ((take n cs) ! (i + 1)) = uentry ((take n cs) ! i)"
       using assms h1 by (simp add: valid_chain_def e1 e2)
   qed
   have gen: "take n cs \<noteq> [] \<longrightarrow> uprev (hd (take n cs)) = 0"
   proof (intro impI)
     assume ne: "take n cs \<noteq> []"
-    then have "n > 0 \<and> cs \<noteq> []" by (cases n; simp add: ne)
-    then have "hd (take n cs) = hd cs" by (simp add: hd_take)
-    then show "uprev (hd (take n cs)) = 0" using assms \<open>cs \<noteq> []\<close>
-      by (simp add: valid_chain_def)
+    then have hne: "n > 0 \<and> cs \<noteq> []" by (cases n; simp add: ne)
+    then have hcs: "cs \<noteq> []" using hne by simp
+    have htake: "hd (take n cs) = hd cs" by (simp add: hd_take)
+    show "uprev (hd (take n cs)) = 0" using assms hcs htake by (simp add: valid_chain_def)
   qed
   show "valid_chain env (take n cs)"
     using seq rec lnk gen by (simp add: valid_chain_def)
@@ -387,9 +391,16 @@ proof -
           have e1': "uentry (cs' ! Suc i) =
               env (Suc i) (ukind (cs' ! Suc i)) (uprev (cs' ! Suc i)) (upayload (cs' ! Suc i))"
             using vc' hi len by (simp add: valid_chain_def valid_record_def s1')
+          have ue: "uentry (cs ! Suc i) = uentry (cs' ! Suc i)"
+          proof -
+            have ku: "ukind (cs ! Suc i) = ukind (cs' ! Suc i)" using same hi by simp
+            have pu: "uprev (cs ! Suc i) = uprev (cs' ! Suc i)" using p1 p1' ih by simp
+            have yu: "upayload (cs ! Suc i) = upayload (cs' ! Suc i)" using same hi by simp
+            show ?thesis by (simp add: e1 e1' ku pu yu)
+          qed
           show "cs ! Suc i = cs' ! Suc i"
             apply (rule urecord_eq)
-            using same hi s1 s1' p1 p1' e1 e1' ih by simp
+            using same hi s1 s1' p1 p1' e1 e1' ih ue by simp
         qed
       qed
     }

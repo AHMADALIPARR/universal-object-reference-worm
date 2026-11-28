@@ -133,12 +133,15 @@ Shared specification identifier: @{text "UORW-ORACLE-001"} --- a
 @{term NumericallyVerified} verdict requires the numerical content to
 have been actually computed, and here it is, by the kernel.\<close>
 
-lemma zm02_numerical:
-  "((123456789 + 987654321) mod (977 * 983 * 991 * 997) :: nat) = 1111111110"
-  by eval
-
 lemma zm02_sum:
   "123456789 + 987654321 = (1111111110 :: nat)"
-  by eval
+  by simp
+
+lemma zm02_numerical:
+  "((123456789 + 987654321) mod (977 * 983 * 991 * 997) :: nat) = 1111111110"
+proof -
+  have hlt: "(1111111110 :: nat) < 977 * 983 * 991 * 997" by simp
+  show ?thesis by (simp add: zm02_sum hlt mod_less)
+qed
 
 end

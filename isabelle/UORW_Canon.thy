@@ -147,12 +147,78 @@ datatype cval =
   CString "nat list" | CKey "nat list" | CBuffer "nat list" |
   CTable "(nat list \<times> cval) list" | CSeq "cval list"
 
+text \<open>Length-lexicographic order on lists, giving @{typ "nat list"} a linear
+order so table keys can be sorted. The session cannot import
+@{theory "HOL-Library.List_Lenlexorder"} (no prebuilt heap), so the
+instance is stated here; it uses only @{term lenlex}, which is in @{theory Main}.\<close>
+
+instantiation list :: (ord) ord
+begin
+
+definition
+  list_less_def: "xs < ys \<longleftrightarrow> (xs, ys) \<in> lenlex {(u, v). u < v}"
+
+definition
+  list_le_def: "(xs :: _ list) \<le> ys \<longleftrightarrow> xs < ys \<or> xs = ys"
+
+instance ..
+
+end
+
+instance list :: (order) order
+proof
+  have tr: "trans {(u, v::'a). u < v}"
+    using trans_def by fastforce
+  have irr: False
+    if "(xs,ys) \<in> lenlex {(u, v). u < v}" "(ys,xs) \<in> lenlex {(u, v). u < v}" for xs ys :: "'a list"
+  proof -
+    have "(xs,xs) \<in> lenlex {(u, v). u < v}"
+      using that transD [OF lenlex_transI [OF tr]] by blast
+    then show False
+      by (meson case_prodD lenlex_irreflexive less_irrefl mem_Collect_eq)
+  qed
+  show "xs \<le> xs" for xs :: "'a list" by (simp add: list_le_def)
+  show "xs \<le> zs" if "xs \<le> ys" and "ys \<le> zs" for xs ys zs :: "'a list"
+    using that transD [OF lenlex_transI [OF tr]] by (auto simp add: list_le_def list_less_def)
+  show "xs = ys" if "xs \<le> ys" "ys \<le> xs" for xs ys :: "'a list"
+    using irr that list_le_def list_less_def by blast
+  show "xs < ys \<longleftrightarrow> xs \<le> ys \<and> \<not> ys \<le> xs" for xs ys :: "'a list"
+    by (auto simp add: list_less_def list_le_def dest: irr)
+qed
+
+instance list :: (linorder) linorder
+proof
+  fix xs ys :: "'a list"
+  have "total (lenlex {(u, v::'a). u < v})"
+    by (rule total_lenlex) (auto simp: total_on_def)
+  then show "xs \<le> ys \<or> ys \<le> xs"
+    by (auto simp add: total_on_def list_le_def list_less_def)
+qed
+
 text \<open>Sort table entries by key, as the canonical encoder does.\<close>
 
 definition sort_entries :: "(nat list \<times> cval) list \<Rightarrow> (nat list \<times> cval) list" where
   "sort_entries kvs \<equiv> sort_key fst kvs"
 
-fun enc :: "cval \<Rightarrow> nat list" where
+lemma set_sort_entries [simp]: "set (sort_entries kvs) = set kvs"
+  by (simp add: sort_entries_def)
+
+text \<open>Structural size: sorting preserves entry membership, and every value
+recursed into by the encoder is strictly smaller than its enclosing
+table or sequence. These two facts are the explicit termination
+argument for @{term enc} below.\<close>
+
+lemma enc_size_table:
+  assumes "(k, v) \<in> set (sort_entries kvs)"
+  shows "size v < size (CTable kvs)"
+  using assms by (simp add: set_sort_entries)
+
+lemma enc_size_seq:
+  assumes "v \<in> set vs"
+  shows "size v < size (CSeq vs)"
+  using assms by simp
+
+function enc :: "cval \<Rightarrow> nat list" where
   "enc CNil = [0]"
 | "enc (CBool b) = [1, if b then 1 else 0]"
 | "enc (CInt i) = 2 # i64be i"
@@ -163,6 +229,9 @@ fun enc :: "cval \<Rightarrow> nat list" where
 | "enc (CTable kvs) = 7 # u32be (length kvs) @
      concat (map (\<lambda>(k, v). u32be (length k) @ k @ enc v) (sort_entries kvs))"
 | "enc (CSeq vs) = 8 # u32be (length vs) @ concat (map enc vs)"
+  by pat_completeness auto
+termination
+  by (relation "measure size") (auto simp add: set_sort_entries enc_size_table enc_size_seq)
 
 text \<open>A canonical value has its table keys sorted, recursively.\<close>
 

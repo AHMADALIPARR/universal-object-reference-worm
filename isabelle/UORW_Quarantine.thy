@@ -100,7 +100,7 @@ proof -
       by (simp add: step1 h1)
     have b: "take (length q) (take (length p) p') = take (length q) p"
       by (simp add: hp)
-    show ?thesis by (simp add: a b hq)
+    show ?thesis by (simp only: a b hq)
   qed
   then show ?thesis by (simp add: has_prefix_def)
 qed
