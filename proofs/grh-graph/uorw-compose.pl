@@ -871,6 +871,8 @@ uc_to_smt(Prop,SMT) :-
     uc_smt_app('not',[E],NE),
     atom_concat('(assert ',NE,T1), atom_concat(T1,')',AssertLine),
     uc_join_lines([
+        '; Copyright (C) 2026 AHMADALIPARR',
+        '; SPDX-License-Identifier: AGPL-3.0-only',
         '; SMT-LIB2 check script emitted by uorw-compose.pl',
         '; Asserts the NEGATION of the proposition; UNSAT means it',
         '; holds for this instance. NOT A FORMAL PROOF.',

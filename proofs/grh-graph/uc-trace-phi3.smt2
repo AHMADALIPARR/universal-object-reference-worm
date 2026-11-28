@@ -1,3 +1,5 @@
+; Copyright (C) 2026 AHMADALIPARR
+; SPDX-License-Identifier: AGPL-3.0-only
 ; SMT-LIB2 check script emitted by uorw-compose.pl
 ; Asserts the NEGATION of the proposition; UNSAT means it
 ; holds for this instance. NOT A FORMAL PROOF.
