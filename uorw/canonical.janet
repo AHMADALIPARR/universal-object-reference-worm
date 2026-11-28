@@ -251,6 +251,86 @@
    :checkpoint [:head :objects :chain-id :prev-run :state-digest :operation]
    :rejection [:candidate :reason :counterexample]})
 
+# --- lexlean invariant-lattice mapping extension (opt-in) ---
+# The extracted LEXLEAN SYMBOLIC INVARIANT LATTICE rows
+# (audit/lexlean-invariants.md, 60 rows) need fields the
+# base schemas do not carry: the source revision, the
+# manifest kind-status, the assumptions, and the
+# unresolved obligations. Extra keys are already
+# permitted by validate-payload (it checks required
+# presence only, never rejects extras) and already
+# serialize into the canonical digest, so no new kind,
+# no new opcode, and no serialization change is needed.
+# What this extension adds is the enforced contract:
+# a payload that opts in with :mapping
+# "lexlean-invariant-lattice" MUST carry every key in
+# lexlean-mapping-keys, and :kind-status must be one of
+# the six manifest labels. Payloads without :mapping
+# are unaffected: every existing record and every
+# existing append path validates exactly as before.
+# The validator enforces presence and vocabulary only.
+# It cannot verify that a claim is truly kernel-verified;
+# the anti-promotion rule lives in the mapping document
+# (audit/lexlean-uorw-mapping.md): only a manifest kind
+# (e) row may carry "e-kernel-verified". A tested or
+# declared proposition recorded as "e-kernel-verified"
+# is a producer error the validator cannot detect, so
+# producers must check the manifest row, not the
+# validator output.
+# :invariant-id is one manifest row id ("R-08") or an
+# array of row ids when one record carries several rows
+# (one :artifact per reference file carries R-01..R-04).
+# :assumptions and :obligations are arrays of strings;
+# :obligations may be empty ([]) when no unresolved
+# obligation is known. :source-revision is the pinned
+# commit hash, or "50bd20f+untracked" for Ahmad's
+# working-tree reference files. Alloy model-checking
+# scope bounds ride in the existing :oracle :scope as
+# "alloy: <exact bounds>"; no Alloy rows exist in the
+# extraction, so no :scope-bounds key is added.
+# :verdict NEVER carries the manifest kind: it stays in
+# the existing oracle vocabulary (:source-indexed,
+# :unresolved, ...). The manifest kind lives only in
+# :kind-status, so the two vocabularies cannot be
+# confused into a promotion.
+
+(def lexlean-mapping "lexlean-invariant-lattice")
+
+(def lexlean-mapping-keys
+  [:invariant-id :kind-status :source-repo :source-revision
+   :assumptions :obligations])
+
+(def lexlean-kind-statuses
+  ["a-implemented" "b-documented-claim" "c-proposed-milestone"
+   "d-measured-result" "e-kernel-verified" "undetermined"])
+
+(defn validate-lexlean-payload [kind payload]
+  # Enforces the lexlean mapping contract for opted-in
+  # payloads only. Returns true. Errors on a missing key,
+  # a kind-status outside the manifest vocabulary, a
+  # non-string :invariant-id element, or a non-array
+  # :assumptions/:obligations. Any kind may opt in.
+  (when (= (get payload :mapping) lexlean-mapping)
+    (each k lexlean-mapping-keys
+      (when (nil? (get payload k))
+        (error (string "lexlean payload for " kind
+                       " is missing required key: " k))))
+    (when (nil? (index-of (get payload :kind-status) lexlean-kind-statuses))
+      (error (string "lexlean payload for " kind
+                     " has kind-status outside the manifest vocabulary: "
+                     (get payload :kind-status))))
+    (let [iid (get payload :invariant-id)]
+      (when (not (or (string? iid)
+                     (and (indexed? iid)
+                          (all string? iid))))
+        (error (string "lexlean payload for " kind
+                       " :invariant-id must be a string or an array of strings"))))
+    (each k [:assumptions :obligations]
+      (when (not (indexed? (get payload k)))
+        (error (string "lexlean payload for " kind
+                       " :" k " must be an array of strings")))))
+  true)
+
 (defn validate-payload [kind payload]
   # kind is a keyword (:search, :oracle, ...). Errors when
   # a required key is missing or nil. Returns true.
@@ -267,4 +347,5 @@
       (each k [:form :ast :result :environment]
         (when (nil? (get payload k))
           (error (string "lisp-eval oracle payload is missing required key: " k)))))
+    (validate-lexlean-payload kind payload)
     true))

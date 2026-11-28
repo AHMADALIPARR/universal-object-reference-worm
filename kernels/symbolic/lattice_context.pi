@@ -1,0 +1,199 @@
+% Copyright (C) 2026 AHMADALIPARR
+% SPDX-License-Identifier: AGPL-3.0-only
+%
+% kernels/symbolic/lattice-context.pi -- FCA context + contract data
+% for the LEXLEAN SYMBOLIC INVARIANT LATTICE (Picat synthesis).
+%
+% The FCA context is the 60 source-linked invariant rows of
+% audit/lexlean-invariants.md (R-01..R-09, L-01..L-16, M-01..M-14,
+% P-01..P-10, C-01..C-11), each object carrying its kind, its repo,
+% and the diagram node(s) it implements (proofs/formal/lexlean-lattice.svg).
+% Kind counts must reproduce manifest section 8 exactly:
+% (a) 29, (b) 11, (c) 6, (d) 9, (e) 3, undetermined 2.
+% The KEY FINDING is encoded, not smoothed over: every L/M/P/C row
+% carries node_absent -- none of the four UOR-Foundation repos
+% implements any lattice piece; the lattice lives only in Ahmad's
+% reference rows R-01..R-08 (R-09 is (d), measured 2026-11-28:
+% Racket 8.10 typecheck + run exit 0).
+%
+% Attribute indices (M = 18, one 60-bit word):
+%   0 kind_a, 1 kind_b, 2 kind_c, 3 kind_d, 4 kind_e,
+%   5 kind_undetermined,
+%   6 repo_lexlean, 7 repo_mcp, 8 repo_prism, 9 repo_compression,
+%   10 repo_reference,
+%   11 node_fca, 12 node_galois, 13 node_kernel, 14 node_inductive,
+%   15 node_recursor, 16 node_empty, 17 node_absent.
+%
+% Contract facts below are a GATING MIRROR for the kernels this
+% synthesis touches, copied verbatim from
+% proofs/grh-graph/uorw-contracts.pl (line numbers cited). The
+% source of truth remains uorw-contracts.pl; this module does not
+% duplicate it and does not rewrite it. Status roles (Ahmad,
+% 2026-11-28): kernel_verified = foundation within its proved
+% scope; tested = constraint, never a proof step; declared =
+% outstanding proof obligation, never treated as established.
+% As the file stands, 115 contracts: 2 kernel_verified (k66, k112),
+% 113 tested, 0 declared.
+%
+% theorem-graph.pl facts below are a 5-edge SAMPLE, copied verbatim
+% (line numbers cited). The full graph (10,957 decls, 70,563
+% depends_on edges) is NOT duplicated here; a closure that needs it
+% reports the dependency instead of inventing edges.
+
+module lattice_context.
+
+% --- attributes ---
+attr_name(0, kind_a).
+attr_name(1, kind_b).
+attr_name(2, kind_c).
+attr_name(3, kind_d).
+attr_name(4, kind_e).
+attr_name(5, kind_undetermined).
+attr_name(6, repo_lexlean).
+attr_name(7, repo_mcp).
+attr_name(8, repo_prism).
+attr_name(9, repo_compression).
+attr_name(10, repo_reference).
+attr_name(11, node_fca).
+attr_name(12, node_galois).
+attr_name(13, node_kernel).
+attr_name(14, node_inductive).
+attr_name(15, node_recursor).
+attr_name(16, node_empty).
+attr_name(17, node_absent).
+
+n_attrs = 18.
+
+% --- FCA context: row(ObjectId, SortedAttributeIndices) ---
+% Reference rows (Ahmad's own reference files, manifest section 2).
+row('R-01', [0,10,14]).
+row('R-02', [0,10,14,16]).
+row('R-03', [0,10,11,12]).
+row('R-04', [0,10,13]).
+row('R-05', [0,10,11,12]).
+row('R-06', [0,10,12]).
+row('R-07', [0,10,11,12,13,14,15,16]).
+row('R-08', [0,10,14,16]).
+row('R-09', [3,10,17]).
+% LexLean rows (manifest section 3).
+row('L-01', [0,6,17]).
+row('L-02', [0,6,17]).
+row('L-03', [0,6,17]).
+row('L-04', [1,6,17]).
+row('L-05', [0,6,17]).
+row('L-06', [1,6,17]).
+row('L-07', [0,6,17]).
+row('L-08', [3,6,17]).
+row('L-09', [3,6,17]).
+row('L-10', [1,6,17]).
+row('L-11', [2,6,17]).
+row('L-12', [0,6,17]).
+row('L-13', [4,6,17]).
+row('L-14', [0,6,17]).
+row('L-15', [0,6,17]).
+row('L-16', [1,6,17]).
+% lexlean-mcp rows (manifest section 4).
+row('M-01', [0,7,17]).
+row('M-02', [3,7,17]).
+row('M-03', [0,7,17]).
+row('M-04', [1,7,17]).
+row('M-05', [2,7,17]).
+row('M-06', [3,7,17]).
+row('M-07', [3,7,17]).
+row('M-08', [4,7,17]).
+row('M-09', [0,7,17]).
+row('M-10', [0,7,17]).
+row('M-11', [0,7,17]).
+row('M-12', [1,7,17]).
+row('M-13', [0,7,17]).
+row('M-14', [2,7,17]).
+% PrismPM rows (manifest section 5).
+row('P-01', [1,8,17]).
+row('P-02', [1,8,17]).
+row('P-03', [2,8,17]).
+row('P-04', [3,8,17]).
+row('P-05', [3,8,17]).
+row('P-06', [1,8,17]).
+row('P-07', [0,8,17]).
+row('P-08', [0,8,17]).
+row('P-09', [5,8,17]).
+row('P-10', [2,8,17]).
+% compression rows (manifest section 6).
+row('C-01', [0,9,17]).
+row('C-02', [0,9,17]).
+row('C-03', [1,9,17]).
+row('C-04', [4,9,17]).
+row('C-05', [0,9,17]).
+row('C-06', [1,9,17]).
+row('C-07', [3,9,17]).
+row('C-08', [2,9,17]).
+row('C-09', [0,9,17]).
+row('C-10', [0,9,17]).
+row('C-11', [5,9,17]).
+
+% --- contract gating mirror (source: proofs/grh-graph/uorw-contracts.pl) ---
+% k66 kernel_verified, proof(ref_001, resolve_cons_other,
+%   'proofs/formal/lean/UORWMachine.lean',
+%   'proofs/formal/receipts/resolve_cons_other.jdn') -- line 661.
+contract_status(k66, kernel_verified).
+% k112 kernel_verified, proof(det_001, step_deterministic,
+%   'proofs/formal/lean/UORWMachine.lean',
+%   'proofs/formal/receipts/step_deterministic.jdn') -- line 711.
+contract_status(k112, kernel_verified).
+% k110 tested, none -- line 1112 (partition_euler_recurrence).
+contract_status(k110, tested).
+% k111 tested, none -- line 1389 (no_sorry_standard_axioms_only).
+contract_status(k111, tested).
+% Compatible edges (derived facts, lines 1408+):
+compatible(k110, k111, partition_trace_values_terms_steps). % line 1444
+compatible(k108, k109, receipt_content_hash).
+compatible(k114, k112, strictly_increasing_fresh_ids).
+compatible(k113, k112, generation_advances_by_one).
+% Interference obligations (lines 1473-1478):
+interference_obligation(k112, k113, world).
+interference_obligation(k112, k114, world).
+interference_obligation(k113, k114, world).
+interference_obligation(k112, k55, machine).
+interference_obligation(k112, k81, machine).
+interference_obligation(k55, k81, machine).
+
+% --- theorem-graph.pl sample (verbatim, 5 depends_on edges) ---
+% seed targets: the five main theorems (lines 81605-81609).
+seed_thm('Main.riemannHypothesis').
+seed_thm('Main.riemannZeta_eq_zero_re').
+seed_thm('Main.LFunction_ne_zero_of_half_lt_re').
+seed_thm('Main.LFunction_eq_zero_re').
+seed_thm('Main.LFunction_eq_zero_re_of_isPrimitive').
+% depends_on sample:
+depends_on('Main.riemannHypothesis', 'New.Main.New.grh'). % line 61675
+depends_on('Main.riemannHypothesis', 'New.Main.New.zeta_zeros_on_line'). % 61676
+depends_on('Main.LFunction_eq_zero_re', 'New.Main.New.grh'). % 61668
+depends_on('New.Main.New.grh', 'Lib.General.NumberTheory.QuadField.entireL'). % 67906
+depends_on('New.Main.New.grh', 'New.Main.eventually_primeError_le_rpow'). % 67908
+% kernel_verified theorems (lines 90217-90241): the 7 Coq
+% kernel-verified ZM-02 CRT theorems.
+kernel_verified_thm('zm02_crt_sum_Z').
+kernel_verified_thm('zm02_M_value_Z').
+kernel_verified_thm('zm02_M_divisible_Z').
+kernel_verified_thm('zm02_moduli_coprime_Z').
+kernel_verified_thm('zm02_inverses_Z').
+kernel_verified_thm('zm02_residues_Z').
+kernel_verified_thm('zm02_crt_reconstruction_Z').
+
+% --- known partition numbers, OEIS A000041 ---
+% Source: kernels/arithmetic/partition-numbers.janet known-partitions
+% (K110). Only the values K111's verification section uses
+% (known-order [0 1 2 3 4 5 6 7 8 9 10 15 20]).
+known_partition(0, 1).
+known_partition(1, 1).
+known_partition(2, 2).
+known_partition(3, 3).
+known_partition(4, 5).
+known_partition(5, 7).
+known_partition(6, 11).
+known_partition(7, 15).
+known_partition(8, 22).
+known_partition(9, 30).
+known_partition(10, 42).
+known_partition(15, 176).
+known_partition(20, 627).

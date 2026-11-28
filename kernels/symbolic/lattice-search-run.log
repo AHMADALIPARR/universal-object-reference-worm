@@ -1,0 +1,153 @@
+# LEXLEAN Picat lattice-search run receipt
+# Command (from kernels/symbolic/): ~/workspace/.tools/picat/Picat/picat lattice-search.pi
+# Picat 3.3, https://picat-lang.org/download/picat33_linux64.tar.gz (sha256 753a569244ef4ff4dda930784d2cea1f1cd0cdd90298846366f100f1a35236c5)
+# Exit: 0
+# Date: 2026-11-28
+# Note: re-run 2026-11-28 after R-09 kind correction (undetermined -> (d) measured); context row R-09 is now [3,10,17].
+
+=== LEXLEAN SYMBOLIC INVARIANT LATTICE -- Picat search ===
+engine: kernels/symbolic/lattice-search.pi
+context: kernels/symbolic/lattice_context.pi (60 rows, audit/lexlean-invariants.md)
+[]
+[objects: ,60]
+[attributes M: ,18]
+[kind_a,: ,29]
+[kind_b,: ,11]
+[kind_c,: ,6]
+[kind_d,: ,9]
+[kind_e,: ,3]
+[kind_undetermined,: ,2]
+expected (manifest sec.8): kind_a 29, kind_b 11, kind_c 6, kind_d 9, kind_e 3, kind_undetermined 2
+[node_absent rows (no lattice piece in the four repos): ,52]
+[]
+[bitset rows built: ,60, (one 60-bit word each, M=18)]
+[]
+--- classify-inductive (R-02/R-08) ---
+verified_issue(1,ob01,30,12345)
+tracked_issue(2,sm23,build_passed(999))
+tracked_issue(3,sp07,build_failed(sbom))
+bot_trash(4,ob01,30,sbom)
+atom 4 (specMet, failed) routes to bot_trash: the bottom partition
+[]
+--- galois-close (R-03/R-07) ---
+[close([R-01]) extent object indices: ,[0,1,6,7]]
+[close([R-01]) intent attrs: ,[kind_a,repo_reference,node_inductive]]
+[idempotent (close o close == close): ,true]
+[extensive ([R-01] subset of its closure): ,true]
+[top concept (close of empty extent): extent size ,0,, intent attrs: ,[kind_a,kind_b,kind_c,kind_d,kind_e,kind_undetermined,repo_lexlean,repo_mcp,repo_prism,repo_compression,repo_reference,node_fca,node_galois,node_kernel,node_inductive,node_recursor,node_empty,node_absent]]
+[bottom concept (close of all objects): extent size ,60,, intent attrs: ,[]]
+[]
+--- all-concepts, Ganter NextClosure in lectic order (R-06) ---
+[formal concepts enumerated: ,44]
+[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59], | ,[]]
+[[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59], | ,[node_absent]]
+[[0,1,2,3,4,5,6,7,8], | ,[repo_reference]]
+[[49,50,51,52,53,54,55,56,57,58,59], | ,[repo_compression,node_absent]]
+[[39,40,41,42,43,44,45,46,47,48], | ,[repo_prism,node_absent]]
+[[25,26,27,28,29,30,31,32,33,34,35,36,37,38], | ,[repo_mcp,node_absent]]
+[[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24], | ,[repo_lexlean,node_absent]]
+[[47,59], | ,[kind_undetermined,node_absent]]
+[[59], | ,[kind_undetermined,repo_compression,node_absent]]
+[[47], | ,[kind_undetermined,repo_prism,node_absent]]
+[[21,32,52], | ,[kind_e,node_absent]]
+[[52], | ,[kind_e,repo_compression,node_absent]]
+[[32], | ,[kind_e,repo_mcp,node_absent]]
+[[21], | ,[kind_e,repo_lexlean,node_absent]]
+[[8,16,17,26,30,31,42,43,55], | ,[kind_d,node_absent]]
+[[8], | ,[kind_d,repo_reference,node_absent]]
+[[55], | ,[kind_d,repo_compression,node_absent]]
+[[42,43], | ,[kind_d,repo_prism,node_absent]]
+[[26,30,31], | ,[kind_d,repo_mcp,node_absent]]
+[[16,17], | ,[kind_d,repo_lexlean,node_absent]]
+[[19,29,38,41,48,56], | ,[kind_c,node_absent]]
+[[56], | ,[kind_c,repo_compression,node_absent]]
+[[41,48], | ,[kind_c,repo_prism,node_absent]]
+[[29,38], | ,[kind_c,repo_mcp,node_absent]]
+[[19], | ,[kind_c,repo_lexlean,node_absent]]
+[[12,14,18,24,28,36,39,40,44,51,54], | ,[kind_b,node_absent]]
+[[51,54], | ,[kind_b,repo_compression,node_absent]]
+[[39,40,44], | ,[kind_b,repo_prism,node_absent]]
+[[28,36], | ,[kind_b,repo_mcp,node_absent]]
+[[12,14,18,24], | ,[kind_b,repo_lexlean,node_absent]]
+[[0,1,2,3,4,5,6,7,9,10,11,13,15,20,22,23,25,27,33,34,35,37,45,46,49,50,53,57,58], | ,[kind_a]]
+[[9,10,11,13,15,20,22,23,25,27,33,34,35,37,45,46,49,50,53,57,58], | ,[kind_a,node_absent]]
+[[0,1,2,3,4,5,6,7], | ,[kind_a,repo_reference]]
+[[0,1,6,7], | ,[kind_a,repo_reference,node_inductive]]
+[[1,6,7], | ,[kind_a,repo_reference,node_inductive,node_empty]]
+[[3,6], | ,[kind_a,repo_reference,node_kernel]]
+[[2,4,5,6], | ,[kind_a,repo_reference,node_galois]]
+[[2,4,6], | ,[kind_a,repo_reference,node_fca,node_galois]]
+[[6], | ,[kind_a,repo_reference,node_fca,node_galois,node_kernel,node_inductive,node_recursor,node_empty]]
+[[49,50,53,57,58], | ,[kind_a,repo_compression,node_absent]]
+[[45,46], | ,[kind_a,repo_prism,node_absent]]
+[[25,27,33,34,35,37], | ,[kind_a,repo_mcp,node_absent]]
+[[9,10,11,13,15,20,22,23], | ,[kind_a,repo_lexlean,node_absent]]
+[[], | ,[kind_a,kind_b,kind_c,kind_d,kind_e,kind_undetermined,repo_lexlean,repo_mcp,repo_prism,repo_compression,repo_reference,node_fca,node_galois,node_kernel,node_inductive,node_recursor,node_empty,node_absent]]
+[]
+--- lattice-jaccard + power-iter-top (R-04, 25 iters) ---
+[top-3 spectral ranks (score, concept#): ,[[0.204263157990051,2],[0.19119267361689,4],[0.184870513593865,32]]]
+[lowest spectral rank: ,[0.0,1]]
+[jaccard(top-intent, bottom-intent): ,0.0]
+[]
+--- cp set-cover: minimum concepts covering all six lattice nodes ---
+[minimum cover size: ,1,, concept indices: ,[39]]
+[covered concept intents: ,[[kind_a,repo_reference,node_fca,node_galois,node_kernel,node_inductive,node_recursor,node_empty]]]
+[covered concept extents (object indices): ,[[6]]]
+[]
+--- contract gating (uorw-contracts.pl) ---
+[k66, status: ,kernel_verified, premise_allowed: ,true, usable_as_constraint: ,false]
+[k112, status: ,kernel_verified, premise_allowed: ,true, usable_as_constraint: ,false]
+[k110, status: ,tested, premise_allowed: ,false, usable_as_constraint: ,true]
+[k111, status: ,tested, premise_allowed: ,false, usable_as_constraint: ,true]
+[k999 (no contract fact) fails closed to: ,declared, premise_allowed: ,false]
+k112 receipt: proof(det_001, step_deterministic, proofs/formal/lean/UORWMachine.lean, proofs/formal/receipts/step_deterministic.jdn)
+[]
+--- composition search (compatible/3) + countermodels ---
+[chains k110 -> k111: ,[[k110,k111]]]
+[interference pairs inside [k110,k111]: ,[]]
+[blockers to a VERIFIED [k110,k111] composition: ,[blocked(k110,tested),blocked(k111,tested)]]
+[verified_composition([k110,k111]) (countermodel: must be false): ,false]
+[verified_composition([k112]) (kernel_verified premise, no interference): ,true]
+[chains k114 -> k112: ,[[k114,k112]]]
+[interference pairs inside [k112,k113] (shared state world): ,[(k112,k113,world)]]
+k112+k113 must be SEQUENCED (interference_obligation k112,k113,world), never interleaved
+[]
+--- missing premises (theorem-graph.pl sample, 5 depends_on edges) ---
+[depends-closure of Main.riemannHypothesis (sample): undischarged here: ,[New.Main.New.grh,New.Main.New.zeta_zeros_on_line,Lib.General.NumberTheory.QuadField.entireL,New.Main.eventually_primeError_le_rpow]]
+dischargeable here: only the 7 kernel_verified zm02_* CRT theorems.
+DEPENDENCY: the full closure needs theorem-graph.pl (10,957 decls, 70,563 edges) -- not duplicated here.
+[]
+--- K110 Euler trace for K111 (kernels/lowering/lean-synthesizer.janet) ---
+[partition values p(0..20): ,[1,1,2,3,5,7,11,15,22,30,42,56,77,101,135,176,231,297,385,490,627]]
+[p(20) = ,627, (known 627)]
+[verify-known mismatches (must be []): ,[]]
+[trace terms: ,84,, trace steps: ,21]
+[first terms: ,[term(1,1,1,1,1),term(2,1,1,1,1),term(2,- 1,2,1,1)]]
+[first steps: ,[step(base_case,p(0) = 1,0,1),step(recurrence,p(1) computed from pentagonal terms,1,1),step(recurrence,p(2) computed from pentagonal terms,2,2)]]
+[COUNTERMODEL (.lp inverted negative-k signs, K110 D1): p(0..3) = ,[1,1,0,-1], (true: [1,1,2,3])]
+-- derivation_step lines for K111 (D4, emitted as trace comments) --
+-- derivation_step(base_case, "p(0) = 1", 0, 1)
+-- derivation_step(recurrence, "p(1) computed from pentagonal terms", 1, 1)
+-- derivation_step(recurrence, "p(2) computed from pentagonal terms", 2, 2)
+-- derivation_step(recurrence, "p(3) computed from pentagonal terms", 3, 3)
+-- derivation_step(recurrence, "p(4) computed from pentagonal terms", 4, 5)
+-- derivation_step(recurrence, "p(5) computed from pentagonal terms", 5, 7)
+-- derivation_step(recurrence, "p(6) computed from pentagonal terms", 6, 11)
+-- derivation_step(recurrence, "p(7) computed from pentagonal terms", 7, 15)
+-- derivation_step(recurrence, "p(8) computed from pentagonal terms", 8, 22)
+-- derivation_step(recurrence, "p(9) computed from pentagonal terms", 9, 30)
+-- derivation_step(recurrence, "p(10) computed from pentagonal terms", 10, 42)
+-- derivation_step(recurrence, "p(11) computed from pentagonal terms", 11, 56)
+-- derivation_step(recurrence, "p(12) computed from pentagonal terms", 12, 77)
+-- derivation_step(recurrence, "p(13) computed from pentagonal terms", 13, 101)
+-- derivation_step(recurrence, "p(14) computed from pentagonal terms", 14, 135)
+-- derivation_step(recurrence, "p(15) computed from pentagonal terms", 15, 176)
+-- derivation_step(recurrence, "p(16) computed from pentagonal terms", 16, 231)
+-- derivation_step(recurrence, "p(17) computed from pentagonal terms", 17, 297)
+-- derivation_step(recurrence, "p(18) computed from pentagonal terms", 18, 385)
+-- derivation_step(recurrence, "p(19) computed from pentagonal terms", 19, 490)
+-- derivation_step(recurrence, "p(20) computed from pentagonal terms", 20, 627)
+synthesized_artifact(partition_proof_n21, deriv(k110_trace, values_21), declared).
+status declared: usable as a premise ONLY after a Lean kernel checks the emitted file (K111 synthesis-record convention).
+[]
+=== done ===

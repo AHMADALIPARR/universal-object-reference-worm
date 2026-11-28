@@ -1,0 +1,618 @@
+% Copyright (C) 2026 AHMADALIPARR
+% SPDX-License-Identifier: AGPL-3.0-only
+%
+% kernels/symbolic/lattice-search.pi -- Picat functional-logic
+% synthesis for the LEXLEAN SYMBOLIC INVARIANT LATTICE.
+%
+% The lattice is the COMPUTATIONAL FOUNDATION of the invariant
+% search, not a status labeler. This file implements the SAME
+% lattice operations as the reference implementations and drives
+% the search BY them:
+%   lattice/lattice.rkt (R-03/R-04: 60-bit-word bitwise Galois
+%     closure, Jaccard + power iteration),
+%   lattice/next-closure.rkt (R-05/R-06: Ganter's NextClosure in
+%     canonical lectic order),
+%   ~/workspace/.scratch/zeta/lexlean-lisp-primitives.lisp (R-07),
+%   proofs/formal/lean/LatticeIssue.lean (R-08: ValidIssue inductive).
+% The Racket files typecheck + run exit 0 (manifest R-09, measured
+% (d) 2026-11-28, Racket 8.10; this CORRECTS the earlier UNVERIFIED
+% record). No QTT weight and no NbE are claimed anywhere:
+% the manifest records both as ABSENT (section 7).
+%
+% Method: pattern matching (classify-inductive), unification and
+% backtracking (composition chains, premise search), functional
+% transformations (bitset maps/folds), tabling (close_intent_p/5),
+% constraint solving (cp set-cover over lattice nodes).
+%
+% Contract gating: the status in proofs/grh-graph/uorw-contracts.pl
+% (mirrored for the touched kernels in lattice_context.pi) GATES
+% which premises the search may use. kernel_verified may be a
+% premise (within its proved scope); tested is a constraint only;
+% declared is an outstanding obligation; unknown fails closed to
+% declared. A tested/declared premise may never ground a verified
+% claim -- the search reports that as a countermodel, not a proof.
+%
+% Contract facts consumed (read, not duplicated, not rewritten):
+%   proofs/grh-graph/uorw-contracts.pl -- contract_status k66/k112
+%     (kernel_verified, with receipts), k110/k111 (tested);
+%     compatible(k110,k111,partition_trace_values_terms_steps);
+%     interference_obligation k112/k113/k114 (world), k112/k55/k81
+%     (machine); uc_premise_allowed / uc_composition_correct rules.
+%   proofs/grh-graph/theorem-graph.pl -- 5 seed theorems, 5
+%     depends_on edges (sample only), 7 kernel_verified zm02_* CRT
+%     theorems. The full graph (10,957 decls, 70,563 edges) is NOT
+%     duplicated; closures that need it report the dependency.
+%   kernels/lowering/lean-synthesizer.janet (K111, tested) --
+%     trace shape {:values [...] :terms [...] :steps [...]} and the
+%     synthesis-record convention (artifact status declared until
+%     a Lean kernel checks the emitted file).
+%   kernels/arithmetic/partition-numbers.janet (K110, tested) --
+%     Euler pentagonal recurrence, correct signs (D1), OEIS A000041
+%     known values.
+%
+% Run (Picat 3.3, from this directory):
+%   picat lattice-search.pi
+% Picat: https://picat-lang.org/download/picat33_linux64.tar.gz
+%   (installed at ~/workspace/.tools/picat/Picat/picat).
+
+import lattice_context.
+import cp.
+
+% -------------------------------------------------------------------
+% 1. Bitsets over 60-bit words (mirrors lattice.rkt WORD-MASK).
+%    A bitset is a list of non-negative integers, one per word.
+% -------------------------------------------------------------------
+
+word_mask = 1152921504606846975. % 2^60 - 1
+bits_per_word = 60.
+
+words_for(M) = (M + bits_per_word() - 1) div bits_per_word().
+
+last_word_mask(M) = Mask =>
+  Rem = M mod bits_per_word(),
+  if Rem == 0 then Mask = word_mask()
+  else Mask = (1 << Rem) - 1
+  end.
+
+popcount(W) = P =>
+  if W == 0 then P = 0
+  else P = popcount(W div 2) + W mod 2
+  end.
+
+bitset_and([], []) = [].
+bitset_and([A|As], [B|Bs]) = [A /\ B | bitset_and(As, Bs)].
+
+bitset_or([], []) = [].
+bitset_or([A|As], [B|Bs]) = [A \/ B | bitset_or(As, Bs)].
+
+bitset_subset([], []).
+bitset_subset([A|As], [B|Bs]) :-
+  (A /\ B) == A,
+  bitset_subset(As, Bs).
+
+replace_nth([_|T], 1, V) = [V|T].
+replace_nth([H|T], I, V) = [H|replace_nth(T, I-1, V)].
+
+set_bit(Bs, A) = Bs2 =>
+  Wi = A div bits_per_word() + 1,
+  Bi = A mod bits_per_word(),
+  Bs2 = replace_nth(Bs, Wi, Bs[Wi] \/ (1 << Bi)).
+
+set_bits(Bs, []) = Bs.
+set_bits(Bs, [A|As]) = set_bits(set_bit(Bs, A), As).
+
+bitset_from_attrs(Attrs, M) = set_bits([0 : _ in 1..words_for(M)], Attrs).
+
+bit_set(Bs, J) :-
+  W = Bs[J div bits_per_word() + 1],
+  (W /\ (1 << (J mod bits_per_word()))) != 0.
+
+attrs_of_bitset(Bs, M) = [J : J in 0..M-1, bit_set(Bs, J)].
+
+empty_bitset(M) = [0 : _ in 1..words_for(M)].
+
+full_word(I, W, M) = F =>
+  if I < W then F = word_mask()
+  else F = last_word_mask(M)
+  end.
+
+full_intent(M) = [full_word(I, words_for(M), M) : I in 1..words_for(M)].
+
+% -------------------------------------------------------------------
+% 2. Galois closure: intent-up (A↑ = AND over attribute rows),
+%    extent-down (B↓), galois-close. Mirrors lattice.rkt R-03 and
+%    the Lisp canonical normal form c(A) = (A↑)↓ (R-07).
+%    Rows is the list of attribute bitsets, object index = position.
+% -------------------------------------------------------------------
+
+fold_and(Acc, [], _Rows) = Acc.
+fold_and(Acc, [G|Gs], Rows) =
+  fold_and(bitset_and(Acc, Rows[G+1]), Gs, Rows).
+
+intent_up(Extent, Rows, M) = fold_and(full_intent(M), Extent, Rows).
+
+extent_down(Intent, Rows) =
+  [G : G in 0..length(Rows)-1, bitset_subset(Intent, Rows[G+1])].
+
+galois_close(Extent, Rows, M) = Res =>
+  Int = intent_up(Extent, Rows, M),
+  Ext2 = extent_down(Int, Rows),
+  Res = [Ext2, Int].
+
+% Tabled attribute closure B↓↑ (mirrors next-closure.rkt
+% close-intent). Tabling memoizes the closure per intent so the
+% NextClosure walk never recomputes a closed intent.
+table
+close_intent_p(Bs, Rows, M, Ext, Int) :-
+  Ext = extent_down(Bs, Rows),
+  Int = intent_up(Ext, Rows, M).
+
+% -------------------------------------------------------------------
+% 3. Ganter's NextClosure in canonical lectic order.
+%    Mirrors next-closure.rkt R-06 exactly: lectic-candidate,
+%    lectic-valid?, next-concept, all-concepts.
+% -------------------------------------------------------------------
+
+cand_word(I, A, Wj, Bj, Low) = C =>
+  if I > Wj then C = 0
+  elseif I < Wj then C = A[I]
+  else C = (A[Wj] /\ Low) \/ (1 << Bj)
+  end.
+
+lectic_candidate(A, J, M) = Cand =>
+  W = words_for(M),
+  Wj = J div bits_per_word() + 1,
+  Bj = J mod bits_per_word(),
+  Low = (1 << Bj) - 1,
+  Cand = [cand_word(I, A, Wj, Bj, Low) : I in 1..W].
+
+prefix_equal(_Cand, _B, 1).
+prefix_equal(Cand, B, Wj) :-
+  Wj > 1,
+  Cand[Wj-1] == B[Wj-1],
+  prefix_equal(Cand, B, Wj-1).
+
+lectic_valid(Cand, B, J) :-
+  Wj = J div bits_per_word() + 1,
+  Bj = J mod bits_per_word(),
+  prefix_equal(Cand, B, Wj),
+  Low = (1 << Bj) - 1,
+  (Cand[Wj] /\ Low) == (B[Wj] /\ Low).
+
+concept_intent(concept(_Ext, Int)) = Int.
+concept_extent(concept(Ext, _Int)) = Ext.
+
+next_concept(A, Rows, M) = next_from(A, Rows, M, M-1).
+
+next_from(A, Rows, M, J) = Res =>
+  if J < 0 then
+    Res = none
+  elseif bit_set(A, J) then
+    Res = next_from(A, Rows, M, J-1)
+  else
+    Cand = lectic_candidate(A, J, M),
+    close_intent_p(Cand, Rows, M, Ext, B),
+    if lectic_valid(Cand, B, J) then
+      Res = $concept(Ext, B)
+    else
+      Res = next_from(A, Rows, M, J-1)
+    end
+  end.
+
+collect_concepts(Curr, Rows, M, Acc) = Acc2 =>
+  Next = next_concept(concept_intent(Curr), Rows, M),
+  if Next == none then
+    Acc2 = Acc
+  else
+    Acc2 = collect_concepts(Next, Rows, M, [Next|Acc])
+  end.
+
+all_concepts(Rows, M) = Concepts =>
+  close_intent_p(empty_bitset(M), Rows, M, TopExt, TopInt),
+  Top = $concept(TopExt, TopInt),
+  Concepts = reverse(collect_concepts(Top, Rows, M, [Top])).
+
+% -------------------------------------------------------------------
+% 4. Jaccard-lattice kernel + spectral power iteration.
+%    Mirrors lattice.rkt R-04 (default 25 iterations, L2-normalized).
+% -------------------------------------------------------------------
+
+lattice_jaccard(A, B) = J =>
+  Inter = sum([popcount(A[I] /\ B[I]) : I in 1..length(A)]),
+  Uni = sum([popcount(A[I] \/ B[I]) : I in 1..length(A)]),
+  if Uni == 0 then J = 0.0
+  else J = Inter * 1.0 / Uni
+  end.
+
+row_sum(Nodes, I, V) =
+  sum([lattice_jaccard(Nodes[I], Nodes[J]) * V[J] : J in 1..length(Nodes)]).
+
+normalize(X, Norm) = Y =>
+  if Norm == 0.0 then Y = 0.0
+  else Y = X / Norm
+  end.
+
+iterate_power(_Nodes, V, 0) = V.
+iterate_power(Nodes, V, K) = V2 =>
+  K > 0,
+  Next = [row_sum(Nodes, I, V) : I in 1..length(Nodes)],
+  Norm = sqrt(sum([X*X : X in Next])),
+  V1 = [normalize(X, Norm) : X in Next],
+  V2 = iterate_power(Nodes, V1, K-1).
+
+power_iter_top(Nodes) = power_iter_top(Nodes, 25).
+power_iter_top(Nodes, Iters) = V =>
+  N = length(Nodes),
+  Init = 1.0 / sqrt(N * 1.0),
+  V = iterate_power(Nodes, [Init : _ in 1..N], Iters).
+
+% -------------------------------------------------------------------
+% 5. Inductive classification (mirrors LatticeIssue.lean R-08 and
+%    lattice.rkt R-02 classify-inductive). Pattern matching routes
+%    (specMet, failed) to the bottom trash partition; the match is
+%    total over the four (ClaimState, BuildState) combinations.
+% -------------------------------------------------------------------
+
+classify(raw_atom(Id, Reg, spec_met(Sec), build_passed(C))) =
+  $verified_issue(Id, Reg, Sec, C).
+classify(raw_atom(Id, Reg, open_issue, Build)) =
+  $tracked_issue(Id, Reg, Build).
+classify(raw_atom(Id, Reg, spec_met(Sec), build_failed(E))) =
+  $bot_trash(Id, Reg, Sec, E).
+
+% -------------------------------------------------------------------
+% 6. Contract gating (source of truth: uorw-contracts.pl).
+%    premise_allowed/1 = uc_premise_allowed/2: ONLY kernel_verified.
+%    usable_as_constraint/1: tested -- respected, never a proof step.
+%    contract_status_of/2 fails closed: unknown kernel = declared.
+% -------------------------------------------------------------------
+
+premise_allowed(K) :-
+  lattice_context.contract_status(K, kernel_verified).
+
+usable_as_constraint(K) :-
+  lattice_context.contract_status(K, tested).
+
+contract_status_of(K, S) :-
+  lattice_context.contract_status(K, S0), !, S = S0.
+contract_status_of(_K, declared).
+
+% Backtracking composition chains over compatible/3 (length <= 3).
+chain2(A, B, [A,B]) :-
+  lattice_context.compatible(A, B, _).
+chain2(A, B, [A,C,B]) :-
+  lattice_context.compatible(A, C, _),
+  lattice_context.compatible(C, B, _).
+
+shares_state(A, B, S) :-
+  lattice_context.interference_obligation(A, B, S).
+shares_state(A, B, S) :-
+  lattice_context.interference_obligation(B, A, S).
+
+% Interference pairs inside a chain (must be sequenced, not
+% interleaved). Empty list = no recorded interference obligation.
+chain_interference(Path, Pairs) :-
+  Pairs = findall((A,B,S),
+    (member(A, Path), member(B, Path), A @< B, shares_state(A, B, S))).
+
+% Blockers that stop a chain from grounding a VERIFIED claim.
+composition_blocker(Path, blocked(K, tested)) :-
+  member(K, Path),
+  lattice_context.contract_status(K, tested).
+composition_blocker(Path, blocked(K, declared)) :-
+  member(K, Path),
+  contract_status_of(K, declared).
+composition_blocker(Path, interference(A,B,S)) :-
+  member(A, Path), member(B, Path), A @< B, shares_state(A, B, S).
+
+% Verified composition (uc_composition_correct, narrow sense):
+% every member is a kernel_verified premise AND no interference
+% pair is recorded. A verified component alone does NOT establish
+% this -- the chain and the interference obligations must hold too.
+verified_composition(Path) :-
+  foreach(K in Path) premise_allowed(K) end,
+  chain_interference(Path, []).
+
+% -------------------------------------------------------------------
+% 7. Missing premises over the theorem-graph sample.
+%    Tabled transitive closure over the 5 sampled depends_on edges.
+%    Dischargeable here = one of the 7 kernel_verified zm02_* CRT
+%    theorems. Every other closure target is reported as
+%    needs_full_graph -- a DEPENDENCY on theorem-graph.pl (10,957
+%    decls, 70,563 edges), which this module does NOT duplicate.
+% -------------------------------------------------------------------
+
+table
+depends_closure_p(Seed, X) :-
+  lattice_context.depends_on(Seed, X).
+depends_closure_p(Seed, X) :-
+  lattice_context.depends_on(Seed, Y),
+  depends_closure_p(Y, X).
+
+dischargeable(X) :-
+  lattice_context.kernel_verified_thm(X).
+
+closure_undischarged(Seed, Xs) :-
+  Xs = findall(X, (depends_closure_p(Seed, X), not dischargeable(X))).
+
+% -------------------------------------------------------------------
+% 8. CP set-cover: minimum concepts covering all six lattice nodes.
+%    Binary var per concept; each node covered >= 1; minimize the
+%    number selected. Genuine constraint solving (cp module).
+% -------------------------------------------------------------------
+
+concept_has_attr(concept(_E, Int), A) :-
+  bit_set(Int, A).
+
+cover_min(Concepts, NodeAttrs, SelIdx, N) :-
+  C = length(Concepts),
+  Vs = new_list(C),
+  Vs :: 0..1,
+  foreach(Na in NodeAttrs)
+    Cover = [Vs[I] : I in 1..C, concept_has_attr(Concepts[I], Na)],
+    Cover != [],
+    sum(Cover) #>= 1
+  end,
+  Sum #= sum(Vs),
+  solve([$min(Sum)], Vs),
+  SelIdx = [I : I in 1..C, Vs[I] == 1],
+  N = length(SelIdx).
+
+% -------------------------------------------------------------------
+% 9. K110 Euler pentagonal trace (for K111).
+%    p(0)=1; p(n) = sum over k != 0, g_k <= n of (-1)^(k+1) p(n-g_k),
+%    g_k = k(3k-1)/2 for k = 1,-1,2,-2,... (K110 D1: correct signs,
+%    +1 when |k| odd, -1 when |k| even). Terms in increasing g order.
+%    Also computes the .lp's INVERTED negative-k sign rule (K110 D1)
+%    as a countermodel: it gives p(2)=0, p(3)=-1.
+% -------------------------------------------------------------------
+
+euler_sign(K) = S =>
+  if K < 0 then A = -K else A = K end,
+  if A mod 2 == 1 then S = 1 else S = -1 end.
+
+lp_sign(K) = S =>
+  if K > 0 then S = euler_sign(K)
+  else
+    A = -K,
+    if A mod 2 == 0 then S = 1 else S = -1 end
+  end.
+
+% pentagonal terms (k, g, sign) with g <= N, increasing g.
+pent_terms(M, N, Acc) = Acc2 =>
+  G1 = M * (3*M - 1) div 2,
+  if G1 > N then
+    Acc2 = reverse(Acc)
+  else
+    G2 = M * (3*M + 1) div 2,
+    S1 = euler_sign(M),
+    Acc1 = [$pt(M, G1, S1)|Acc],
+    if G2 =< N then S2 = euler_sign(-M), Acc3 = [$pt(-M, G2, S2)|Acc1]
+    else Acc3 = Acc1
+    end,
+    Acc2 = pent_terms(M+1, N, Acc3)
+  end.
+pentagonal_terms(N) = pent_terms(1, N, []).
+
+contrib(Vals, N, pt(_K, G, S)) = S * Vals[N-G+1].
+term_for(N, Vals, pt(K, G, S)) = $term(N, K, G, S, Vals[N-G+1]).
+
+build_partitions(N, NMax, Vals, Terms, Steps, Vals2, Terms2, Steps2) :-
+  if N > NMax then
+    Vals2 = Vals, Terms2 = Terms, Steps2 = Steps
+  else
+    Ts = pentagonal_terms(N),
+    P = sum([contrib(Vals, N, T) : T in Ts]),
+    NewTerms = Terms ++ [term_for(N, Vals, T) : T in Ts],
+    Desc = "p(" ++ to_string(N) ++ ") computed from pentagonal terms",
+    NewSteps = Steps ++ [$step(recurrence, Desc, N, P)],
+    build_partitions(N+1, NMax, Vals ++ [P], NewTerms, NewSteps,
+                     Vals2, Terms2, Steps2)
+  end.
+
+% compute_partitions(NMax, SignFn) with SignFn = euler | lp.
+% Values list is 1-based: Vals[N+1] = p(N).
+compute_partitions(NMax) = compute_partitions_sign(NMax, euler).
+compute_partitions_sign(NMax, euler) = Tr =>
+  build_partitions(1, NMax, [1], [],
+                   [$step(base_case, "p(0) = 1", 0, 1)], Vals, Terms, Steps),
+  Tr = $trace(Vals, Terms, Steps).
+compute_partitions_sign(NMax, lp) = Tr =>
+  build_partitions_lp(1, NMax, [1], [],
+                      [$step(base_case, "p(0) = 1", 0, 1)], Vals, Terms, Steps),
+  Tr = $trace(Vals, Terms, Steps).
+
+pent_terms_lp(M, N, Acc) = Acc2 =>
+  G1 = M * (3*M - 1) div 2,
+  if G1 > N then
+    Acc2 = reverse(Acc)
+  else
+    G2 = M * (3*M + 1) div 2,
+    S1 = lp_sign(M),
+    Acc1 = [$pt(M, G1, S1)|Acc],
+    if G2 =< N then S2 = lp_sign(-M), Acc3 = [$pt(-M, G2, S2)|Acc1]
+    else Acc3 = Acc1
+    end,
+    Acc2 = pent_terms_lp(M+1, N, Acc3)
+  end.
+
+build_partitions_lp(N, NMax, Vals, Terms, Steps, Vals2, Terms2, Steps2) :-
+  if N > NMax then
+    Vals2 = Vals, Terms2 = Terms, Steps2 = Steps
+  else
+    Ts = pent_terms_lp(1, N, []),
+    P = sum([contrib(Vals, N, T) : T in Ts]),
+    NewTerms = Terms ++ [term_for(N, Vals, T) : T in Ts],
+    Desc = "p(" ++ to_string(N) ++ ") computed from pentagonal terms",
+    NewSteps = Steps ++ [$step(recurrence, Desc, N, P)],
+    build_partitions_lp(N+1, NMax, Vals ++ [P], NewTerms, NewSteps,
+                        Vals2, Terms2, Steps2)
+  end.
+
+% Verify computed values against the OEIS A000041 known table.
+verify_known(Vals) = Bad =>
+  Bad = findall((N, Got, Exp),
+    (lattice_context.known_partition(N, Exp),
+     N < length(Vals),
+     Got = Vals[N+1],
+     Got != Exp)).
+
+% -------------------------------------------------------------------
+% 10. Driver: run every section and print real results.
+% -------------------------------------------------------------------
+
+attr_names(Attrs) = [Name : A in Attrs, lattice_context.attr_name(A, Name)].
+
+% subset helper used by the closure-law check below.
+subset_of([], _Sup).
+subset_of([X|Xs], Sup) :-
+  member(X, Sup),
+  subset_of(Xs, Sup).
+
+is_subset(Sub, Sup) = R =>
+  if subset_of(Sub, Sup) then R = true else R = false end.
+
+main =>
+  println("=== LEXLEAN SYMBOLIC INVARIANT LATTICE -- Picat search ==="),
+  println("engine: kernels/symbolic/lattice-search.pi"),
+  println("context: kernels/symbolic/lattice_context.pi (60 rows, audit/lexlean-invariants.md)"),
+  println(""),
+
+  % --- context + kind counts (must reproduce manifest section 8) ---
+  Rows = findall([Id, Attrs], lattice_context.row(Id, Attrs)),
+  println(["objects: ", length(Rows)]),
+  M = lattice_context.n_attrs,
+  println(["attributes M: ", M]),
+  foreach(Kind in 0..5)
+    lattice_context.attr_name(Kind, KName),
+    Cnt = length([R : R in Rows, member(Kind, R[2])]),
+    println([KName, ": ", Cnt])
+  end,
+  println("expected (manifest sec.8): kind_a 29, kind_b 11, kind_c 6, kind_d 9, kind_e 3, kind_undetermined 2"),
+  Absent = length([R : R in Rows, member(17, R[2])]),
+  println(["node_absent rows (no lattice piece in the four repos): ", Absent]),
+  println(""),
+
+  % --- bitset rows ---
+  BitRows = [bitset_from_attrs(R[2], M) : R in Rows],
+  println(["bitset rows built: ", length(BitRows), " (one 60-bit word each, M=18)"]),
+  println(""),
+
+  % --- classify-inductive demo ---
+  println("--- classify-inductive (R-02/R-08) ---"),
+  println(classify($raw_atom(1, ob01, spec_met(30), build_passed(12345)))),
+  println(classify($raw_atom(2, sm23, open_issue, build_passed(999)))),
+  println(classify($raw_atom(3, sp07, open_issue, build_failed(sbom)))),
+  println(classify($raw_atom(4, ob01, spec_met(30), build_failed(sbom)))),
+  println("atom 4 (specMet, failed) routes to bot_trash: the bottom partition"),
+  println(""),
+
+  % --- Galois closure demo + laws ---
+  println("--- galois-close (R-03/R-07) ---"),
+  [Ext1, Int1] = galois_close([0], BitRows, M),
+  println(["close([R-01]) extent object indices: ", Ext1]),
+  println(["close([R-01]) intent attrs: ", attr_names(attrs_of_bitset(Int1, M))]),
+  [Ext1b, Int1b] = galois_close(Ext1, BitRows, M),
+  if Ext1 == Ext1b, Int1 == Int1b then Idem = true else Idem = false end,
+  println(["idempotent (close o close == close): ", Idem]),
+  println(["extensive ([R-01] subset of its closure): ", is_subset([0], Ext1)]),
+  [TopExt, TopInt] = galois_close([], BitRows, M),
+  println(["top concept (close of empty extent): extent size ", length(TopExt), ", intent attrs: ", attr_names(attrs_of_bitset(TopInt, M))]),
+  [BotExt, BotInt] = galois_close([G : G in 0..59], BitRows, M),
+  println(["bottom concept (close of all objects): extent size ", length(BotExt), ", intent attrs: ", attr_names(attrs_of_bitset(BotInt, M))]),
+  println(""),
+
+  % --- NextClosure enumeration ---
+  println("--- all-concepts, Ganter NextClosure in lectic order (R-06) ---"),
+  Concepts = all_concepts(BitRows, M),
+  println(["formal concepts enumerated: ", length(Concepts)]),
+  foreach(C in Concepts)
+    println([concept_extent(C), " | ", attr_names(attrs_of_bitset(concept_intent(C), M))])
+  end,
+  println(""),
+
+  % --- Jaccard + power iteration over closed concept intents ---
+  println("--- lattice-jaccard + power-iter-top (R-04, 25 iters) ---"),
+  Intents = [concept_intent(C) : C in Concepts],
+  Scores = power_iter_top(Intents),
+  Ranked = reverse(sort([[Scores[I], I] : I in 1..length(Scores)])),
+  println(["top-3 spectral ranks (score, concept#): ", Ranked[1..3]]),
+  println(["lowest spectral rank: ", Ranked[length(Ranked)]]),
+  println(["jaccard(top-intent, bottom-intent): ", lattice_jaccard(Intents[1], Intents[length(Intents)])]),
+  println(""),
+
+  % --- CP set-cover over the six lattice nodes ---
+  % Candidates exclude the degenerate bottom concept (empty extent,
+  % intent = all attributes), which would trivially cover everything.
+  println("--- cp set-cover: minimum concepts covering all six lattice nodes ---"),
+  CoverConcepts = [C : C in Concepts, concept_extent(C) != []],
+  cover_min(CoverConcepts, [11,12,13,14,15,16], SelIdx, NSel),
+  println(["minimum cover size: ", NSel, ", concept indices: ", SelIdx]),
+  println(["covered concept intents: ", [attr_names(attrs_of_bitset(concept_intent(CoverConcepts[I]), M)) : I in SelIdx]]),
+  println(["covered concept extents (object indices): ", [concept_extent(CoverConcepts[I]) : I in SelIdx]]),
+  println(""),
+
+  % --- contract gating ---
+  println("--- contract gating (uorw-contracts.pl) ---"),
+  foreach(K in [k66, k112, k110, k111])
+    contract_status_of(K, S),
+    if premise_allowed(K) then PA = true else PA = false end,
+    if usable_as_constraint(K) then UC = true else UC = false end,
+    println([K, " status: ", S, " premise_allowed: ", PA, " usable_as_constraint: ", UC])
+  end,
+  contract_status_of(k999, S999),
+  if premise_allowed(k999) then PA999 = true else PA999 = false end,
+  println(["k999 (no contract fact) fails closed to: ", S999, " premise_allowed: ", PA999]),
+  println("k112 receipt: proof(det_001, step_deterministic, proofs/formal/lean/UORWMachine.lean, proofs/formal/receipts/step_deterministic.jdn)"),
+  println(""),
+
+  % --- composition search + countermodels ---
+  println("--- composition search (compatible/3) + countermodels ---"),
+  Chains = findall(P, chain2(k110, k111, P)),
+  println(["chains k110 -> k111: ", Chains]),
+  chain_interference([k110, k111], Pairs111),
+  println(["interference pairs inside [k110,k111]: ", Pairs111]),
+  Blockers = findall(B, composition_blocker([k110, k111], B)),
+  println(["blockers to a VERIFIED [k110,k111] composition: ", Blockers]),
+  if verified_composition([k110, k111]) then VC111 = true else VC111 = false end,
+  println(["verified_composition([k110,k111]) (countermodel: must be false): ", VC111]),
+  if verified_composition([k112]) then VC112 = true else VC112 = false end,
+  println(["verified_composition([k112]) (kernel_verified premise, no interference): ", VC112]),
+  Chains112 = findall(P2, chain2(k114, k112, P2)),
+  println(["chains k114 -> k112: ", Chains112]),
+  chain_interference([k112, k113], Pairs112),
+  println(["interference pairs inside [k112,k113] (shared state world): ", Pairs112]),
+  println("k112+k113 must be SEQUENCED (interference_obligation k112,k113,world), never interleaved"),
+  println(""),
+
+  % --- missing premises over the theorem-graph sample ---
+  println("--- missing premises (theorem-graph.pl sample, 5 depends_on edges) ---"),
+  closure_undischarged('Main.riemannHypothesis', Missing),
+  println(["depends-closure of Main.riemannHypothesis (sample): undischarged here: ", Missing]),
+  println("dischargeable here: only the 7 kernel_verified zm02_* CRT theorems."),
+  println("DEPENDENCY: the full closure needs theorem-graph.pl (10,957 decls, 70,563 edges) -- not duplicated here."),
+  println(""),
+
+  % --- K110 trace for K111 ---
+  println("--- K110 Euler trace for K111 (kernels/lowering/lean-synthesizer.janet) ---"),
+  Tr = compute_partitions(20),
+  Tr = $trace(Vals, Terms, Steps),
+  println(["partition values p(0..20): ", Vals]),
+  println(["p(20) = ", Vals[21], " (known 627)"]),
+  Bad = verify_known(Vals),
+  println(["verify-known mismatches (must be []): ", Bad]),
+  println(["trace terms: ", length(Terms), ", trace steps: ", length(Steps)]),
+  println(["first terms: ", Terms[1..3]]),
+  println(["first steps: ", Steps[1..3]]),
+  TrLp = compute_partitions_sign(3, lp),
+  TrLp = $trace(ValsLp, _Tlp, _Slp),
+  println(["COUNTERMODEL (.lp inverted negative-k signs, K110 D1): p(0..3) = ", ValsLp, " (true: [1,1,2,3])"]),
+  println("-- derivation_step lines for K111 (D4, emitted as trace comments) --"),
+  foreach(S in Steps)
+    S = $step(Kind, Desc, N, V),
+    printf("-- derivation_step(%w, \"%w\", %w, %w)\n", Kind, Desc, N, V)
+  end,
+  println("synthesized_artifact(partition_proof_n21, deriv(k110_trace, values_21), declared)."),
+  println("status declared: usable as a premise ONLY after a Lean kernel checks the emitted file (K111 synthesis-record convention)."),
+  println(""),
+  println("=== done ===").
