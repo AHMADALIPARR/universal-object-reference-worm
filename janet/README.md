@@ -40,16 +40,17 @@ appropriate.
 | K5 — SHA-1 UUID-v5-style IDs | `src/doomsun/solarium/util.cljs` | `uuid-v5.janet` + `sha1.janet` | 16/16 in `test-sha1.janet` |
 | K6 — SHA-256 digest helpers | `mcp/util.cljs` + `dump/serializer.cljs` + `dump/restore.cljs` | `sha256-digest.janet` | 10/10 in `test-sha256.janet` |
 | K7 — Embedding mean-pool + L2-normalize | `embedding/pipeline.cljs` + `embedding/model.cljs` | `embedding.janet` | 19/19 in `test-embedding.janet` |
-| K8–K124 | see `audit/kernels.md` | not yet translated | — |
+| K8 — ONNX MiniLM embedding, 384-dim | `knowledge/embedding.cljs` | `onnx-embedding.janet` | 13/13 in `test-onnx-embedding.janet` |
+| K9–K124 | see `audit/kernels.md` | not yet translated | — |
 
 K1 is the flagship: the Lisp machine is the kernel that
 powered the bridge. K2 is the φ-power / TRS arithmetic. K3
 is the paragraph-aware text chunker. K4 is the chunk overlap
 dedup. K5 is the SHA-1 UUID. K6 is the SHA-256 digest
-helpers. K7 is the embedding mean-pool + L2-normalize. The
-remaining 117 kernels are mapped in the audit and translated
-in the same pattern, one file per kernel family, each with
-its own equivalence tests.
+helpers. K7 is the embedding mean-pool + L2-normalize. K8 is
+the ONNX MiniLM embedding. The remaining 116 kernels are
+mapped in the audit and translated in the same pattern, one
+file per kernel family, each with its own equivalence tests.
 
 ## K1 — Lisp machine evaluator
 Original: `clojure/ahmad_lisp_machine.clj` — `evaluate`,
@@ -421,3 +422,52 @@ and `embed-one` / `embed-texts` against a stub runtime that
 returns fixed token embeddings — verifying the contract (one
 768-dim unit-norm vector per text, correct mean-pooled
 values), not a model.
+
+## K8 — ONNX MiniLM embedding, 384-dim
+
+Original: `src/snapkitty/lisp/knowledge/embedding.cljs`
+(`embed`, `load-model!`, `verify-model-sha256`).
+
+Janet: `onnx-embedding.janet`.
+
+### Deviations from the original (each documented in-code)
+
+- **D1 — CORRECTED CONTRACT.** The original `embed` returns
+  the raw `last_hidden_state` (a nested tensor: sequence x
+  hidden), NOT a single 384-dim vector — but the Qdrant
+  collection schema claims 384-dim vectors (audit K8 point
+  5). Those do not match. The Janet interface specifies the
+  contract the original SHOULD have had: tokenizer +
+  mean-pool + fixed-dim output. `embed` mean-pools the
+  last_hidden_state over the sequence dimension and returns
+  one fixed-dim vector. The dimension is part of the contract
+  and is checked.
+- **D2 — verify-model-sha256 is ACTUALLY CALLED.** In the
+  original it exists but is never invoked, so a corrupt model
+  is not detected (audit K8 point 9) — and `load-model!`'s
+  docstring claims verification it never performs. The Janet
+  `load-model!` verifies the model SHA-256 before creating
+  the session, and throws "Model SHA-256 mismatch" on
+  failure.
+- **D3 — the 384 vs 768 schema conflict is recorded, not
+  resolved silently (audit K8 point 13).** The Solarium side
+  (K7) uses 768-dim vectors; this MiniLM side uses 384-dim.
+  They are different models with different dimensions and
+  must NOT be mixed in one collection. The Janet interface
+  carries the dimension explicitly (`minilm-dim` 384,
+  `solarium-dim` 768) so a caller cannot silently mix them.
+- **D4 — the ONNX runtime is a native interface, like K7.**
+  The session is injected (a function that runs the model and
+  returns last_hidden_state); no ONNX runtime is
+  reimplemented in Janet. The model file is read through the
+  injected file reader so the hash can be verified.
+
+### Verification (13/13 in `test-onnx-embedding.janet`)
+
+SHA-256 verification on match and mismatch; `load-model!`
+creates the session after a good hash and does NOT create
+one after a bad hash (the original never verified at all);
+`embed` mean-pools the last_hidden_state to one fixed-dim
+vector, rejects a dimension mismatch, and rejects an empty
+hidden state; and the 384/768 dimensions are carried
+explicitly and differ.
