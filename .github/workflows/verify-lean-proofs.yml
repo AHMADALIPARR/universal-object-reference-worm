@@ -21,10 +21,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Lean 4.34.1
-        uses: leanprover/setup-lean@v0.1
-        with:
-          toolchain: v4.34.1
+      - name: Install Lean 4.34.1
+        run: |
+          set -euo pipefail
+          # The leanprover/setup-lean action does not exist on GitHub
+          # (404), so it fails the job at setup before any step runs.
+          # Install the pinned 4.34.1 release tarball directly instead.
+          curl -L -o /tmp/lean-4.34.1-linux.tar.zst https://github.com/leanprover/lean4/releases/download/v4.34.1/lean-4.34.1-linux.tar.zst
+          tar --zstd -xf /tmp/lean-4.34.1-linux.tar.zst -C /tmp
+          echo "/tmp/lean-4.34.1-linux/bin" >> "$GITHUB_PATH"
+          /tmp/lean-4.34.1-linux/bin/lean --version
 
       - name: Kernel-check every Lean file
         run: |

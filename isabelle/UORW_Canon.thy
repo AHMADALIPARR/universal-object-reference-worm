@@ -187,7 +187,10 @@ qed
 lemma f64be_inj:
   assumes "d1 < 256 ^ 8" "d2 < 256 ^ 8" "f64be d1 = f64be d2"
   shows "d1 = d2"
-  using assms by (simp add: f64be_def be_inj)
+proof -
+  have h: "be 8 d1 = be 8 d2" using assms(3) by (simp add: f64be_def)
+  show ?thesis using be_inj[OF assms(1) assms(2) h] by simp
+qed
 
 section \<open>Canonical values and encoding\<close>
 
@@ -198,7 +201,7 @@ datatype cval =
 
 text \<open>Length-lexicographic order on lists, giving @{typ "nat list"} a linear
 order so table keys can be sorted. The session cannot import
-@{theory "HOL-Library.List_Lenlexorder"} (no prebuilt heap), so the
+HOL-Library.List_Lenlexorder (no prebuilt heap), so the
 instance is stated here; it uses only @{term lenlex}, which is in @{theory Main}.\<close>
 
 instantiation list :: (ord) ord

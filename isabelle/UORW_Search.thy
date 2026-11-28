@@ -124,7 +124,11 @@ proof -
       show "0 < (1 + e) * 1" using hpos by simp
     qed
     have h01: "(0.05::real) / 1 = 0.05" by simp
-    show ?thesis by (calc "0.05 / (1 + e)" \<le> "0.05 / 1" by (rule hle) _ = "0.05" by (rule h01))
+    show ?thesis
+    proof (rule order_trans)
+      show "0.05 / (1 + e) \<le> 0.05 / 1" by (rule hle)
+      show "(0.05::real) / 1 \<le> 0.05" by simp
+    qed
   qed
   show ?thesis using h1 h2 by simp
 qed
