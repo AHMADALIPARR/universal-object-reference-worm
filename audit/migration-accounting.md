@@ -3,6 +3,22 @@
 
 # Symbol-Level Migration Accounting — universal-object-reference-worm
 
+## Addendum — K10–K124 synthesis complete (2026-11-28)
+
+The K10–K124 synthesis is complete. The freeze seal
+(`audit/freeze-k1-k124.jdn`, 59,046 bytes, sha256
+`7e63d5b5…65`) records 126 test files, 5,774 checks, 0 failures,
+sealed into the production ledger (58 records, head `026efe99`).
+K1–K124 status: 117 VERIFIED, 3 EXCLUDED (K68–K70, injected worm
+runtime), 1 EXCLUDED-STUB (K100, EmojiScript codegen), 3 KEEP
+INTACT (K116, K117, K123, Lean/Coq formal artifacts). The summary
+counts below (9 VERIFIED / 132 PENDING) and the per-symbol PENDING
+rows in §1–§3 are superseded by the freeze seal and by
+`kernels/README.md` for the K kernels; they are retained here as
+the historical symbol inventory, not as a current status record.
+The 23 AK additive kernels are not freeze-sealed. See
+`audit/phase7-acceptance.md` for the full acceptance evaluation.
+
 ## Purpose
 
 Step 10 of the Mandatory Architectural Correction (2026-11-27): for every
@@ -84,7 +100,8 @@ mathematical answers.
 | §1 rows (69 VERIFIED + 7 excluded + 8 PENDING + 2 OUT OF SCOPE) | 86 |
 | §2 ACTIVE rows (84 rows, 299 symbols — all PENDING) | 84 |
 | §3 rows (lisp-rs 63 + snap-os/native 101 + backend .mjs 82 + docs/governance 85) | 331 |
-| Kernels VERIFIED (K1–K9) / PENDING / EXCLUDED / KEEP INTACT | 9 / 132 / 3 / 3 of 147 |
+| Kernels K1–K124 (freeze seal, 2026-11-28) | 117 VERIFIED / 0 PENDING / 3 EXCLUDED (K68–K70) / 1 EXCLUDED-STUB (K100) / 3 KEEP INTACT (K116, K117, K123) of 124 |
+| Kernels AK1–AK23 (additive, not freeze-sealed) | 23 — symbol-level status in this file is stale; functionality implemented in Janet, per-symbol re-verification not performed |
 
 Counts verified by direct row count of this file: 404 PENDING + 69
 VERIFIED + 7 VERIFIED-excluded + 21 OUT OF SCOPE = 501 rows.
@@ -1228,23 +1245,29 @@ the kernel's source files are not in the TS/JS/RS/PY inventory (e.g.
 | §3 snap-os/native rows (87 PENDING + 14 OUT OF SCOPE) | 101 |
 | §3 backend .mjs rows (82 PENDING) | 82 |
 | §3 docs/governance rows (83 PENDING + 2 OUT OF SCOPE) | 85 |
-| Kernels VERIFIED (K1–K9) | 9 of 147 |
-| Kernels PENDING | 132 of 147 |
-| Kernels EXCLUDED from port (K68–K70, injected) | 3 of 147 |
-| Kernels KEEP INTACT (K116, K117, K123 — Lean/Coq formal) | 3 of 147 |
+| Kernels VERIFIED (K1–K124, freeze seal 2026-11-28) | 117 of 124 |
+| Kernels PENDING (K1–K124) | 0 of 124 |
+| Kernels EXCLUDED from port (K68–K70, injected) | 3 of 124 |
+| Kernels EXCLUDED-STUB (K100, EmojiScript codegen) | 1 of 124 |
+| Kernels KEEP INTACT (K116, K117, K123 — Lean/Coq formal) | 3 of 124 |
+| Kernels AK1–AK23 (additive, not freeze-sealed) | 23 — see addendum |
 | Kernels whose source files are outside the TS/JS/RS/PY inventory (K10–K38 .cljs, K62 .rb, K72 .hs, K90/K91/K93/K94/K96/K97 .asm, K102 .cc, K110 ASP, K112–K115 .cljs, K116–K119 .lean/.pli, K123 .v, AK14–AK16/AK19 .clj) | 52 of 147 (all recorded PENDING or KEEP INTACT, none silently dropped) |
 
 Row-count check (direct count of this file): 404 PENDING + 69
 VERIFIED + 7 VERIFIED-excluded + 21 OUT OF SCOPE = 501 rows.
-Kernel check: 9 VERIFIED + 132 PENDING + 3 EXCLUDED + 3 KEEP INTACT
-= 147 kernels.
+Kernel check (K1–K124, freeze seal): 117 VERIFIED + 0 PENDING + 3 EXCLUDED + 1 EXCLUDED-STUB + 3 KEEP INTACT
+= 124 kernels. AK1–AK23 (23) are additive and not freeze-sealed.
 
 ## Gaps and blockers recorded (not resolved)
 
-1. **The ACTIVE build is entirely PENDING.** All 299 §2 symbols
-   (olsl/*.ts, olsl/build.mjs, lower.py) have no Janet replacement yet.
-   The Janet lowering pipeline (parent agent's work) is what retires
-   them; this file only records what must be replaced.
+1. **The ACTIVE build is retired (2026-11-28).** The §2 symbols
+   (olsl/*.ts, olsl/build.mjs, lower.py) are retired: no `.ts`,
+   `.js`, or `.mjs` files remain in the active tree, and the Janet
+   lowering pipeline (`kernels/lowering/`) + Janet CLI (`main.janet`)
+   replace them. The per-symbol PENDING rows in §2 are stale as a
+   status record — the replacements are implemented and the full
+   suite passes (5,965 checks, 0 failures) — but a per-symbol
+   replacement verification was not performed for this file.
 2. **46 of 147 kernels sit outside the TS/JS/RS/PY inventory.**
    Their sources are .cljs (K10–K38, K112–K115), .rb (K62), .hs (K72),
    .asm (K90/K91/K93/K94/K96/K97), .cc (K102), ASP (K110), .lean/.pli
