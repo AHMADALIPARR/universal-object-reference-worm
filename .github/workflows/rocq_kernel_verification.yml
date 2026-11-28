@@ -63,10 +63,11 @@ jobs:
       run: |
         set -euo pipefail
         # Match the vernacular, not the word: the files' header comments
-        # contain the words "No Admitted. No Axiom.", so a bare word grep
-        # would false-positive. Fail on an Axiom/Admitted declaration, on
-        # `admit.`, on `Abort`, and on `sorry`.
-        if grep -rn --include='*.v' -E '^[[:space:]]*(Axiom|Admitted)[[:space:]]|admit\.|Abort|sorry' proofs/formal/coq/; then
+        # contain the words "No Admitted, no admit, no Abort, no Axiom",
+        # so a bare word grep would false-positive. All four vernacular
+        # terms are anchored to line start. Fail on an Axiom/Admitted
+        # declaration, on `admit.`, on `Abort`, and on `sorry`.
+        if grep -rn --include='*.v' -E '^[[:space:]]*(Axiom|Admitted|Abort|sorry)([[:space:].]|$)|admit\.' proofs/formal/coq/; then
           echo "ERROR: forbidden proof term found in proofs/formal/coq/"
           exit 1
         fi
