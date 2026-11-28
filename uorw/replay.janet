@@ -279,12 +279,59 @@
 
 # --- reconstruction steps ---------------------------------------------
 
+(defn- count-kind [records kind]
+  # How many records in the chain carry this kind name.
+  # The resolve gates below fire only when a kind is
+  # present but unreconstructable: a chain that commits
+  # to no graph/wasm record has no graph/wasm object to
+  # resolve, and demanding one would make every
+  # non-zeta chain unresolvable by construction.
+  (length (filter (fn [rec] (= (get rec :kind) kind)) records)))
+
+(defn- resolve-theorem-file [root payload]
+  # Resolve a :theorem record's file through the
+  # canonical representation: :file is a repo-relative
+  # content address, so the canonical candidate is
+  # root/:file. The zeta pipeline recorded :file
+  # relative to proofs/grh-compact/ instead, so the
+  # legacy candidate root/proofs/grh-compact/:file is
+  # tried second. A candidate resolves ONLY when it
+  # reads AND its SHA-256 equals :file-sha256, so a
+  # stale file at one base can never shadow the right
+  # bytes at the other. Returns {:path ...} on success,
+  # or {:error ...} naming what was tried.
+  (let [file (get payload :file)
+        want (get payload :file-sha256)
+        cands [(string root "/" file)
+               (string root "/proofs/grh-compact/" file)]
+        mismatches @[]]
+    (var found nil)
+    (each path cands
+      (when (nil? found)
+        (let [[ok bytes] (protect (slurp path))]
+          (when ok
+            (let [h (crypto/sha256 bytes)]
+              (if (= h want)
+                (set found path)
+                (array/push mismatches
+                            (string path " hash mismatch: " h " != " want))))))))
+    (if found
+      {:path found}
+      {:error (if (> (length mismatches) 0)
+                (string/join mismatches "; ")
+                (string "unreadable at " (string/join cands " and ")))})))
+
 (defn- step-resolve [ctx]
   # Step 1: resolve genesis objects (G02). Every
   # committed object must resolve to its actual payload:
   # the artifact files by sha256, the theorem files by
   # sha256, the OWL by sha256, the WASM binary by sha256
-  # of the hex-decoded :module-hex. On success the
+  # of the hex-decoded :module-hex. Theorem files resolve
+  # through the canonical representation first
+  # (root/:file, the repo-relative content address) with
+  # the legacy proofs/grh-compact/ base as fallback; a
+  # kind with no records in this chain has nothing to
+  # resolve and is not demanded. On success the
   # resolved paths and bytes are stored in ctx for the
   # later steps; each later step consumes them, it does
   # not re-read the source files independently.
@@ -310,13 +357,13 @@
                       :wasm)]
     (when (= (length records) 0)
       (array/push unresolved "empty chain: no records"))
-    (when (= (length artifacts) 0)
+    (when (and (= (length artifacts) 0) (> (count-kind records "artifact") 0))
       (array/push unresolved "no artifact records"))
-    (when (= (length theorems) 0)
+    (when (and (= (length theorems) 0) (> (count-kind records "theorem") 0))
       (array/push unresolved "no reconstructable theorem records (chain predates the extended schemas)"))
-    (when (nil? graph-rec)
+    (when (and (nil? graph-rec) (> (count-kind records "graph") 0))
       (array/push unresolved "no reconstructable graph record (chain predates the extended schemas)"))
-    (when (nil? wasm-rec)
+    (when (and (nil? wasm-rec) (> (count-kind records "wasm") 0))
       (array/push unresolved "no reconstructable wasm record (chain predates the extended schemas)"))
     (each [ref rec] (pairs artifacts)
       (let [path (string root "/" (get (get rec :payload) :ref))
@@ -330,14 +377,10 @@
               (put resolved ref path))))))
     (each [name rec] (pairs theorems)
       (let [p (get rec :payload)
-            path (string root "/proofs/grh-compact/" (get p :file))
-            [ok bytes] (protect (slurp path))]
-        (if (not ok)
-          (array/push unresolved (string "theorem " name " unreadable at " path))
-          (let [h (crypto/sha256 bytes)]
-            (if (not= h (get p :file-sha256))
-              (array/push unresolved (string "theorem " name " file hash mismatch: " h " != " (get p :file-sha256)))
-              (put resolved (string "theorem:" name) path))))))
+            res (resolve-theorem-file root p)]
+        (if (get res :path)
+          (put resolved (string "theorem:" name) (get res :path))
+          (array/push unresolved (string "theorem " name " " (get res :error))))))
     (var owl-path nil)
     (when graph-rec
       (let [p (get graph-rec :payload)
@@ -371,7 +414,7 @@
     (if (= (length unresolved) 0)
       {:step "resolve-genesis-objects" :ok true
        :detail (string (length records) " records; "
-                       (+ (length artifacts) (length theorems) 2)
+                       (length resolved)
                        " objects resolved, 0 unresolved")}
       {:step "resolve-genesis-objects" :ok false
        :detail (string (length unresolved) " unresolved: "
