@@ -8,4 +8,6 @@ session UORW = HOL +
     UORW_Machine
     UORW_Pipeline
     UORW_Oracle
+    UORW_Canon
+    UORW_Search
     UORW

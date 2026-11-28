@@ -488,9 +488,11 @@ theorem cert_serialize_deserialize_forward (cert : ProofCertificate)
   rw [u32_roundtrip]
   rw [sp5]; dsimp only
   rw [hBe]
-  rw [if_neg (by simp : ¬ padBackend cert.cranelift_backend ≠
-    padBackend cert.cranelift_backend)]
-  dsimp only
+  -- NOTE: `rw [if_neg ...]` cannot find an `if` nested inside a `do`-block
+  -- (`rw`'s matching fails under the bind lambdas); `simp only` rewrites
+  -- it fine.
+  simp only [if_neg (show ¬ padBackend cert.cranelift_backend ≠
+    padBackend cert.cranelift_backend by simp)]
   rw [sp6]; dsimp only
   rw [sp7]; dsimp only
   rw [sp8]; dsimp only
@@ -523,12 +525,11 @@ theorem cert_serialize_deserialize_backward (bs : List UInt8)
   obtain ⟨tid, hTid, hR1⟩ := option_bind_eq_some h
   obtain ⟨covered, hCov, hR2⟩ := option_bind_eq_some hR1
   obtain ⟨invariants, hInv, hR3⟩ := option_bind_eq_some hR2
-  dsimp only at hR3
   by_cases hc : List.take 16 (List.drop 4 (List.drop 4 (List.drop 32 (List.drop 4 bs)))) ≠
       padBackend (unpadBackend (List.take 16 (List.drop 4 (List.drop 4 (List.drop 32 (List.drop 4 bs))))))
-  · rw [if_pos hc] at hR3
+  · simp only [if_pos hc] at hR3
     exact absurd hR3 (by simp)
-  · rw [if_neg hc] at hR3
+  · simp only [if_neg hc] at hR3
     obtain ⟨opt, hOpt, hR4⟩ := option_bind_eq_some hR3
     dsimp only at hR4
     have hCert : { theorem_id := tid,

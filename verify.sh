@@ -251,16 +251,31 @@ structure_gate() {
   # 4. UORW chain: the Janet verifier re-hashes every tracked
   # object and checks seq, prev link, oid, byte length, status,
   # and block-hash. Any tracked object that changed fails the
-  # gate. (ledger.jdn is the earlier 173-file chain, kept as a
-  # historical artifact; uorw.jdn is the current chain.)
+  # gate. The chain seals the preserved originals, so its
+  # objects are verified against the preservation branch
+  # (preserved/original-bridge) -- the working tree carries
+  # only the Janet engine, the formal artifacts, and the
+  # preserved Lean/Lisp sources; the retired Rust/JS originals
+  # live on the branch. (ledger.jdn is the earlier 173-file
+  # chain, kept as a historical artifact; uorw.jdn is the
+  # current chain.)
   if [ -f "$ROOT/worm/uorw.jdn" ] && [ -f "$ROOT/worm/worm_sha256.so" ]; then
-    local worm_out
-    if worm_out=$(cd "$ROOT/worm" && "$JANET" worm.janet verify .. uorw.jdn 2>&1); then
+    local worm_out worm_root
+    worm_root=$(mktemp -d)
+    if ! git -C "$ROOT" worktree add --detach "$worm_root" preserved/original-bridge >/dev/null 2>&1; then
+      echo "FAIL structure: cannot check out preserved/original-bridge for UORW verification"
+      fail_count=$((fail_count + 1))
+      rm -rf "$worm_root"
+    elif worm_out=$(cd "$ROOT/worm" && "$JANET" worm.janet verify "$worm_root" uorw.jdn 2>&1); then
       echo "PASS structure: UORW chain verified ($worm_out)"
+      git -C "$ROOT" worktree remove --force "$worm_root" >/dev/null 2>&1
+      rm -rf "$worm_root"
     else
       echo "FAIL structure: UORW chain verification failed:"
       echo "$worm_out" | sed 's/^/  /'
       fail_count=$((fail_count + 1))
+      git -C "$ROOT" worktree remove --force "$worm_root" >/dev/null 2>&1
+      rm -rf "$worm_root"
     fi
   else
     echo "FAIL structure: UORW chain files missing (worm/uorw.jdn or worm/worm_sha256.so)"
