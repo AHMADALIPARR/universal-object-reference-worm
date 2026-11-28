@@ -1,0 +1,19 @@
+digraph pipeline {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor=lightblue];
+  corpus [label="CORPUS\nproofs/grh-compact/\ncommit 72fead10\nApache 2.0"];
+  index [label="INDEX\n10957 declarations\nsource-text"];
+  owl [label="OWL\n16 candidates\n10 edges"];
+  lisp [label="LISP\njanet/lisp-machine.janet\noracle-eval-form"];
+  wasm [label="WASM\nzeta-zeros.wasm\n215 bytes"];
+  oracle [label="ORACLE\n7 operations\n7 verdict states"];
+  uorw [label="UORW\n19 records\nhead 5acc416a2007..."];
+  replay [label="REPLAY\ndeterministic\nidentical"];
+  corpus -> index -> owl -> lisp -> wasm -> oracle -> uorw -> replay;
+  zeta [label="zeta\nZM-01 0.960585136164709"];
+  sobol [label="sobol\nZM-06 0.948412958333329"];
+  random [label="random\nZM-06 0.958571230962725"];
+  unperturbed [label="unperturbed\nZM-01 0.96896"];
+  oracle -> zeta; oracle -> sobol; oracle -> random; oracle -> unperturbed;
+  zeta -> uorw; sobol -> uorw; random -> uorw; unperturbed -> uorw;
+}

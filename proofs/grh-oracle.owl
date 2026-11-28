@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Formal Spectral Oracle extension to the zeta-mirror ontology.
+     This file EXTENDS zeta-mirror.owl; it does not modify it.
+     zeta-mirror.owl (1,494 triples, ZM-01..ZM-16) is untouched,
+     so the existing verification baseline is preserved.
+     Corpus: lsernau/grh-lean, commit
+     72fead102f663d5c7a407964a13dc0cf9d977207, grh-compact/
+     (Apache 2.0; preserved at proofs/grh-compact/).
+     The 5 theorems and 4 statement definitions below are quoted
+     from proofs/grh-compact/src/Main.lean and
+     proofs/grh-compact/src/Statements.lean.
+     Retrieval links (hasRetrievedDeclaration) are retrieval only;
+     equivalence is NEVER asserted from semantic similarity.
+     Embedding vectors were NOT generated on this host (no
+     EmbeddingGemma model available); the SemanticEmbedding
+     individual records the configuration and the pending status.
+     Lean kernel verification is NOT available on this host
+     (toolchain v4.35.0 not installed, 7.7GB RAM vs 24GB required,
+     Mathlib not fetched); the axiom closure below is the corpus's
+     RECORDED closure, not a re-verified one. -->
+<rdf:RDF
+   xmlns:owl="http://www.w3.org/2002/07/owl#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+   xmlns:zm="urn:zeta-mirror:ontology:"
+>
+  <!-- New classes -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:LeanDeclaration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>LeanDeclaration</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:FormalTheorem">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>FormalTheorem</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:ProofTerm">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>ProofTerm</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:MathematicalDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>MathematicalDefinition</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:AxiomDependency">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>AxiomDependency</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:SemanticEmbedding">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>SemanticEmbedding</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:KernelReceipt">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>KernelReceipt</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:FormalOracleVerdict">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>FormalOracleVerdict</rdfs:label>
+  </rdf:Description>
+
+  <!-- The five theorems (from proofs/grh-compact/src/Main.lean) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-riemannHypothesis">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalTheorem"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>riemannHypothesis</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">theorem riemannHypothesis : RiemannHypothesis := New.zeta_zeros_on_line New.grh</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"riemannHypothesis","type":"RiemannHypothesis","file":"src/Main.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207","proof_term":"New.zeta_zeros_on_line New.grh","axioms":["propext","Classical.choice","Quot.sound"]}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-riemannZeta-eq-zero-re">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalTheorem"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>riemannZeta_eq_zero_re</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">theorem riemannZeta_eq_zero_re : RiemannZetaZerosOnLine := riemannHypothesis</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"riemannZeta_eq_zero_re","type":"RiemannZetaZerosOnLine","file":"src/Main.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207","proof_term":"riemannHypothesis","axioms":["propext","Classical.choice","Quot.sound"]}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-LFunction-ne-zero-of-half-lt-re">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalTheorem"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>LFunction_ne_zero_of_half_lt_re</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">theorem LFunction_ne_zero_of_half_lt_re : DirichletLNonvanishingRightOfHalf := New.grh</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"LFunction_ne_zero_of_half_lt_re","type":"DirichletLNonvanishingRightOfHalf","file":"src/Main.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207","proof_term":"New.grh","axioms":["propext","Classical.choice","Quot.sound"]}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-LFunction-eq-zero-re">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalTheorem"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>LFunction_eq_zero_re</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">theorem LFunction_eq_zero_re : DirichletLZerosOnLine := New.zeros_on_line New.grh</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"LFunction_eq_zero_re","type":"DirichletLZerosOnLine","file":"src/Main.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207","proof_term":"New.zeros_on_line New.grh","axioms":["propext","Classical.choice","Quot.sound"]}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-LFunction-eq-zero-re-of-isPrimitive">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalTheorem"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>LFunction_eq_zero_re_of_isPrimitive</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">theorem LFunction_eq_zero_re_of_isPrimitive : PrimitiveDirichletLZerosOnLine := fun N _ χ _ ↦ LFunction_eq_zero_re N χ</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"LFunction_eq_zero_re_of_isPrimitive","type":"PrimitiveDirichletLZerosOnLine","file":"src/Main.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207","proof_term":"LFunction_eq_zero_re","axioms":["propext","Classical.choice","Quot.sound"]}</zm:sourceRecordJSON>
+  </rdf:Description>
+
+  <!-- The four statement definitions (from proofs/grh-compact/src/Statements.lean) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-RiemannZetaZerosOnLine">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:MathematicalDefinition"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>RiemannZetaZerosOnLine</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">def RiemannZetaZerosOnLine : Prop := ∀ s : ℂ, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * ((n : ℂ) + 1)) → s ≠ 1 → s.re = 1 / 2</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"RiemannZetaZerosOnLine","kind":"def","file":"src/Statements.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207"}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-DirichletLNonvanishingRightOfHalf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:MathematicalDefinition"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>DirichletLNonvanishingRightOfHalf</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">def DirichletLNonvanishingRightOfHalf : Prop := ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 &lt; s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"DirichletLNonvanishingRightOfHalf","kind":"def","file":"src/Statements.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207"}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-DirichletLZerosOnLine">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:MathematicalDefinition"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>DirichletLZerosOnLine</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">def DirichletLZerosOnLine : Prop := ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 0 &lt; s.re → s.re &lt; 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"DirichletLZerosOnLine","kind":"def","file":"src/Statements.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207"}</zm:sourceRecordJSON>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-PrimitiveDirichletLZerosOnLine">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:MathematicalDefinition"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:LeanDeclaration"/>
+    <rdfs:label>PrimitiveDirichletLZerosOnLine</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">def PrimitiveDirichletLZerosOnLine : Prop := ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsPrimitive → ∀ s : ℂ, 0 &lt; s.re → s.re &lt; 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"name":"PrimitiveDirichletLZerosOnLine","kind":"def","file":"src/Statements.lean","corpus_commit":"72fead102f663d5c7a407964a13dc0cf9d977207"}</zm:sourceRecordJSON>
+  </rdf:Description>
+
+  <!-- The three proof terms (from src/Main.lean) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-proof-New-grh">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:ProofTerm"/>
+    <rdfs:label>New.grh</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">New.grh : DirichletLNonvanishingRightOfHalf (the main GRH proof term, from src/New/Main.lean)</zm:formalExpression>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-proof-New-zeta-zeros-on-line">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:ProofTerm"/>
+    <rdfs:label>New.zeta_zeros_on_line</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">New.zeta_zeros_on_line : DirichletLNonvanishingRightOfHalf → RiemannHypothesis (from src/New/Main.lean)</zm:formalExpression>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-proof-New-zeros-on-line">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:ProofTerm"/>
+    <rdfs:label>New.zeros_on_line</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">New.zeros_on_line : DirichletLNonvanishingRightOfHalf → DirichletLZerosOnLine (from src/New/Main.lean)</zm:formalExpression>
+  </rdf:Description>
+
+  <!-- The axiom dependency closure (RECORDED, not re-verified on this host) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-axiom-propext">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:AxiomDependency"/>
+    <rdfs:label>propext</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">propext (propositional extensionality, Lean standard axiom)</zm:formalExpression>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-axiom-Classical-choice">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:AxiomDependency"/>
+    <rdfs:label>Classical.choice</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Classical.choice (classical choice, Lean standard axiom)</zm:formalExpression>
+  </rdf:Description>
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-axiom-Quot-sound">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:AxiomDependency"/>
+    <rdfs:label>Quot.sound</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Quot.sound (quotient soundness, Lean standard axiom)</zm:formalExpression>
+  </rdf:Description>
+
+  <!-- Semantic embedding configuration (vectors NOT generated on this host) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-embedding-config">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:SemanticEmbedding"/>
+    <rdfs:label>EmbeddingGemma configuration</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">EmbeddingGemma (google/embeddinggemma-300m), 768 dimensions, L2-normalized, symbolic and numerical representations kept separate</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"model":"google/embeddinggemma-300m","dim":768,"normalized":true,"status":"pending","reason":"no EmbeddingGemma model or runtime available on this host; no vectors generated; retrieval uses the symbolic index only"}</zm:sourceRecordJSON>
+  </rdf:Description>
+
+  <!-- Kernel receipt for the corpus (source-level verification) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-corpus-receipt">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:KernelReceipt"/>
+    <rdfs:label>grh-compact corpus receipt</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Corpus verified at commit 72fead102f663d5c7a407964a13dc0cf9d977207: 807 files, 794 Lean files, 112,827 lines, Apache 2.0, Lean v4.35.0, Mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679. Source-level only; Lean kernel verification not available on this host.</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"commit":"72fead102f663d5c7a407964a13dc0cf9d977207","files":807,"lean_files":794,"lines":112827,"license":"Apache-2.0","lean_toolchain":"leanprover/lean4:v4.35.0","mathlib_rev":"56a005855ea17e0b0958f73ec801ae140b0a1679","verification":"source-level only"}</zm:sourceRecordJSON>
+  </rdf:Description>
+
+  <!-- Formal oracle verdict for ZM-14 (preserved as UNRESOLVED) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:grh-verdict-ZM-14">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:FormalOracleVerdict"/>
+    <rdfs:label>ZM-14 oracle verdict</rdfs:label>
+    <zm:formalExpression rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ZM-14 (Hilbert-Polya conjecture) remains UNRESOLVED: no explicit self-adjoint operator with the exact zeta zero spectrum has been proven. The GRH corpus proves the Riemann Hypothesis; it does not construct H_zeta.</zm:formalExpression>
+    <zm:sourceRecordJSON rdf:datatype="http://www.w3.org/2001/XMLSchema#string">{"candidate":"ZM-14","verdict":"UNRESOLVED","reason":"no explicit self-adjoint operator proven","retrieved_declaration":"riemannHypothesis","retrieval_basis":"symbolic","equivalence_asserted":false}</zm:sourceRecordJSON>
+  </rdf:Description>
+
+  <!-- Retrieval link: ZM-14 retrieves riemannHypothesis (retrieval only, NOT equivalence) -->
+  <rdf:Description rdf:about="urn:zeta-mirror:ontology:ZM-14">
+    <rdf:type rdf:resource="urn:zeta-mirror:ontology:Candidate"/>
+    <zm:hasRetrievedDeclaration rdf:resource="urn:zeta-mirror:ontology:grh-riemannHypothesis"/>
+    <zm:retrievalNote rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Retrieval only: ZM-14's formal expression concerns zeta zeros on the critical line (zeta(1/2 + i*gamma_k) = 0); riemannHypothesis is the theorem that all non-trivial zeta zeros have Re(s) = 1/2. This link records that the declaration was retrieved for the hypothesis. It does NOT assert that ZM-14 is equivalent to, implied by, or proved by riemannHypothesis. ZM-14 remains UNRESOLVED.</zm:retrievalNote>
+  </rdf:Description>
+</rdf:RDF>

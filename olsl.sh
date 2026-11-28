@@ -151,12 +151,17 @@ structure_gate() {
   # and ; comments, so parens inside them are not counted. (The real
   # balance is what the AS parser and Clojure verify at load; this
   # gate is the fast structural check.)
+  # FAIL-CLOSED: an awk failure, an empty result, or a malformed
+  # count is a FAIL, not a pass. (The old code used `close` as a
+  # variable name — that is a built-in awk function, so gawk
+  # rejected the program, counts came back empty, empty == empty,
+  # and the gate printed PASS while checking nothing.)
   local bad=0
   for f in "$OLSL"/*.lisp "$OLSL"/*.clj; do
     [ -f "$f" ] || continue
-    local counts
+    local counts awk_status
     counts=$(awk '
-      BEGIN { instr = 0; open = 0; close = 0 }
+      BEGIN { instr = 0; open = 0; nclose = 0 }
       {
         line = $0
         for (i = 1; i <= length(line); i++) {
@@ -169,14 +174,25 @@ structure_gate() {
           if (c == "\"") { instr = 1; continue }
           if (c == ";") break
           if (c == "(") open++
-          if (c == ")") close++
+          if (c == ")") nclose++
         }
       }
-      END { print open, close }' "$f")
-    local open close
-    open="${counts%% *}"; close="${counts##* }"
-    if [ "$open" != "$close" ]; then
-      echo "FAIL structure: paren imbalance in $f ($open open, $close close)"
+      END { print open, nclose }' "$f")
+    awk_status=$?
+    if [ "$awk_status" -ne 0 ] || [ -z "$counts" ]; then
+      echo "FAIL structure: paren check failed to run on $f (awk exit $awk_status)"
+      bad=$((bad + 1))
+      continue
+    fi
+    local open nclose
+    open="${counts%% *}"; nclose="${counts##* }"
+    if ! [[ "$open" =~ ^[0-9]+$ ]] || ! [[ "$nclose" =~ ^[0-9]+$ ]]; then
+      echo "FAIL structure: malformed paren count for $f ('$counts')"
+      bad=$((bad + 1))
+      continue
+    fi
+    if [ "$open" != "$nclose" ]; then
+      echo "FAIL structure: paren imbalance in $f ($open open, $nclose close)"
       bad=$((bad + 1))
     fi
   done
@@ -186,13 +202,20 @@ structure_gate() {
     fail_count=$((fail_count + bad))
   fi
   # 3. Inventory: the key files exist.
-  local want=(olsl.sh build.sh olsl/engine.ts olsl/lisp.ts olsl/crt.ts olsl/graph.ts
+  local want=(olsl.sh build.sh verify.sh olsl/engine.ts olsl/lisp.ts olsl/crt.ts olsl/graph.ts
     olsl/wasi.ts olsl/zeta-zeros.lisp olsl/semantic-ir.lisp olsl/operator-registry.lisp
     olsl/type-checker.lisp olsl/oracle.lisp olsl/owl-reader.clj olsl/graph-normalizer.clj
     olsl/dag-scheduler.clj olsl/wasm-abi.clj olsl/writeback.clj olsl/verify.clj
     olsl/integrate.clj olsl/graph.clj olsl/evidence-dot.clj olsl/build.mjs
     olsl/zeta-zeros.wasm olsl/verify.wasm zeta-mirror.owl LICENSE ENGINE.md
-    original-manifest.txt original-hashes.txt)
+    original-manifest.txt original-hashes.txt
+    kernels/arithmetic/crt.janet kernels/arithmetic/test-crt.janet
+    kernels/runtime/graph.janet kernels/runtime/test-graph.janet
+    kernels/lowering/xml.janet kernels/lowering/owl-lower.janet
+    kernels/lowering/wasm-build.janet kernels/lowering/test-lowering.janet
+    kernels/data/graph-data.janet kernels/data/zeta-zeros.wasm
+    tests/test-gate-negative.sh audit/migration-accounting.md
+    audit/baseline-reproduction.md)
   local miss=0
   for f in "${want[@]}"; do
     [ -f "$ROOT/$f" ] || { echo "FAIL structure: missing $f"; miss=$((miss + 1)); }
@@ -228,9 +251,12 @@ structure_gate() {
   # chunking, 13 checks; K4 dedup, 17 checks; K5 SHA-1/uuid,
   # 16 checks; K6 SHA-256, 10 checks; K7 embedding, 19
   # checks; K8 ONNX embedding, 13 checks; K9 Qdrant search,
-  # 25 checks) must pass. A failing test fails the gate.
-  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ] && [ -f "$ROOT/janet/test-embedding.janet" ] && [ -f "$ROOT/janet/test-onnx-embedding.janet" ] && [ -f "$ROOT/janet/test-qdrant-search.janet" ]; then
-    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6 janet_out7 janet_out8 janet_out9
+  # 25 checks) plus the kernels/ native Janet tests (CRT
+  # oracle, 35 checks; graph/SCC/topo/search, 87 checks;
+  # lowering/XML/WASM, 40 checks) must pass. A failing test
+  # fails the gate.
+  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ] && [ -f "$ROOT/janet/test-embedding.janet" ] && [ -f "$ROOT/janet/test-onnx-embedding.janet" ] && [ -f "$ROOT/janet/test-qdrant-search.janet" ] && [ -f "$ROOT/kernels/arithmetic/test-crt.janet" ] && [ -f "$ROOT/kernels/runtime/test-graph.janet" ] && [ -f "$ROOT/kernels/lowering/test-lowering.janet" ]; then
+    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6 janet_out7 janet_out8 janet_out9 kern_out kern_out2 kern_out3
     if janet_out=$(cd "$ROOT/janet" && "$JANET" test.janet 2>&1) \
        && janet_out2=$(cd "$ROOT/janet" && "$JANET" test-resonance.janet 2>&1) \
        && janet_out3=$(cd "$ROOT/janet" && "$JANET" test-chunking.janet 2>&1) \
@@ -239,8 +265,11 @@ structure_gate() {
        && janet_out6=$(cd "$ROOT/janet" && "$JANET" test-sha256.janet 2>&1) \
        && janet_out7=$(cd "$ROOT/janet" && "$JANET" test-embedding.janet 2>&1) \
        && janet_out8=$(cd "$ROOT/janet" && "$JANET" test-onnx-embedding.janet 2>&1) \
-       && janet_out9=$(cd "$ROOT/janet" && "$JANET" test-qdrant-search.janet 2>&1); then
-      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1); $(echo "$janet_out7" | tail -1); $(echo "$janet_out8" | tail -1); $(echo "$janet_out9" | tail -1))"
+       && janet_out9=$(cd "$ROOT/janet" && "$JANET" test-qdrant-search.janet 2>&1) \
+       && kern_out=$(cd "$ROOT/kernels/arithmetic" && "$JANET" test-crt.janet 2>&1) \
+       && kern_out2=$(cd "$ROOT/kernels/runtime" && "$JANET" test-graph.janet 2>&1) \
+       && kern_out3=$(cd "$ROOT/kernels/lowering" && "$JANET" test-lowering.janet 2>&1); then
+      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1); $(echo "$janet_out7" | tail -1); $(echo "$janet_out8" | tail -1); $(echo "$janet_out9" | tail -1); kernels: $(echo "$kern_out" | tail -1); $(echo "$kern_out2" | tail -1); $(echo "$kern_out3" | tail -1))"
     else
       echo "FAIL structure: Janet synthesis tests failed:"
       echo "$janet_out" | sed 's/^/  /'
@@ -252,10 +281,13 @@ structure_gate() {
       echo "$janet_out7" | sed 's/^/  /'
       echo "$janet_out8" | sed 's/^/  /'
       echo "$janet_out9" | sed 's/^/  /'
+      echo "$kern_out" | sed 's/^/  /'
+      echo "$kern_out2" | sed 's/^/  /'
+      echo "$kern_out3" | sed 's/^/  /'
       fail_count=$((fail_count + 1))
     fi
   else
-    echo "FAIL structure: Janet synthesis tests missing (janet/test*.janet)"
+    echo "FAIL structure: Janet synthesis tests missing (janet/test*.janet or kernels/*/test-*.janet)"
     fail_count=$((fail_count + 1))
   fi
   return "$fail_count"

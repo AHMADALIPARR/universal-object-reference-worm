@@ -2,59 +2,46 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# build.sh -- build the OLSL engine from source. Run from the repo root.
-#   ./build.sh
+# build.sh -- build the native Janet computational system.
+# Run from the repo root: ./build.sh
 #
-# Steps (all build-time; nothing here runs at engine runtime):
-#   1. lower.py regenerates the typed data (graph-data.ts, lisp-sources.ts,
-#      zeros-bytes.ts) from zeta-mirror.owl, olsl/*.lisp and the committed
-#      zeta-zeros.wasm.
-#   2. asc compiles olsl/engine.ts to olsl/verify.wat (+ a raw .wasm).
-#   3. The env.abort import is replaced by a local stub: AssemblyScript
-#      imports env.abort for fatal runtime errors, but wasmtime does not
-#      provide it. The stub calls proc_exit(98) instead. Abort is only
-#      reached on a fatal runtime error; a passing run never calls it.
-#      (The replacement is a mechanical, exact-string edit of the .wat,
-#      asserted to match exactly once.)
-#   4. wat2wasm assembles the patched .wat into olsl/verify.wasm.
-#   5. node olsl/build.mjs rebuilds zeta-zeros.wasm from the defparameter
-#      and the rebuild must be byte-identical to the committed module.
+# This is the ONLY maintained build entry point. The old
+# AssemblyScript/Python/Node build (lower.py, asc, wat2wasm,
+# node build.mjs) is retired; the native/build*.sh scripts
+# under native/ are preserved originals, not maintained entry
+# points, and are never invoked by this build.
 #
-# Tools (build-time only): python3 (stdlib only), asc (npm, scratch),
-# wat2wasm (wabt), node. Runtime needs only wasmtime + java/clojure.
+# Steps (all Janet, no Python, no Node, no TypeScript):
+#   1. Lower the OWL ontology to Janet data
+#      (kernels/lowering/owl-lower.janet): reads
+#      zeta-mirror.owl, emits kernels/data/graph-data.janet.
+#   2. Build the zeta-zeros WASM module
+#      (kernels/lowering/wasm-build.janet): reads the
+#      defparameter from olsl/zeta-zeros.lisp, emits
+#      kernels/data/zeta-zeros.wasm (215 bytes, sha256
+#      79387f5e...) and kernels/data/zeta-zeros.wat.
+#   3. Verify the generated data parses back to the same
+#      values (the lowering test suite).
+#
+# Tools (build-time only): janet (1.43.1). Runtime needs
+# only janet. No Python, no Node, no asc, no wat2wasm.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ASC="$HOME/workspace/.scratch/zeta-as/node_modules/.bin/asc"
-WAT2WASM="$HOME/workspace/.tools/wabt/bin/wat2wasm"
+JANET="${JANET:-$HOME/workspace/.tools/janet-src/build/janet}"
 
-echo "== lower: OWL + Lisp + zeros -> olsl/*.ts =="
-python3 "$HOME/workspace/.scratch/zeta/lower.py"
+if [ ! -x "$JANET" ]; then
+  echo "ERROR: janet not found at $JANET (set JANET to override)"
+  exit 1
+fi
 
-echo "== asc: engine.ts -> verify.wat =="
-cd "$ROOT/olsl"
-"$ASC" engine.ts --outFile verify.wasm --textFile verify.wat \
-  --initialMemory 32 --maximumMemory 256 --runtime stub --optimize
+echo "== lower: OWL -> kernels/data/graph-data.janet =="
+cd "$ROOT/kernels/lowering"
+"$JANET" owl-lower.janet
 
-echo "== patch: env.abort import -> local stub =="
-python3 - "$ROOT/olsl/verify.wat" <<'PYEOF'
-import sys
-path = sys.argv[1]
-lines = open(path).read().split("\n")
-old = ' (import "env" "abort" (func $~lib/builtins/abort (param i32 i32 i32 i32)))'
-assert lines.count(old) == 1, f"expected exactly 1 abort import, found {lines.count(old)}"
-lines.remove(old)
-# Imports must precede all definitions: put the stub after the last import.
-last_import = max(i for i, l in enumerate(lines) if l.strip().startswith("(import "))
-stub = ' (func $~lib/builtins/abort (param i32 i32 i32 i32) (call $wasi/proc_exit (i32.const 98)))'
-lines.insert(last_import + 1, stub)
-open(path, "w").write("\n".join(lines))
-print("patched 1 abort import -> local stub after the imports")
-PYEOF
+echo "== wasm: defparameter -> kernels/data/zeta-zeros.wasm =="
+"$JANET" wasm-build.janet
 
-echo "== wat2wasm: verify.wat -> verify.wasm =="
-"$WAT2WASM" verify.wat -o verify.wasm
-ls -l verify.wasm verify.wat
+echo "== test: lowering suite =="
+"$JANET" test-lowering.janet
 
-echo "== zeros: rebuild and compare =="
-node build.mjs
 echo "build OK"
