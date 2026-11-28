@@ -299,8 +299,20 @@ function enc :: "cval \<Rightarrow> nat list" where
 | "enc (CSeq vs) = 8 # u32be (length vs) @ concat (map enc vs)"
   by pat_completeness auto
 termination
-  by (relation "measure size")
-     (simp only: set_sort_entries size_CTable[symmetric] size_CSeq[symmetric] enc_size_table enc_size_seq)
+proof (relation "measure size")
+  show "wf (measure size)" by (rule wf_measure)
+next
+  fix kvs x xa y
+  assume h1: "x \<in> set (sort_entries kvs)" and h2: "(xa, y) = x"
+  have h3: "(xa, y) \<in> set (sort_entries kvs)" using h1 h2 by simp
+  have h4: "size y < size (CTable kvs)" by (rule enc_size_table[OF h3])
+  show "(y, CTable kvs) \<in> measure size" by (simp add: in_measure h4)
+next
+  fix vs x
+  assume h: "x \<in> set vs"
+  have h4: "size x < size (CSeq vs)" by (rule enc_size_seq[OF h])
+  show "(x, CSeq vs) \<in> measure size" by (simp add: in_measure h4)
+qed
 
 text \<open>A canonical value has its table keys sorted, recursively.\<close>
 
