@@ -839,4 +839,143 @@ theorem worm_ledger_quarantined :
 theorem lean_file_sealable :
     sealable "proofs/formal/lean/UORWMachine.lean" = true := by decide
 
+
+-- ============================================================================
+-- The canonical round-trip (UORW-CANON-002, canonical-codec half) and
+-- injectivity (UORW-CANON-001).
+-- ============================================================================
+
+/-- (UORW-CANON-002, canonical half) Decoding the canonical encoding of a
+    well-formed value returns the value, consuming all bytes. -/
+theorem canonical_roundtrip (v : CVal) : ∀ (fuel : Nat),
+    depth v < fuel → WellFormed v →
+    decVal fuel (canonicalEncode v) = some (v, []) := by
+  induction v with
+  | nil =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f => rfl
+  | bool b =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f => cases b <;> rfl
+  | int i =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f =>
+      cases hwf with
+      | int _ hInt =>
+        simp only [canonicalEncode, encVal, decVal, encInt_roundtrip i hInt]
+  | str s =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f =>
+      cases hwf with
+      | str _ hAsc hLen =>
+        have hLenB : (strBytes s).length < 2 ^ 32 := by
+          simp only [strBytes, List.length_map]
+          exact hLen
+        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLenB,
+          decBytes_self, bytesToStr_strBytes s hAsc]
+  | buf bs =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f =>
+      cases hwf with
+      | buf _ hLen =>
+        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen,
+          decBytes_self]
+  | table es ih =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f =>
+      cases hwf with
+      | table _ hLen hKeyLen hKeyAsc hValLen hVal =>
+        have hRT : ∀ p ∈ es, decVal f (encVal p.2) = some (p.2, []) := by
+          intro p hp
+          have hDepth : depth p.2 < f := by
+            have h1 : depth p.2 ≤ depthEntries es := depthEntries_mem_le es p hp
+            simp only [depth] at hf
+            omega
+          exact ih p hp f hDepth (hVal p hp)
+        have hLoop := decEntriesLoop_roundtrip es f hValLen hKeyLen hKeyAsc hRT
+        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen, hLoop]
+  | arr xs ih =>
+    intro fuel hf hwf
+    cases fuel with
+    | zero => exact absurd hf (Nat.not_lt_zero _)
+    | succ f =>
+      cases hwf with
+      | arr _ hLen hValLen hVal =>
+        have hRT : ∀ v ∈ xs, decVal f (encVal v) = some (v, []) := by
+          intro v hv
+          have hDepth : depth v < f := by
+            have h1 : depth v ≤ depthVals xs := depthVals_mem_le xs v hv
+            simp only [depth] at hf
+            omega
+          exact ih v hv f hDepth (hVal v hv)
+        have hLoop := decValsLoop_roundtrip xs f hValLen hRT
+        simp only [canonicalEncode, encVal, decVal, decU32_u32be _ hLen, hLoop]
+
+/-- (UORW-CANON-001) The canonical encoding is injective on well-formed
+    values: equal encodings mean equal values. -/
+theorem canonical_injective (a b : CVal) (ha : WellFormed a) (hb : WellFormed b)
+    (h : canonicalEncode a = canonicalEncode b) : a = b := by
+  have hF : ∀ v : CVal, depth v < max (depth a) (depth b) + 1 → WellFormed v →
+      decVal (max (depth a) (depth b) + 1) (canonicalEncode v) = some (v, []) :=
+    fun v hv hw => canonical_roundtrip v _ hv hw
+  have ha' := hF a (by omega) ha
+  have hb' := hF b (by omega) hb
+  rw [h] at ha'
+  rw [ha'] at hb'
+  exact Option.some.inj hb'
+
+-- ============================================================================
+-- Key sorting (insertion sort). The encoder takes table entries as given;
+-- the producer sorts them (see the header). The sort is proven to preserve
+-- the entry multiset (a permutation); the sortedness of the output and the
+-- order-independence of the encoding remain obligations (they need the
+-- sorted-permutation-equality lemma, unavailable in core Lean).
+-- ============================================================================
+
+/-- Insert a pair into a key-sorted entry list. -/
+def insertEntry (p : String × CVal) : List (String × CVal) → List (String × CVal)
+  | [] => [p]
+  | q :: rest => if p.1 ≤ q.1 then p :: q :: rest else q :: insertEntry p rest
+
+/-- Insertion sort of table entries by key. -/
+def sortEntries : List (String × CVal) → List (String × CVal)
+  | [] => []
+  | p :: rest => insertEntry p (sortEntries rest)
+
+/-- Insertion preserves the entry multiset. -/
+theorem insertEntry_perm (p : String × CVal) (es : List (String × CVal)) :
+    List.Perm (insertEntry p es) (p :: es) := by
+  induction es with
+  | nil => exact List.Perm.refl _
+  | cons q rest ih =>
+    simp only [insertEntry]
+    by_cases hle : p.1 ≤ q.1
+    · rw [if_pos hle]
+      exact List.Perm.refl _
+    · rw [if_neg hle]
+      exact List.Perm.trans (List.Perm.cons q ih) (List.Perm.swap q p rest)
+
+/-- Sorting preserves the entry multiset. -/
+theorem sortEntries_perm (es : List (String × CVal)) :
+    List.Perm (sortEntries es) es := by
+  induction es with
+  | nil => exact List.Perm.refl _
+  | cons p rest ih =>
+    simp only [sortEntries]
+    exact List.Perm.trans (insertEntry_perm p (sortEntries rest))
+      (List.Perm.cons p ih)
+
+
 end UORWMachine
