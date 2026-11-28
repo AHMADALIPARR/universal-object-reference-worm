@@ -1,1578 +1,1301 @@
-# SOVEREIGN KNOWLEDGE ENGINE
+<!-- Copyright (C) 2026 AHMADALIPARR -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
-<p align="center">
-  <strong>
-    A black-box portal into McCarthy LISP, semantic knowledge,
-    formal proof, and sovereign execution.
-  </strong>
-</p>
+# Universal Object Reference Worm
 
-<p align="center">
-  <a href="https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/sovereign-runtime.html">
-    <img
-      src="./assets/sovereign-runtime-demo.gif"
-      alt="Enter the Sovereign McCarthy LISP Machine"
-      width="100%"
-      style="border-radius: 0; border: 2px solid #000; box-shadow: 0 0 40px rgba(0, 255, 0, 0.2);"
-    />
-  </a>
-</p>
+## Symbolic Mathematics, Proof-Directed Program Synthesis, Formal Concept Lattices and Quantum-Addressable Knowledge
 
-<p align="center">
-  <strong>⬡ CLICK THE BLACK BOX TO ENTER McCARTHY'S LISP WORLD ⬡</strong>
-</p>
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+[![Lean proofs](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/verify-lean-proofs.yml/badge.svg)](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/verify-lean-proofs.yml)
+[![Coq kernel verification](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/rocq_kernel_verification.yml/badge.svg)](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/rocq_kernel_verification.yml)
 
-<p align="center">
-  LISP 1958&nbsp;&nbsp;→&nbsp;&nbsp;Semantic Knowledge&nbsp;&nbsp;→&nbsp;&nbsp;EmojiScript Bytecode&nbsp;&nbsp;→&nbsp;&nbsp;Formal Proof
-</p>
+A computational system that turns mathematical knowledge into checked, content-addressed evidence. An OWL ontology of candidate propositions is lowered into a typed semantic intermediate representation, evaluated by a frozen substrate of 124 mathematical kernels, organized by a formal concept lattice, composed under machine-checked contracts, and verified by three independent proof kernels (Lean 4, Coq/Rocq, Isabelle/HOL). Every result is sealed into a content-addressed ledger whose replay is deterministic. A quantum-addressable lemma index (QLB) provides reversible QROM lookup over the same lattice, simulated exactly and measured against exhaustive classical lookup.
 
-<p align="center">
-  <video src="./docs/lisp_demo_cleaned.mp4" width="100%" controls autoplay muted loop>
-    <a href="./docs/lisp_demo_cleaned.mp4">▶ Watch: Self-Modifying LISP — miniKanren · Z3 Oracle · Lean 4 · Bifrost WORM</a>
-  </video>
-</p>
+```mermaid
+flowchart TB
+    OWL["OWL ontology<br/>zeta-mirror.owl<br/>1,494 triples, ZM-01..16"]
+    GRH["GRH corpus<br/>proofs/grh-compact/<br/>807 Lean files, 10,957 declarations"]
+    OLSL["OLSL semantic lowering<br/>olsl/<br/>typed IR, 10 opcodes"]
+    KERNELS["K1–K124 substrate<br/>kernels/ + janet/<br/>126 tests, 5,774 checks"]
+    LATTICE["Formal concept lattice<br/>lattice/<br/>Typed Racket, NextClosure, Hasse"]
+    CONTRACTS["Contracts<br/>proofs/grh-graph/uorw-contracts.pl<br/>115 contracts, 2 kernel-verified"]
+    COMPOSE["Relational composition<br/>proofs/grh-graph/uorw-compose.pl<br/>Prolog + Picat"]
+    QLB["Quantum Lemma Brain<br/>qlb/<br/>QROM, 27 qubits, Grover"]
+    LEAN["Lean 4.34.1<br/>proofs/formal/lean/<br/>7 files, 34 receipts"]
+    COQ["Coq 8.18.0<br/>proofs/formal/coq/<br/>kernel-checked CRT"]
+    ISA["Isabelle2026<br/>isabelle/<br/>UORW session, 14 spec IDs"]
+    LEDGER["UORW ledger<br/>uorw/ledger/<br/>54 records, head 597f3a15"]
+    OWL --> OLSL
+    GRH --> OLSL
+    OLSL --> KERNELS
+    KERNELS --> LATTICE
+    LATTICE --> CONTRACTS
+    CONTRACTS --> COMPOSE
+    COMPOSE --> LEAN
+    COMPOSE --> COQ
+    COMPOSE --> ISA
+    LATTICE --> QLB
+    QLB --> LEAN
+    QLB --> COQ
+    LEAN --> LEDGER
+    COQ --> LEDGER
+    ISA --> LEDGER
+```
 
-<p align="center">
-  <strong>Self-Modifying Relational LISP — fills its own holes, proves its own correctness, seals to WORM</strong>
-</p>
+## Contents
+
+- [1. Executive technical abstract](#1-executive-technical-abstract)
+- [2. Repository metrics and evidence](#2-repository-metrics-and-evidence)
+- [3. System architecture](#3-system-architecture)
+- [4. Mathematical foundations](#4-mathematical-foundations)
+- [5. K1–K124 kernel catalog](#5-k1k124-kernel-catalog)
+- [6. ZETA-MIRROR candidate catalog](#6-zeta-mirror-candidate-catalog)
+- [7. The imported GRH mathematical corpus](#7-the-imported-grh-mathematical-corpus)
+- [8. Racket formal concept lattice](#8-racket-formal-concept-lattice)
+- [9. Common Lisp LCF proof kernel](#9-common-lisp-lcf-proof-kernel)
+- [10. Quantum Lemma Brain](#10-quantum-lemma-brain)
+- [11. Functional-logic synthesis](#11-functional-logic-synthesis)
+- [12. Formal verification architecture](#12-formal-verification-architecture)
+- [13. Proof receipt catalog](#13-proof-receipt-catalog)
+- [14. OLSL semantic lowering](#14-olsl-semantic-lowering)
+- [15. UORW canonical ledger](#15-uorw-canonical-ledger)
+- [16. Repository navigation](#16-repository-navigation)
+- [17. Build and reproducibility](#17-build-and-reproducibility)
+- [18. Benchmarks and computational results](#18-benchmarks-and-computational-results)
+- [19. Verification status and research boundaries](#19-verification-status-and-research-boundaries)
+- [20. Historical preservation and attribution](#20-historical-preservation-and-attribution)
+- [21. License and citation](#21-license-and-citation)
 
 ---
 
-**Status:** ✅ PRODUCTION v1.1.0 — All systems operational  
-**Architecture:** Live runtime + 3 integrated consoles + semantic search + formal proofs
+## 1. Executive technical abstract
 
+The Universal Object Reference Worm (UORW) is a system for turning mathematical knowledge into checked, content-addressed evidence. It starts from two knowledge sources: an OWL ontology (`zeta-mirror.owl`, 1,494 triples) carrying 16 candidate propositions (ZM-01 through ZM-16) about the Riemann hypothesis and related mathematics, and an imported Lean corpus of the Generalized Riemann Hypothesis (`proofs/grh-compact/`, 807 files, 10,957 declarations). Neither source is taken on trust. The ontology is lowered into a typed semantic intermediate representation (OLSL), and the corpus is indexed declaration by declaration, with every dependency extracted as a source-level fact. What the system knows, it knows because a computation ran and a proof kernel checked it.
 
-<p align="center">
-  <a href="./boot.sh">
-    <img src="https://img.shields.io/badge/cold_boot-bash_boot.sh-00ff88?style=for-the-badge&logo=gnu-bash&logoColor=black" alt="Cold Boot"/>
-  </a>
-</p>
+The mathematical purpose is narrow and explicit: to decide, for each candidate proposition, what is established, what is merely tested, and what remains open — and to keep those three states from ever being confused. A proposition is **kernel-verified** only when a proof kernel (Lean 4, Coq/Rocq, or Isabelle/HOL) has checked it and a receipt exists. It is **tested** when a computation has exercised it and passed. It is **declared** when it is stated but unproven. The system enforces this three-way distinction at every layer: in the contract file (`proofs/grh-graph/uorw-contracts.pl`), in the composition engine, in the quantum lemma index, and in the ledger. A tested proposition can never be used as a premise for a kernel-verified derivation. That rule is not a convention; it is implemented in the code that gates every composition.
 
-<p align="center">
-  <code>curl -fsSL https://raw.githubusercontent.com/SNAPKITTYWEST/snapkitty-clojure-lisp-bridge/main/boot.sh | bash</code>
-</p>
+Symbolic computation and formal theorem proving play different roles here, and the architecture keeps them separate. Symbolic computation — the Janet kernels, the Racket lattice, the Prolog composition engine, the Picat search — explores, composes, and ranks. It produces candidate derivations, counterexamples, and measurements. Formal theorem proving — Lean, Coq, Isabelle — checks. A derivation that the symbolic side composes is a conjecture until a proof kernel accepts it and a receipt is written. The receipt is the only bridge between the two sides, and it carries the proposition, the proof artifact, the toolchain, the source digest, the axiom dependencies, and the kernel result. Nothing crosses without one.
 
-### Interactive Consoles (Pick One)
-| Console | What It Does | Link |
-|---------|-------------|------|
-| **🧮 Lisp Machine REPL** | Evaluate LISP code, run EmojiScript, verify crypto | [Open](https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/sovereign-runtime.html) |
-| **🧠 LTMS Console** | Assert beliefs, add rules, query semantically | [Open](https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/ltms-console.html) |
-| **🔬 VM Debugger** | Compile LISP to bytecode, step through execution | [Open](https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/soulvm-debugger.html) |
+The K1–K124 substrate is the computational foundation: 124 numbered kernels, implemented in Janet, covering arithmetic, parsing, symbolic evaluation, relational logic, transformations, search, lowering, runtime semantics, and provenance. Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract. The substrate is frozen: 126 test files, 5,774 checks, 0 failures, sealed into the ledger (`audit/freeze-k1-k124.jdn`). The freeze is a snapshot, not a living claim — the seal file records the 5,762-check snapshot taken at seal time, and the current measured total is 5,774.
+
+Formal Concept Analysis organizes everything the system knows. Objects (lemmas, candidates, kernels) and attributes (invariant bits, evidence kinds, source repositories) form a formal context; Galois closure computes the concepts; NextClosure enumerates them in lectic order; the Hasse diagram gives the concept hierarchy. The lattice is not a visualization. It is the computational foundation of the invariant search: the Racket implementation is typed, so an inadmissible evidence state is unrepresentable, and a contradictory classification is routed to an uninhabited type rather than to a value.
+
+Contract-directed deductive synthesis is the program-construction discipline. Each kernel's contract states its precondition, postcondition, state dependencies, and resource effects. Two kernels compose only when the first's postcondition implies the second's precondition and their shared-state interference obligations are discharged. The synthesis engine (K111, `kernels/lowering/lean-synthesizer.janet`) generates both a program and its derivation, and the derivation returns to the graph as a new contract. Component correctness, composition correctness, and artifact refinement are three separate obligations, and the system does not conflate them.
+
+Quantum-addressable lemma retrieval (QLB) indexes the same lattice in a reversible quantum read-only memory. 93 lemma records become 93 QROM addresses; a 7-bit address register, a 19-bit data word, and a flag register give 27 qubits. A Grover search over the invariant mask concentrates amplitude on the matching lemma. The circuits are real OpenQASM 3, simulated exactly by a sparse state-vector engine written in Racket, and measured against exhaustive classical lookup. The measurement is the opposite of a quantum advantage claim: classical lookup is 93 six-bit comparisons; the Grover circuit is 18,426 gates at depth 9,921. The QROM construction dominates, and the report says so.
+
+Content-addressed evidence and deterministic replay close the loop. Every artifact is identified by its SHA-256. The ledger is a hash chain: each record carries its predecessor's digest, and replay re-derives the chain from genesis. The 113-byte binary envelope fixes the record layout exactly. A record is not evidence because it is in the ledger; it is evidence because its payload hash, its source digest, and its proof receipt all agree.
+
+What differentiates this system from a conventional vector database is that similarity is never a verdict: embeddings rank candidates, but only a proof kernel admits them. What differentiates it from an LLM inference engine is that nothing is generated and then trusted — every synthesis carries its derivation, and every derivation is checked or labelled unproven. What differentiates it from a theorem database is that it computes: the kernels execute, the lattice closes, the search ranks, the simulator measures. What differentiates it from a general-purpose compiler is that it does not compile arbitrary programs; it synthesizes proof-directed programs from contracts, and it refuses to synthesize from a merely tested premise.
+
+This system is not an AGI, not a physical quantum computer, and not a universally verified compiler. The quantum circuits are simulated. The Grover success-probability bound is a labelled conjecture in Lean and Coq, not a theorem. The Riemann hypothesis is not solved here; ZM-14 (Hilbert–Pólya) and ZM-16 remain unresolved, and the system says so.
+
+---
+
+## 2. Repository metrics and evidence
+
+All counts are derived from remote main `df2b7078` (1,362 blobs). Historical freeze results are distinguished from current build results. Source presence is never counted as proof completion.
+
+| Metric | Value | Source |
+|---|---|---|
+| Total tracked files (blobs) | 1,362 | remote main `df2b7078` |
+| Imported GRH corpus files | 807 | `proofs/grh-compact/` |
+| Maintained Janet source files | 269 | `.janet` files on main |
+| Lean source files | 820 | 807 GRH + 13 `lean-formalization/` |
+| Maintained kernel modules (K1–K124) | 124 | `kernels/` + `janet/` |
+| Test suites (freeze inventory) | 126 files | `audit/freeze-k1-k124.jdn` |
+| Assertion checks, freeze seal (historical) | 5,762, 0 failures | `audit/freeze-k1-k124.jdn` |
+| Assertion checks, current build | 5,774, 0 failures | measured; K111 test 24 → 36 |
+| Formal theorem declarations (spec IDs) | 19 | `audit/formal-spec.md` |
+| Lean spec IDs kernel-verified | 16 of 19 | `audit/formal-catalog.md` |
+| Proof receipts | 34, ok=34 bad=0 | `proofs/formal/receipts/` |
+| Alloy models | 1 (QLB) | `proofs/formal/alloy/` |
+| Alloy bounded counterexamples | 3 (QLB) | `proofs/formal/alloy/qlb-RESULTS.md` |
+| FCA objects / attributes / concepts / Hasse edges (QLB) | 93 / 19 / 43 / 93 | `audit/qlb-report.md` |
+| QROM table size / quantum registers | 93 rows / 27 qubits (addr 7 + data 19 + flag 1) | `qlb/` |
+| Ledger records / chain head | 54 / `597f3a15…` | `uorw/ledger/`, verified true |
+| Preserved original files | 999, byte-identical | branch `preserved/original-bridge` |
+
+The 999 preserved originals live on branch `preserved/original-bridge`, not in the active tree. The active tree holds the migrated Janet implementations, the formal artifacts, the imported GRH corpus, and the generated evidence. Section 20 gives the preservation inventory.
+
+---
+
+## 3. System architecture
+
+### 3.1 Pipeline
+
+```mermaid
+flowchart LR
+    A["OWL + GRH corpus<br/>knowledge sources"] --> B["Typed semantic IR<br/>OLSL, 10 opcodes"]
+    B --> C["Symbolic computation<br/>K1–K124 kernels"]
+    C --> D["Invariant lattice<br/>FCA, Galois closure"]
+    D --> E["Relational composition<br/>Prolog + Picat"]
+    E --> F["Proof-directed synthesis<br/>contracts + K111"]
+    F --> G["Formal proof checking<br/>Lean / Coq / Isabelle"]
+    G --> H["Computational artifacts<br/>circuits, code, data"]
+    H --> I["Canonical evidence<br/>SHA-256, receipts"]
+    I --> J["UORW replay<br/>deterministic reconstruction"]
+```
+
+| Transition | Input | Output | Mathematical responsibility | Source |
+|---|---|---|---|---|
+| Ontology ingestion | `zeta-mirror.owl` (1,494 triples) | Typed OWL individuals | Parse RDF, extract candidates, verdicts, dependencies | `olsl/owl-reader.clj`, `olsl/graph.clj` |
+| Corpus indexing | `proofs/grh-compact/` (807 Lean files) | 10,957 declaration records, 70,573 edges | Declaration extraction, dependency graph, seed closure | `kernels/data/grh-theorem-data.janet`, `proofs/grh-graph/gen-graph.janet` |
+| Semantic lowering | OWL individuals + declarations | Typed IR (10 opcodes) | Type-check, normalize, assign canonical addresses | `olsl/semantic-ir.lisp`, `olsl/type-checker.lisp` |
+| Symbolic computation | Typed IR | Evaluated values, norms, closures | Execute kernels K1–K124 under their invariants | `kernels/`, `janet/`, `main.janet` |
+| Invariant lattice | Kernel results + contracts | Formal concepts, Hasse diagram | Galois closure, NextClosure enumeration, concept order | `lattice/lattice.rkt`, `lattice/next-closure.rkt`, `lattice/hasse.rkt` |
+| Relational composition | Concepts + contracts | Candidate derivations | Unification, resolution, anti-unification, synthesis | `proofs/grh-graph/uorw-compose.pl`, `proofs/grh-graph/theorem-graph.pl` |
+| Proof-directed synthesis | Contracts + derivation | Program + derivation | Hoare composition, refinement propositions, K111 Lean sketch | `kernels/lowering/lean-synthesizer.janet` |
+| Formal proof checking | Derivation + sketch | Kernel verdict + receipt | Lean/Coq/Isabelle kernel check, axiom audit | `proofs/formal/lean/`, `proofs/formal/coq/`, `isabelle/` |
+| Artifact generation | Verified program | Circuits, code, data | QASM generation, WASM lowering, native compilation | `qlb/generate-qasm.rkt`, `olsl/`, `lattice/lexlean-ats.dats` |
+| Canonical evidence | Artifacts + receipts | SHA-256 digests, payload records | Content addressing, receipt binding | `uorw/canonical.janet`, `uorw/qlb-payloads.jdn` |
+| Ledger replay | Payload records | Verified chain, identical replay | Append preservation, predecessor continuity, replay | `uorw/ledger.janet`, `uorw/replay.janet` |
+
+### 3.2 Trust boundaries
+
+```mermaid
+flowchart TB
+    subgraph SYM["Symbolic reasoning — explores, composes, ranks"]
+        K["K1–K124 kernels"]
+        L["Racket lattice"]
+        P["Prolog + Picat"]
+    end
+    subgraph KERNEL["External proof kernels — check, never generate"]
+        LEAN["Lean 4.34.1"]
+        COQ["Coq 8.18.0"]
+        ISA["Isabelle2026"]
+    end
+    subgraph ART["Compiled artifacts — execute, never prove"]
+        QASM["OpenQASM 3 circuits"]
+        WASM["WASM modules"]
+        C11["C11 envelopes"]
+    end
+    subgraph LED["Ledger identity — addresses, never verifies"]
+        SHA["SHA-256 digests"]
+        CHAIN["Hash chain"]
+    end
+    SYM -->|"derivation + sketch"| KERNEL
+    KERNEL -->|"receipt"| ART
+    KERNEL -->|"receipt"| LED
+    ART -->|"artifact hash"| LED
+    SYM -->|"candidate"| KERNEL
+```
+
+Four trust boundaries, each enforced in code:
+
+- **Symbolic reasoning → proof kernels.** The symbolic side may propose any derivation. It may not mark anything verified. Only a proof kernel's exit code plus a receipt moves a proposition to `kernel_verified`. The contract gate (`proofs/grh-graph/uorw-contracts.pl`) refuses tested or declared premises at composition time.
+- **Proof kernels → compiled artifacts.** A kernel verdict authorizes an artifact's *claim*, not its execution. The QASM circuits, WASM modules, and C11 envelopes are executed by their own runtimes; their correctness as computations is measured by simulation and testing, not by the proof kernel.
+- **Compiled artifacts → ledger identity.** An artifact's SHA-256 identifies it. It does not prove it correct. The ledger records the digest, the source digest, and the receipt together; a digest alone proves nothing about semantics.
+- **Ledger identity → replay.** Replay re-derives the chain from genesis and checks every predecessor digest. It verifies the chain's integrity. It does not re-execute the computations; computational replay is a separate, stronger check with its own obligations.
 
 ---
 
 ---
 
-## Quick Start — Developer Reference
+## 4. Mathematical foundations
 
-| What | Command |
-|------|---------|
-| Rust Lisp REPL | `cargo run --bin lisp-repl --manifest-path backend/lisp-rs/Cargo.toml` |
-| Relational engine | `npm run pipeline` |
-| Tree inversion synthesis | `node backend/relational-engine/examples/tree-invert.mjs` |
-| DSSSL hole-filling | `node dsssl-synthesis/dsssl-kernel.mjs dsssl-synthesis/dsssl-input.sgml` |
-| ClojureScript dev | `npm run watch` |
-| ClojureScript build | `npm run build:production` |
-| Compile LISP→bytecode | `npm run compile:clojure` |
-| Run tests | `npm test` |
-| BOB agent | `npm run serve:bob` |
-| QEC pipeline | `node bob-reasoning-engine/wire-quantum.mjs` |
-| Funtan DSL | `node funtan/deed_validator_bridge.mjs` |
-| Coq proofs | `cd coq && make` |
+### 4.1 ZETA-MIRROR objective
+
+The ZETA-MIRROR corpus is a fixed set of 16 candidate propositions, ZM-01 through ZM-16, each carrying a fitness vector and a historical oracle verdict. The candidate set never grows: the search re-ranks the fixed set under perturbation; it discovers nothing. The fitness matrix is 16×7, stored in `kernels/data/graph-data.janet`, with columns labelled N, C, E, R, U, K, F. The seventh column, F, is the candidate fitness. The stored F is the 6-decimal rounding of a recomputed value; the two agree to within $10^{-6}$, with rounding residuals bounded by $5 \times 10^{-7}$ (`kernels/runtime/graph.janet`, checks `fitness-matches-recomputed`, `residuals-zero`).
+
+$$F = (0.96896,\ 0.955491,\ 0.946635,\ 0.949011,\ 0.951783,\ 0.961564,\ 0.947888,\ 0.953263,\ 0.950674,\ 0.950776,\ 0.23,\ 0.2205,\ 0.23,\ 0.707735,\ 0.716079,\ 0.710526)$$
+
+in candidate order ZM-01 through ZM-16. The top fitness is ZM-01 at 0.96896; the rejected candidates ZM-11, ZM-12, ZM-13 sit at 0.23, 0.2205, 0.23; the unresolved ZM-14, ZM-15, ZM-16 sit at 0.707735, 0.716079, 0.710526.
+
+Each candidate carries a spectral coordinate $(\gamma, \phi)$ seeded from the first ten non-trivial zeta zeros. The seed table (`kernels/data/graph-data.janet`, `seed-table`) is:
+
+$$\gamma_1 = 14.1347251417,\ \gamma_2 = 21.0220396388,\ \gamma_3 = 25.0108575801,\ \gamma_4 = 30.4248761259,\ \gamma_5 = 32.9350615877$$
+$$\gamma_6 = 37.5861781588,\ \gamma_7 = 40.9187190121,\ \gamma_8 = 43.3270732809,\ \gamma_9 = 48.0051508812,\ \gamma_{10} = 49.7738324777$$
+
+The search (`kernels/runtime/graph.janet`, `search`, and `kernels/runtime/search-baselines.janet`) scores a candidate by its fitness penalized by drift from its seed:
+
+$$\mathrm{score}(c) = F_c - \lambda \cdot (|\Delta\gamma| + |\Delta\phi|), \qquad \lambda = 0.5$$
+
+Each epoch perturbs every surviving coordinate by a deterministic offset, then takes one gradient-ascent step on the score (the gradient of $-\lambda|\Delta|$ is $-\lambda\,\mathrm{sign}(\Delta)$, pulling the coordinate back toward its seed), with a step size that decays per epoch: $\mathrm{step} = 0.25/(1+e)$, $\eta = 0.1/(1+e)$. Then the search contracts: candidates below the median score are dropped. The perturbation offsets come from one of three seeds: `zeta` (the zeta zeros), `sobol` (a 2-D Sobol sequence, Van der Corput in base 2 with primitive polynomial $x^2 + x + 1$), or `random`. Twelve epochs are run. Measured best scores over 12 epochs: zeta seed, ZM-01 at 0.9605851361647086; sobol seed, ZM-06 at 0.9484129583333292; random seed, ZM-06 at 0.958571230962725; unperturbed, ZM-01 at 0.96896. Zero survivors are common to all seeds.
+
+The independent mathematical oracle is the GRH corpus interlock (Section 7): the 10 zeta zeros live in WASM linear memory at offset 0 (`olsl/zeta-zeros.wasm`, 215 bytes, SHA-256 `79387f5e…`), read back byte-identical from the Janet lowering, and the ZM-02 CRT identity is proved in Lean, Coq, and Isabelle. The oracle's historical verdicts (ADMIT 10, REJECT 3, UNRESOLVED 3) are data, not conclusions: the formal verification layer re-establishes each candidate independently (Section 6).
+
+### 4.2 Exact arithmetic
+
+All arithmetic in the computational substrate is exact. No floating-point value ever enters a proof obligation.
+
+**Chinese remainder theorem.** For pairwise coprime moduli $m_1, m_2, m_3, m_4$, the ring $\mathbb{Z}/M\mathbb{Z}$ with $M = m_1 m_2 m_3 m_4$ is isomorphic to the product $\prod \mathbb{Z}/m_i\mathbb{Z}$. The ZM-02 instance uses $m = (977, 983, 991, 997)$:
+
+$$M = 977 \times 983 \times 991 \times 997 = 948{,}892{,}238{,}557$$
+
+and the evaluated identity $(a + b) \bmod M = 1{,}111{,}111{,}110$ equals the CRT reconstruction of the component sums. Proved in Lean (`proofs/formal/lean/ProofCertificateFixed.lean`), in Coq over $\mathbb{Z}$ (`proofs/formal/coq/KernelCheckNew.v`, 7 theorems), and in Isabelle (`isabelle/UORW_Oracle.thy`, ORACLE-001/002). See `kernels/arithmetic/` and `main.janet` command `crt`.
+
+**Modular arithmetic.** Residues are reduced modulo $2^w$ for word width $w$; the ATS2 tensor layer (`lattice/lexlean-ats.dats`) proves exactness modulo $2^{64}$ for its kernel arithmetic, not arbitrary precision. The LCF kernel's Boyer-Moore model (`lisp/uor_lcf_kernel.lisp`) encodes wrap as `rust-encode-wrap` modulo $2^w$.
+
+**Rational arithmetic.** The resonance engine works over $\mathbb{Q}(\sqrt{5})$ (`clojure/sovereign/qsqrt5/symbolic.clj`). For $x = a + b\sqrt{5}$ with $a, b \in \mathbb{Q}$:
+
+$$N(x) = a^2 - 5b^2, \qquad \mathrm{tr}(x) = 2a, \qquad x^{-1} = \frac{a - b\sqrt{5}}{N(x)} \quad (N(x) \neq 0)$$
+
+Galois conjugation is $\sigma(\sqrt{5}) = -\sqrt{5}$. The SMT encoding (`clojure/sovereign/qsqrt5/z3.clj`) declares $s_5^2 = 5$ with $s_5 > 0$ and encodes $x = x_a + x_b \cdot s_5$ with declared components, so conjugation substitutes $s_5 \mapsto -s_5$.
+
+**Golden ratio identities.** With $\varphi = (1 + \sqrt{5})/2$:
+
+$$\varphi^2 = \varphi + 1, \qquad \varphi^n = F_n \varphi + F_{n-1}$$
+
+where $F_n$ is the $n$-th Fibonacci number. The Z3 checker verifies these as unsat smoke tests at depths 0 through 6 before any conjugation or norm check runs (`kernels/symbolic/z3-check.janet`). The resonance engine's TRS canonical value is approximately $388.985128$ (`clojure/sovereign/resonance.clj`, depths $[0, 1, 2, 3, 4, 5, 5, 6]$, $\varphi$-weights $\varphi^d$).
+
+### 4.3 Formal Concept Analysis
+
+A **formal context** is a triple $K = (G, M, I)$ where $G$ is a set of objects, $M$ is a set of attributes, and $I \subseteq G \times M$ is the incidence relation: $(g, m) \in I$ means object $g$ has attribute $m$. In this system the objects are lemmas, candidates, and kernels; the attributes are invariant bits, evidence kinds, and source repositories.
+
+The **derivation operators** are, for $A \subseteq G$ and $B \subseteq M$:
+
+$$A' = \{ m \in M \mid \forall g \in A : (g, m) \in I \}, \qquad B' = \{ g \in G \mid \forall m \in B : (g, m) \in I \}$$
+
+They form a **Galois connection**: $A \subseteq B' \iff B \subseteq A'$. The double derivation $A \mapsto A''$ is a **closure operator**: extensive ($A \subseteq A''$), monotone ($A_1 \subseteq A_2 \Rightarrow A_1'' \subseteq A_2''$), and idempotent ($A'''' = A''$). A set $A$ is **closed** when $A = A''$.
+
+A **formal concept** is a pair $(A, B)$ with $A' = B$ and $B' = A$; $A$ is the extent, $B$ the intent. The **concept order** is $(A_1, B_1) \leq (A_2, B_2) \iff A_1 \subseteq A_2 \iff B_2 \subseteq B_1$. Concepts form a complete lattice with meet and join:
+
+$$(A_1, B_1) \wedge (A_2, B_2) = (A_1 \cap A_2,\ (B_1 \cup B_2)'')$$
+$$(A_1, B_1) \vee (A_2, B_2) = ((A_1 \cup A_2)'',\ B_1 \cap B_2)$$
+
+**NextClosure** (Ganter) enumerates all concepts in lectic order: from a closed set $A$ and an attribute $m$, the next closed set is the closure of $A \oplus m$ (the lectic successor), skipping any set already enumerated. The implementation (`lattice/next-closure.rkt`) uses a fused `close-intent!` over a flat $G \times W$ fixnum arena: it resets the output intent to the full word mask, then in a single sequential scan tests each row for the subset condition and AND-folds matching rows in place, with zero heap allocation.
+
+**Bitset representation.** Intents are bitsets packed into 60-bit words. The word mask is $2^{60} - 1 = 1152921504606846975$ (`lattice/lattice.rkt`, `WORD-MASK`), keeping every word a non-negative fixnum on Racket 8.10 (whose `most-positive-fixnum` is $2^{60} - 1$). Galois closure is bitwise AND over the rows; the intent of a concept is the AND of its extent's rows.
+
+**Hasse diagram.** The cover relation is extracted in one lectic-bounded pass (`lattice/hasse.rkt`, `hasse-covers`): an edge $C_1 \to C_2$ exists when $C_1 < C_2$ and no concept lies strictly between them. The QLB lattice has 43 concepts and 93 Hasse edges (`proofs/formal/lexlean-lattice.svg` is the lattice diagram for the LexLean extraction; `qlb/` holds the QLB Hasse diagram). Boundary contradictions are the edges that cross from valid concepts into the contradiction partition (`boundary-contradictions`).
+
+### 4.4 Contract composition
+
+Each kernel carries a contract: a precondition $P$, a postcondition $Q$, state dependencies, and resource effects (`proofs/grh-graph/uorw-contracts.pl`, 115 `contract/4` facts). Two kernels compose under the **Hoare composition principle**:
+
+$$\{P_A\}\ A\ \{Q_A\}, \qquad Q_A \Rightarrow P_B, \qquad \{P_B\}\ B\ \{Q_B\} \quad \vdash \quad \{P_A\}\ A;B\ \{Q_B\}$$
+
+The middle implication is the compatibility obligation: the first kernel's postcondition must imply the second's precondition. The engine derives 61 `compatible/3` facts from the contracts and the real import/call graph — never from a declared compatibility list.
+
+**Shared-state effects.** When two kernels touch the same state (world, machine, journal, heap, vault, machine environment, cspace, forge registry, forge engine), composition requires an interference obligation. The engine derives 21 `interference_obligation/3` facts. A composition is correct only when every compatibility implication holds **and** no interference obligation is violated; the composition predicate is a single conjunction of both checks, so neither can be bypassed.
+
+**Refinement obligations.** A synthesized artifact refines a specification only when an `artifact_spec/2` fact exists linking them; without it, refinement is false, never assumed. Synthesized artifacts are recorded as `declared`, not premise-usable, until re-recorded as `kernel_verified`.
+
+**Three knowledge kinds.** Every contract carries a status:
+
+| Status | Meaning |
+|---|---|
+| `kernel_verified` | Established mathematical foundation within its proved scope. 2 contracts: K66, K112. |
+| `tested` | Empirically supported constraint. 113 contracts. |
+| `declared` | Outstanding proof obligation. 0 contracts. |
+
+Only `kernel_verified` invariants may seed a proof (`uc_seed_contract_foundations/0` seeds exactly K66 and K112); a guard blocks marking tested or declared invariants as kernel-checked. A composition of merely tested kernels is a tested composition, never a verified one — the Picat model proves this directly: `verified_composition([k110, k111]) = false` even though a compatible chain exists with no interference, because both are merely tested; `verified_composition([k112]) = true`.
+
+### 4.5 Symbolic lattice
+
+The symbolic lattice is an **inductive evidence family** (`proofs/formal/lean/LatticeIssue.lean`): a claim's state is the pair of its specification state and its build state. The admissible states are:
+
+- `VerifiedIssue`: specification met and build passed.
+- `TrackedIssue`: specification open and any build state.
+- `BotTrash`: specification met and build failed — a **contradiction**.
+
+The contradictory pair (specification met, build failed) is **uninhabited**: no constructor produces it, and the classifier routes it to the empty type $\bot$. In Typed Racket (`lattice/lattice.rkt`, `classify-inductive`) the same routing is static: occurrence typing makes `VerifiedIssue` constructible only when `SpecMet` is paired with `BuildPassed`. In ATS2 (`lattice/lexlean-ats.dats`) the `dataprop VALID_ISSUE` has no constructor for $(1, 0)$, and `absurd_bot` is a proof function from the empty case.
+
+A contradictory evidence classification is not a disproved mathematical proposition. The classification says: *this evidence cannot coexist* — a claim cannot be both specification-met and build-failed. A disproved proposition is different: it is a theorem whose negation has been proved (for example, ZM-10's original $N \geq 3f + 1$ bound, refuted in Lean with an explicit counterexample; ZM-01's unrestricted injectivity, refuted, with the positive-orthant version proved). The lattice routes contradictions to $\bot$; the proof kernels refute propositions with counterexamples. The two mechanisms are kept separate.
+
+### 4.6 Tensor geometry
+
+The tensor layer present in this revision is the **compiler manifest** (`lattice/compiler_manifest.rkt`) and the **ATS2 tensor layer** (`lattice/lexlean-ats.dats`, §5), checked by the **Lisp LCF kernel** (`lisp/uor_lcf_kernel.lisp`).
+
+**Tensor-expression structures.** The manifest records 7 isolated tensor sources as `SourceModule` structs (hologram compiler/graph/ops/archive, uor-matmul core/codec E8/kernels/gemm, uor-r4 bott_fock, prismpm lean4-prod LCNF exporter), each with a bench command and a 6-bit invariant mask. A `TensorSig` is a typed signature $T : V_1 \otimes V_2 \to V_3$. A `CertifiedRewrite` is a rewrite whose invariant mask covers the required mask; a `RejectedRewrite` is one that loses an invariant and is routed to $\bot$.
+
+**Contraction masks.** The 6-bit invariant mask $I(T)$ for a contraction $T : V_1 \otimes V_2 \to V_3$ is:
+
+| Bit | Invariant |
+|---|---|
+| 0 | linearity |
+| 1 | symmetry |
+| 2 | rank-preserving |
+| 3 | norm-preserving |
+| 4 | group-equivariant |
+| 5 | contraction-associative |
+
+The manifest gate (`verify-contraction-rewrite`) is the inductive meet: the bitwise AND of the source and target invariant masks must cover the required mask. Measured: `uor-matmul-e8 -> uor-matmul-e8` is CERTIFIED with shared mask 33 (bits 0 and 5); `uor-matmul-e8 -> classical-sgemm` is REJECTED to $\bot$ with lost mask 32 (bit 5, contraction-associativity) — exactly the schedule-independent exactness that a floating-point approximation lacks.
+
+**Exact contraction versus floating-point approximation.** Exact contraction is associative: $(A \otimes B) \otimes C = A \otimes (B \otimes C)$ as an identity over the integers, checked by the LCF kernel as the theorem `CONTRACTION-ASSOC` for `UOR-MATMUL-E8`. Floating-point contraction is not associative: rounding at each step makes the result depend on the contraction order, so a float implementation loses bit 5 and is rejected by the gate. The ATS2 layer proves the same property at the type level: the shared dimension is the same static index `k`, so a dimension mismatch (512 ≠ 1024) is rejected at compile time, and the kernel arithmetic is exact modulo $2^{64}$.
+
+**Clifford identities and Bott periodicity.** These appear in this revision only as manifest records — documented claims about claimed sources (hologram, uor-matmul, uor-r4 `bott_fock.rs`, prismpm), kind (b) in the extraction taxonomy, never as extracted source or implemented algebra. No Clifford algebra and no Bott-periodic Fock space is implemented in the tree at this revision. The BOTT-GALOIS delivery (tensor core, Clifford, Fock, FCA, Picat, Prolog, Coq, Alloy, C11) is not integrated: its files are not present in the inspected revision. Do not treat the manifest rows as implementations.
+
+---
+
+---
+
+## 5. K1–K124 kernel catalog
+
+The computational substrate is 124 numbered kernels, all implemented in Janet except the three formal artifacts (K116, K117, K123). Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract in `proofs/grh-graph/uorw-contracts.pl` (115 contracts; the 9 excluded kernels carry none). Check counts are from the freeze seal (`audit/freeze-k1-k124.jdn`, 5,762 checks, 0 failures); the current measured total is 5,774, the difference being the K111 test, which grew from 24 to 36 checks. Excluded and quarantined kernels are listed, not omitted.
+
+### 5.1 Core (`janet/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K1 | Lisp machine evaluator | Janet | S-expression evaluation over tagged words | `deterministic_evaluation` | `janet/lisp-machine.janet` | `janet/test.janet` (37) |
+| K2 | Fibonacci φ-power / TRS exact arithmetic | Janet | φⁿ = F(n)φ + F(n−1) over Q(√5) | `phi_power_identity` | `janet/resonance.janet` | `janet/test.janet` (36) |
+| K3 | Paragraph-aware text chunker with overlap | Janet | Overlap-carrying segmentation | `overlap_carry` | `janet/chunking.janet` | `janet/test.janet` (13) |
+| K4 | Chunk overlap dedup / longest suffix-prefix join | Janet | Longest suffix-prefix overlap, once | `longest_suffix_prefix_overlap_once` | `janet/dedup.janet` | `janet/test.janet` (17) |
+| K5 | SHA-1 deterministic UUID-v5-style IDs | Janet | SHA-1 name-based identifiers | `sha1_deterministic` | `janet/sha1.janet` | `janet/test.janet` (16) |
+| K6 | SHA-256 digest helpers | Janet | SHA-256 digest (round-trip broken as written) | `sha256_deterministic` | `janet/sha256-digest.janet` | `janet/test.janet` (10) |
+| K7 | Embedding invocation: mean-pool + L2-normalize | Janet | Mean-pool, unit-norm vectors | `unit_norm_vectors` | `janet/embedding.janet` | `janet/test.janet` (19) |
+| K8 | ONNX MiniLM embedding, 384-dim | Janet | Fixed-dim mean-pooled embedding, hash-verified | `mean_pooled_fixed_dim_hash_verified` | `janet/onnx-embedding.janet` | `janet/test.janet` (13) |
+| K9 | Cosine vector search, Qdrant | Janet | Cosine similarity identities | `cosine_similarity_identities` | `janet/qdrant-search.janet` | `janet/test.janet` (25) |
+
+### 5.2 Arithmetic (`kernels/arithmetic/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K39 | Gravity scoring | Janet | Gravity formula, threshold partition | `gravity_formula_threshold_partition` | `kernels/arithmetic/gravity-score.janet` | `kernels/arithmetic/test-gravity-score.janet` (35) |
+| K40 | djb2 string hash | Janet | djb2, initial value 5381 | `djb2_deterministic_h0_5381` | `kernels/arithmetic/djb2.janet` | `kernels/arithmetic/test-djb2.janet` (16) |
+| K41 | SHA-256 hash-chain seal + verify | Janet | Hash-chain seal, recompute verification | `chain_verifies_iff_seals_recompute` | `kernels/arithmetic/worm-seal.janet` | `kernels/arithmetic/test-worm-seal.janet` (37) |
+| K47 | Ed25519 signing + SHA-256 watermark | Janet | Signature verification equation | `verify_mark_iff_signature_verifies` | `kernels/arithmetic/ed25519-watermark.janet` | `kernels/arithmetic/test-ed25519-watermark.janet` (48) |
+| K49 | Prolog gravity classification + gating | Janet | Classification agreeing with K39 | `classify_agrees_with_k39` | `kernels/arithmetic/prolog-gravity.janet` | `kernels/arithmetic/test-prolog-gravity.janet` (65) |
+| K64 | GitLab WORM chain | Janet | Chain verification, genesis linkage | `verify_chain_genesis_linkage` | `kernels/arithmetic/gitlab-worm-chain.janet` | `kernels/arithmetic/test-gitlab-worm-chain.janet` (31) |
+| K88 | BLAKE3 hash (pure Janet) | Janet | BLAKE3, deterministic 32-byte output | `blake3_pure_deterministic_32_bytes` | `kernels/arithmetic/blake3.janet` | `kernels/arithmetic/test-blake3.janet` (26) |
+| K89 | BLAKE3 verify (WASM wrapper) | Janet | Verification iff BLAKE3 match | `valid_iff_blake3_match` | `kernels/arithmetic/blake3-verify.janet` | `kernels/arithmetic/test-blake3-verify.janet` (11) |
+| K90 | BLAKE3 verify (NASM stub) | Janet | Stub model of the always-pass verifier | `verify_stub_real_verification` | `kernels/arithmetic/blake3-verify-stub.janet` | `kernels/arithmetic/test-blake3-verify-stub.janet` (13) |
+| K91 | BLAKE3 verify (NASM production) | Janet | Verification with early exit | `valid_iff_blake3_match_early_exit` | `kernels/arithmetic/blake3-verify-prod.janet` | `kernels/arithmetic/test-blake3-verify-prod.janet` (14) |
+| K92 | Ed25519 verify (pure Janet) | Janet | RFC 8032 verification equation | `rfc8032_verification_equation` | `kernels/arithmetic/ed25519-verify.janet` | `kernels/arithmetic/test-ed25519-verify.janet` (21) |
+| K93 | Ed25519 verify (NASM stub) | Janet | Stub model of the always-pass verifier | `verify_stub_real_verification` | `kernels/arithmetic/ed25519-verify-stub.janet` | `kernels/arithmetic/test-ed25519-verify-stub.janet` (13) |
+| K94 | Ed25519 verify (NASM production) | Janet | RFC 8032 verification, immutable input | `rfc8032_verification_immutable_input` | `kernels/arithmetic/ed25519-verify-prod.janet` | `kernels/arithmetic/test-ed25519-verify-prod.janet` (14) |
+| K95 | Mutation validation gate (8-point, WASM) | Janet | 8-gate validation | `valid_iff_8_gates` | `kernels/arithmetic/validate-mutation.janet` | `kernels/arithmetic/test-validate-mutation.janet` (20) |
+| K98 | Proof certificate validation (WASM) | Janet | Certificate valid iff 157 bytes and gates pass | `cert_valid_iff_157_bytes_gates` | `kernels/arithmetic/proof-cert-wasm.janet` | `kernels/arithmetic/test-proof-cert-wasm.janet` (28) |
+| K99 | EmojiScript parse + compile to IR | Janet | SSA ids sequential, stack top | `ssa_ids_sequential_stack_top` | `kernels/arithmetic/emojiscript-ir.janet` | `kernels/arithmetic/test-emojiscript-ir.janet` (29) |
+| K100 | EmojiScript native codegen | Janet | — (stub; original returns empty placeholders) | — (excluded-stub) | `kernels/arithmetic/emojiscript-codegen.janet` | `kernels/arithmetic/test-emojiscript-codegen.janet` (15) |
+| K101 | WASM module initialization | Janet | Module initialization | — (plumbing, no invariant) | `kernels/arithmetic/init-wasm.janet` | `kernels/arithmetic/test-init-wasm.janet` (6) |
+| K102 | Node.js binding wrappers | Janet | Binding wrappers | — (plumbing, no invariant) | `kernels/arithmetic/binding-wrappers.janet` | `kernels/arithmetic/test-binding-wrappers.janet` (32) |
+| K110 | Partition-number ASP recurrence (Euler pentagonal) | Janet | Euler pentagonal recurrence | `partition_euler_recurrence` | `kernels/arithmetic/partition-numbers.janet` | `kernels/arithmetic/test-partition-numbers.janet` (29) |
+| K122 | ONNX embedding bridge | Janet | L2-normalized cosine dot product | `l2_normalized_cosine_dot` | `kernels/arithmetic/onnx-bridge.janet` | `kernels/arithmetic/test-onnx-bridge.janet` (55) |
+
+### 5.3 Symbolic evaluation (`kernels/symbolic/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K16 | S-expression reader | Janet | Structure-preserving parse | `structure_preserving_parse` | `kernels/symbolic/sexp-reader.janet` | `kernels/symbolic/test-sexp-reader.janet` (33) |
+| K18 | EmojiScript lexer | Janet | Deterministic arity-exact lexing | `deterministic_arity_exact_lexing` | `kernels/symbolic/emojiscript-lexer.janet` | `kernels/symbolic/test-emojiscript-lexer.janet` (40) |
+| K19 | EmojiScript stack VM | Janet | Balanced stack, return halts | `balanced_stack_ret_halts` | `kernels/symbolic/emojiscript-vm.janet` | `kernels/symbolic/test-emojiscript-vm.janet` (50) |
+| K20 | Capability downgrade shift | Janet | Monotone non-negative downgrade | `monotone_nonnegative_downgrade` | `kernels/symbolic/capability-downgrade.janet` | `kernels/symbolic/test-capability-downgrade.janet` (15) |
+| K42 | Forth stack VM | Janet | Balanced stack, underflow errors | `balanced_stack_underflow_errors` | `kernels/symbolic/forth-vm.janet` | `kernels/symbolic/test-forth-vm.janet` (63) |
+| K43 | S-expression parsing | Janet | Structure-preserving parse | `structure_preserving_parse` | `kernels/symbolic/deed-sexp.janet` | `kernels/symbolic/test-deed-sexp.janet` (45) |
+| K46 | EmojiScript stack VM (orchestrator) | Janet | Balanced stack, floor division | `balanced_stack_floor_division` | `kernels/symbolic/emojiscript-vm-orch.janet` | `kernels/symbolic/test-emojiscript-vm-orch.janet` (56) |
+| K51 | Lisp tree-walking evaluator (Rust machine) | Janet | Lexical scoping, deterministic evaluation | `lexical_scoping_deterministic_eval` | `kernels/symbolic/lisp-machine-rs.janet` | `kernels/symbolic/test-lisp-machine-rs.janet` (107) |
+| K52 | Lisp s-expression parser, live `parse_and_alloc` path | Janet | Proper heap cons chain | `proper_heap_cons_chain` | `kernels/symbolic/lisp-parser-rs.janet` | `kernels/symbolic/test-lisp-parser-rs.janet` (59) |
+| K54 | Lisp environment store + word/symbol model | Janet | Lexical scoping, interning bijection | `lexical_scoping_interning_bijection` | `kernels/symbolic/lisp-word.janet` | `kernels/symbolic/test-lisp-word.janet` (49) |
+| K58 | HolyC mini-interpreter | Janet | Sequential deterministic execution | `sequential_deterministic_execution` | `kernels/symbolic/holyc-interp.janet` | `kernels/symbolic/test-holyc-interp.janet` (42) |
+| K59 | miniKanren relational evaluator evalo + unify | Janet | Relational semantics (no occurs check) | `evalo_relational_semantics` | `kernels/symbolic/minikanren.janet` | `kernels/symbolic/test-minikanren.janet` (76) |
+| K60 | Relational tag pipeline + EmojiScript stack VM | Janet | Hash-chained five-phase pipeline | `hash_chained_five_phase_pipeline` | `kernels/symbolic/relational-pipeline.janet` | `kernels/symbolic/test-relational-pipeline.janet` (143) |
+| K61 | Tree-invert synthesis demo | Janet | Inversion involution | `inversion_involution` | `kernels/symbolic/tree-invert.janet` | `kernels/symbolic/test-tree-invert.janet` (41) |
+| K66 | JS Lisp evaluator | Janet | Reference integrity of evaluation | `reference_integrity_of_evaluation` | `kernels/symbolic/lisp-bridge-js.janet` | `kernels/symbolic/test-lisp-bridge-js.janet` (94) |
+| K67 | Lisp REPL | Janet | History exactly successful evaluations | `history_exactly_successful_evaluations` | `kernels/symbolic/lisp-repl.janet` | `kernels/symbolic/test-lisp-repl.janet` (25) |
+| K81 | LispMachine composition | Janet | Checkpoint/restore identity (Lisp core only) | `checkpoint_restore_identity` | `kernels/symbolic/lisp-machine-compose.janet` | `kernels/symbolic/test-lisp-machine-compose.janet` (44) |
+| K103 | SGML grove parser | Janet | Grove–S-expression round trip | `grove_sexpr_round_trip` | `kernels/symbolic/sgml-grove.janet` | `kernels/symbolic/test-sgml-grove.janet` (39) |
+| K104 | miniKanren unification core | Janet | Sound unification with occurs check | `sound_unification_occurs_check` | `kernels/symbolic/minikanren-unify.janet` | `kernels/symbolic/test-minikanren-unify.janet` (51) |
+| K112 | Lisp machine step dispatch + run loop | Janet | Deterministic total step function | `deterministic_total_step_function` | `kernels/symbolic/lisp-step-dispatch.janet` | `kernels/symbolic/test-lisp-step-dispatch.janet` (117) |
+| K121 | SoulVM / sovereign-runtime evaluator | Janet | Deterministic evaluation, car/cdr | `deterministic_eval_car_cdr` | `kernels/symbolic/soulvm-evaluator.janet` | `kernels/symbolic/test-soulvm-evaluator.janet` (142) |
+
+K66 and K112 are the only `kernel_verified` contracts in the substrate. K66's proof is `proof(ref_001, resolve_cons_other, UORWMachine.lean, resolve_cons_other.jdn)`; K112's is `proof(det_001, step_deterministic, UORWMachine.lean, step_deterministic.jdn)`. All other contracts are `tested`.
+
+### 5.4 Memory and state (`kernels/memory/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K21 | Deterministic world serializer | Janet | Deterministic dump | `deterministic_dump` | `kernels/memory/world-serializer.janet` | `kernels/memory/test-world-serializer.janet` (44) |
+| K22 | Defensive restore, 5 stages | Janet | Round-trip restore of dump | `roundtrip_restore_dump` | `kernels/memory/world-restore.janet` | `kernels/memory/test-world-restore.janet` (31) |
+| K23 | Explicit machine state + stack ops | Janet | LIFO stacks | `lifo_stacks` | `kernels/memory/explicit-state.janet` | `kernels/memory/test-explicit-state.janet` (29) |
+| K24 | Mutation journal gate | Janet | Append-only journal, increasing ids | `append_only_journal_increasing_ids` | `kernels/memory/mutation-journal.janet` | `kernels/memory/test-mutation-journal.janet` (26) |
+| K25 | Opcode whitelist patch validation | Janet | Patch applies iff whitelisted | `patch_applies_iff_whitelisted` | `kernels/memory/patch-validator.janet` | `kernels/memory/test-patch-validator.janet` (21) |
+| K26 | Deterministic replay + rollback | Janet | Replay reproduces exact state | `replay_reproduces_exact_state` | `kernels/memory/replay.janet` | `kernels/memory/test-replay.janet` (16) |
+| K27 | NASM mutation gate + Blake3/Ed25519 | Janet | Gate passes iff 8 checks | `gate_passes_iff_8_checks` | `kernels/memory/native-mutation-gate.janet` | `kernels/memory/test-native-mutation-gate.janet` (48) |
+| K28 | WASM crypto bridge | Janet | Compiled iff certificate, BLAKE3, Ed25519 | `compiled_iff_cert_blake3_ed25519` | `kernels/memory/wasm-crypto-bridge.janet` | `kernels/memory/test-wasm-crypto-bridge.janet` (30) |
+| K53 | Lisp agent heap, mark-and-sweep | Janet | Sweep frees unmarked only | `sweep_frees_unmarked_only` | `kernels/memory/lisp-heap.janet` | `kernels/memory/test-lisp-heap.janet` (40) |
+| K55 | World dump / vault / checkpoint chain | Janet | Seal chain links | `seal_chain_links` | `kernels/memory/world-dump.janet` | `kernels/memory/test-world-dump.janet` (42) |
+| K56 | FORGE collision registry | Janet | Record seal, SHA-256 preimage | `record_seal_sha256_preimage` | `kernels/memory/forge-registry.janet` | `kernels/memory/test-forge-registry.janet` (27) |
+| K57 | FORGE generation engine | Janet | One generation per request | `one_generation_per_request` | `kernels/memory/forge-engine.janet` | `kernels/memory/test-forge-engine.janet` (78) |
+| K73 | Machine-client handshake / seal chain | Janet | Chain seal, deterministic order | `chain_seal_deterministic_order` | `kernels/memory/machine-handshake.janet` | `kernels/memory/test-machine-handshake.janet` (30) |
+| K82 | Buddy allocator | Janet | Disjoint aligned buddies coalesce | `disjoint_aligned_buddies_coalesce` | `kernels/memory/buddy-alloc.janet` | `kernels/memory/test-buddy-alloc.janet` (46) |
+| K86 | Immix GC heap | Janet | Collection reclaims unmarked only | `collection_reclaims_unmarked_only` | `kernels/memory/immix-gc.janet` | `kernels/memory/test-immix-gc.janet` (33) |
+| K87 | Silverback capability system | Janet | Rights never amplify | `rights_never_amplify` | `kernels/memory/capability-system.janet` | `kernels/memory/test-capability-system.janet` (51) |
+| K96 | Mutation validation gate (NASM, 8-point) | Janet | Pass iff checks 1, 2, 3, 8 | `pass_iff_checks_1_2_3_8` | `kernels/memory/mutation-validate-gate.janet` | `kernels/memory/test-mutation-validate-gate.janet` (18) |
+| K97 | Generation monotonicity helper | Janet | True iff after greater than before, signed | `true_iff_after_gt_before_signed` | `kernels/memory/generation-monotonic.janet` | `kernels/memory/test-generation-monotonic.janet` (10) |
+| K113 | Mutation gate + journal + rollback/replay | Janet | Accepted advances by 1, rejected unchanged | `accepted_advances_1_rejected_unchanged` | `kernels/memory/mutation-gate-journal.janet` | `kernels/memory/test-mutation-gate-journal.janet` (107) |
+| K114 | World construction, validation, allocation | Janet | Fresh ids increasing, get returns stored | `fresh_ids_increasing_get_returns_stored` | `kernels/memory/world-construction.janet` | `kernels/memory/test-world-construction.janet` (92) |
+| K115 | Canonical dump encoding + defensive restore | Janet | Decode–encode identity, restore reproduces | `decode_encode_identity_restore_reproduces` | `kernels/memory/dump-restore.janet` | `kernels/memory/test-dump-restore.janet` (161) |
+
+### 5.5 Constraints and proofs (`kernels/constraints/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K29 | Proof-cert validation + bitmask + cost model | Janet | Accepts only when verified | `validate_proof_cert_accepts_only_when_verified` | `kernels/constraints/proof-cert.janet` | `kernels/constraints/test-proof-cert.janet` (54) |
+| K30 | JIT ledger: hashing, signing, 8-gate append, JSONL, stats | Janet | Append increments generation by 1 | `append_increments_generation_by_1` | `kernels/constraints/jit-ledger.janet` | `kernels/constraints/test-jit-ledger.janet` (95) |
+| K31 | LTMS conflict resolution | Janet | Highest priority, then confidence | `highest_priority_then_confidence` | `kernels/constraints/ltms-conflict.janet` | `kernels/constraints/test-ltms-conflict.janet` (25) |
+| K32 | LTMS exponential confidence decay | Janet | Exponential confidence decay | `confidence_decay_exp` | `kernels/constraints/ltms-decay.janet` | `kernels/constraints/test-ltms-decay.janet` (27) |
+| K33 | LTMS subsumption transitive closure | Janet | Transitive closure of ancestors | `transitive_closure_ancestors` | `kernels/constraints/ltms-subsumption.janet` | `kernels/constraints/test-ltms-subsumption.janet` (27) |
+| K34 | LTMS rule-limit guard + complexity | Janet | Maximum 80 rules | `max_80_rules` | `kernels/constraints/ltms-rule-limit.janet` | `kernels/constraints/test-ltms-rule-limit.janet` (41) |
+| K76 | Bifrost policy decision | Janet | Decide valid, event agree | `decide_valid_event_agree` | `kernels/constraints/bifrost-policy.janet` | `kernels/constraints/test-bifrost-policy.janet` (89) |
+| K77 | Bifrost audit chain: CID / seal / DAG / WORM / verify | Janet | Event CID SHA-256, sealed, never overwritten | `event_cid_sha256_sealed_never_overwritten` | `kernels/constraints/bifrost-audit.janet` | `kernels/constraints/test-bifrost-audit.janet` (86) |
+| K78 | JIT compile policy: opt level + gas budget | Janet | Valid only if sealed, permitted, gas | `jit_valid_only_if_sealed_permitted_gas` | `kernels/constraints/jit-compile-policy.janet` | `kernels/constraints/test-jit-compile-policy.janet` (43) |
+| K118 | Lean proof-certificate codec (157-byte) | Janet | Deserialize–serialize identity | `deserialize_serialize_identity` | `kernels/constraints/proof-cert-codec.janet` | `kernels/constraints/test-proof-cert-codec.janet` (114) |
+| K119 | PL/I primitive-type validators + invariant checkers | Janet | Object ids 1 to max, generations increasing | `object_ids_1_to_max_generations_increasing` | `kernels/constraints/pli-validators.janet` | `kernels/constraints/test-pli-validators.janet` (172) |
+
+### 5.6 Runtime (`kernels/runtime/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K10 | Token-bucket rate limiter | Janet | Tokens bounded 0 to capacity | `tokens_bounded_0_to_capacity` | `kernels/runtime/rate-limiter.janet` | `kernels/runtime/test-rate-limiter.janet` (21) |
+| K11 | Search dedup + rank + snippet truncate | Janet | Dedup by doc id, sorted descending | `dedup_by_doc_id_sorted_desc` | `kernels/runtime/search-dedup.janet` | `kernels/runtime/test-search-dedup.janet` (20) |
+| K13 | Analytics aggregation | Janet | Docs by date, sum matches | `docs_by_date_sum_matches` | `kernels/runtime/analytics.janet` | `kernels/runtime/test-analytics.janet` (15) |
+| K15 | SSE broadcast + polling | Janet | One identical frame per live client | `one_identical_frame_per_live_client` | `kernels/runtime/sse.janet` | `kernels/runtime/test-sse.janet` (29) |
+| K35 | REPL command dispatch + history | Janet | History exactly parsed commands | `history_exactly_parsed_commands` | `kernels/runtime/repl-dispatch.janet` | `kernels/runtime/test-repl-dispatch.janet` (48) |
+| K36 | MCP tool dispatch + zod validation | Janet | Handler only on validated params | `handler_only_on_validated_params` | `kernels/runtime/mcp-dispatch.janet` | `kernels/runtime/test-mcp-dispatch.janet` (50) |
+| K37 | UUID v4 generation | Janet | RFC 4122 v4 shape | `rfc4122_v4_shape` | `kernels/runtime/uuid-gen.janet` | `kernels/runtime/test-uuid-gen.janet` (24) |
+| K38 | Emoji benchmark timing | Janet | Timing arithmetic exact | `timing_arithmetic_exact` | `kernels/runtime/emoji-bench.janet` | `kernels/runtime/test-emoji-bench.janet` (24) |
+| K45 | WebSocket frame codec | Janet | Round-trip identity, exact consumption | `roundtrip_identity_exact_consumption` | `kernels/runtime/websocket-codec.janet` | `kernels/runtime/test-websocket-codec.janet` (46) |
+| K48 | ICP state-drift detection | Janet | Drift iff hash mismatch | `drift_iff_hash_mismatch` | `kernels/runtime/icp-drift.janet` | `kernels/runtime/test-icp-drift.janet` (25) |
+| K50 | Repository metric aggregation | Janet | Totals equal sum, ranking deterministic | `totals_equal_sum_ranking_deterministic` | `kernels/runtime/repo-metrics.janet` | `kernels/runtime/test-repo-metrics.janet` (43) |
+| K63 | JIT HTTP gateway | Janet | Verify never valid (gateway rejects unverified) | `verify_never_valid` | `kernels/runtime/jit-gateway.janet` | `kernels/runtime/test-jit-gateway.janet` (18) |
+| K65 | GitLab webhook → ROBOB → Abzu → GitLab API | Janet | Token equality exact | `token_equality_exact` | `kernels/runtime/gitlab-webhook.janet` | `kernels/runtime/test-gitlab-webhook.janet` (68) |
+| K74 | Semantic passes router | Janet | Fixed pass order, allowed iff no violations | `fixed_pass_order_allowed_iff_no_violations` | `kernels/runtime/semantic-passes.janet` | `kernels/runtime/test-semantic-passes.janet` (34) |
+| K79 | Context hydrator | Janet | Get returns last hydrated, age non-negative | `get_returns_last_hydrated_age_nonneg` | `kernels/runtime/context-hydrator.janet` | `kernels/runtime/test-context-hydrator.janet` (27) |
+| K80 | Dialect compilers: EmojiScript / PoetCode / Scratch → SoulFunc | Janet | Sigil maps one-to-one in order | `sigil_maps_one_to_one_in_order` | `kernels/runtime/dialect-compilers.janet` | `kernels/runtime/test-dialect-compilers.janet` (78) |
+| K83 | Soul agent + bus | Janet | Shutdown irreversible, broadcast one per soul | `shutdown_irreversible_broadcast_one_per_soul` | `kernels/runtime/soul-agent.janet` | `kernels/runtime/test-soul-agent.janet` (34) |
+| K84 | Soul narrator | Janet | Total deterministic on seven kinds | `total_deterministic_on_seven_kinds` | `kernels/runtime/soul-narrator.janet` | `kernels/runtime/test-soul-narrator.janet` (19) |
+| K85 | SoulVM runtime + Cranelift JIT + bridge + genesis | Janet | Rights subset, gas 10 per instruction | `rights_subset_gas_10_per_instruction` | `kernels/runtime/soulvm-runtime.janet` | `kernels/runtime/test-soulvm-runtime.janet` (70) |
+| K124 | Remaining runtime kernels | Janet | BLAKE3 verify valid iff match | `blake3_verify_valid_iff_match` | `kernels/runtime/remaining-runtime.janet` | `kernels/runtime/test-remaining-runtime.janet` (135) |
+
+### 5.7 Transforms (`kernels/transforms/`)
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K12 | Tag frequency aggregation + set merge/remove | Janet | Merge tags distinct, first occurrence | `merge_tags_distinct_first_occurrence` | `kernels/transforms/tags.janet` | `kernels/transforms/test-tags.janet` (22) |
+| K14 | Hiccup HTML renderer + escaping | Janet | Escape `&` first, void no close | `escape_amp_first_void_no_close` | `kernels/transforms/hiccup.janet` | `kernels/transforms/test-hiccup.janet` (28) |
+| K17 | Form→knowledge compiler | Janet | Compile maps form structurally | `compile_maps_form_structurally` | `kernels/transforms/form-compiler.janet` | `kernels/transforms/test-form-compiler.janet` (19) |
+| K71 | Tag refinement + self-correction | Janet | Self-correct valid only when resolved | `self_correct_valid_only_when_resolved` | `kernels/transforms/tag-refinement.janet` | `kernels/transforms/test-tag-refinement.janet` (93) |
+| K75 | Claim guard / SGML + hedge check | Janet | Verified only when SGML complete | `verified_only_when_sgml_complete` | `kernels/transforms/claimguard.janet` | `kernels/transforms/test-claimguard.janet` (33) |
+| K105 | DSSSL synthesis kernel | Janet | First candidate binding to target | `first_candidate_binding_to_target` | `kernels/transforms/dsssl-synthesis.janet` | `kernels/transforms/test-dsssl-synthesis.janet` (39) |
+| K106 | DSSSL rule evaluator | Janet | Evaluation rule preserves context | `eval_rule_preserves_context` | `kernels/transforms/dsssl-rules.janet` | `kernels/transforms/test-dsssl-rules.janet` (31) |
+| K107 | Append synthesis + pseudo-Z3 validation | Janet | Append laws satisfied iff all examples | `append_laws_sat_iff_all_examples` | `kernels/transforms/append-synthesis.janet` | `kernels/transforms/test-append-synthesis.janet` (39) |
+| K120 | Clojure → EmojiScript compiler | Janet | Labels resolved, link replaces indices | `labels_resolved_link_replaces_indices` | `kernels/transforms/clojure-emojiscript.janet` | `kernels/transforms/test-clojure-emojiscript.janet` (84) |
+
+### 5.8 Algebra and lowering
+
+| ID | Kernel | Language | Mathematical operation | Invariant | Source | Test evidence |
+|---|---|---|---|---|---|---|
+| K44 | Deed validation V1–V8 | Janet | Valid iff V1–V8 pass | `valid_iff_v1_v8_pass` | `kernels/algebra/deed-validation.janet` | `kernels/algebra/test-deed-validation.janet` (63) |
+| K62 | TRS / φ orchestrator arithmetic | Janet | TRS sum, φ conjugate norm | `trs_sum_phi_conjugate_norm` | `kernels/algebra/trs-ruby.janet` | `kernels/algebra/test-trs-ruby.janet` (88) |
+| K72 | LiquidHaskell relational spec | Janet | Synthesize returns input only when well-formed | `synthesize_returns_input_only_when_wellformed` | `kernels/algebra/liquid-haskell.janet` | `kernels/algebra/test-liquid-haskell.janet` (70) |
+| K108 | Receipt signing + Lean certificate generation | Janet | Receipt hash, timestamp excluded | `receipt_hash_timestamp_excluded` | `kernels/lowering/receipt-signing.janet` | `kernels/lowering/test-receipt-signing.janet` (33) |
+| K109 | Receipt verification | Janet | All true iff five checks | `all_true_iff_five_checks` | `kernels/lowering/receipt-verification.janet` | `kernels/lowering/test-receipt-verification.janet` (15) |
+| K111 | Lean proof synthesizer (ASP trace → Lean 4 sketch) | Janet | No sorry, standard axioms only | `no_sorry_standard_axioms_only` | `kernels/lowering/lean-synthesizer.janet` | `kernels/lowering/test-lean-synthesizer.janet` (36) |
+
+### 5.9 Excluded and keep-intact
+
+| ID | Classification | Detail |
+|---|---|---|
+| K68, K69, K70 | Excluded | Injected worm runtime. Inventoried, never translated, never executed. Quarantined on branch `preserved/original-bridge`; excluded from the active runtime. No source in the active tree. |
+| K100 | Excluded-stub | EmojiScript native codegen. The original returns empty placeholder vectors. Kept as a stub; not a verified code generator. |
+| K116, K117, K123 | Keep-intact | Lean / Coq formal artifacts. Kept intact per directive; Janet does not replace them. No Janet module, no Janet test. |
+| K64 vs K41 | Undecided | Seal-chain consolidation (K64 GitLab WORM chain vs K41 SHA-256 hash-chain seal) needs an equivalence decision. Both verified independently; do not consolidate without evidence. |
+
+### 5.10 How kernels compose
+
+Representative kernels compose into complete computations through the contract gate. A proof certificate flows through K29 (validation) → K118 (157-byte codec) → K108 (signing) → K109 (verification): each step's postcondition implies the next step's precondition, and the chain is checked by `uc_composition_correct/1` in `proofs/grh-graph/uorw-compose.pl`. A Lisp program flows through K52 (parse) → K51 (evaluate) → K112 (step dispatch) → K81 (composition): K112's `deterministic_total_step_function` is one of the two kernel-verified contracts, so a composition rooted at K112 can seed a proof. A partition-number derivation flows through K110 (Euler recurrence) → K111 (Lean sketch): K111 refuses `:declared` sources and emits `partition_num_refines_euler`, citing the proved `partition_num_eq_partSum`, never the K110 contract as proved. The composition engine verifies `[k110, k111]` as a correct (tested) composition and correctly rejects the reversed `[k111, k110]` and the incompatible `[k88, k89, k124]`.
+
+---
+
+## 6. ZETA-MIRROR candidate catalog
+
+The ontology (`zeta-mirror.owl`) carries 1,494 RDF triples, 136 individuals, and 16 candidates. Its dependency graph has 13 strongly connected components and the condensed DAG topological order $[0, 1, 3, 4, 5, 7, 8, 9, 10, 11, 12, 2, 6]$. Three dependency cycles are recorded: ZM-01↔ZM-06, ZM-03↔ZM-08, ZM-05↔ZM-09. The historical oracle verdicts are ADMIT 10, REJECT 3, UNRESOLVED 3. The table distinguishes those verdicts from the independently established results in the last two columns: a historical ADMIT is a claim, not a proof, and a historical REJECT is a claim, not a refutation. Current evidence is what the proof kernels have established.
+
+| Candidate | Mathematical domain | Proposition | Computed result | Historical verdict | Current evidence | Proof source |
+|---|---|---|---|---|---|---|
+| ZM-01 | Information geometry / Quantum mechanics | Fisher–Rao metric $ds^2_{FR}(p) = \sum_i (dp_i)^2/p_i = 4\,ds^2_{S^{n-1}}(x)$ | F = 0.96896 (top fitness); unrestricted injectivity false | ADMIT | Positive-orthant injectivity proved; unrestricted injectivity refuted (`zm01_notInjective`, no axioms) | `proofs/formal/lean/ZMCandidates.lean` (`zm01_positiveInjective`, `zm01_notInjective`), receipt |
+| ZM-02 | Number theory / Semiconductor architecture | CRT: $\mathbb{Z}/M\mathbb{Z} \cong \prod \mathbb{Z}/m_i\mathbb{Z}$ for coprime $m_i$ | M = 948,892,238,557; (a+b) mod M = 1,111,111,110; inverses 353, 806, 379, 435 | ADMIT | **Kernel-verified** (Lean + Coq + Isabelle) | `proofs/formal/lean/ProofCertificateFixed.lean` (`zm02_reconstruction`, no axioms); `proofs/formal/coq/KernelCheckNew.v` (7 theorems, 7 receipts); `isabelle/UORW_Oracle.thy` (ORACLE-001/002) |
+| ZM-03 | Spectral graph theory / Statistical mechanics | Mixing time $t_{mix}(\epsilon) \leq \frac{1}{1-\lambda_2(P)} \ln\frac{1}{\epsilon\,\pi_{min}}$ | Spectral bound evaluated; no kernel proof | ADMIT | Unverified (needs Real/measure/graph theory) | — |
+| ZM-04 | Category theory / Functional programming | Kleisli composition associative: $(f \mathbin{>\!\!=>} g) \mathbin{>\!\!=>} h = f \mathbin{>\!\!=>} (g \mathbin{>\!\!=>} h)$ | Composition evaluated | ADMIT | Unverified; supporting lemma `comp_assoc_supporting` only | — |
+| ZM-05 | Tensor algebra / Emergent computational systems | Von Neumann entropy $S_{vN}(\rho_A) \leq \ln(\chi_{bond})$ for rank-$\chi$ MPS | Entropy bound evaluated | ADMIT | Unverified (needs Real/measure/graph theory) | — |
+| ZM-06 | Aerospace engineering / Information geometry | SLERP interpolation on the sphere | SLERP evaluated; F = 0.961564 | ADMIT | Unverified (needs Real/measure/graph theory) | — |
+| ZM-07 | Computational physics / Formal verification | Symplectic shear $\det(D\Phi_{dt}) = 1$; energy error $O(dt^2)$ | Shear determinants = 1 | ADMIT | Shear product proved; $O(dt^2)$ energy error unverified | `proofs/formal/lean/ZMCandidates.lean` (`zm07_shear_product`), receipt |
+| ZM-08 | Cryptography / Spectral graph theory | Ramanujan bound $\|\lambda_i(A)\| \leq 2\sqrt{d-1}$ | Eigenvalue bound evaluated | ADMIT | Unverified (needs Real/measure/graph theory) | — |
+| ZM-09 | Civilian tactical logistics / Spectral graph theory | Max-flow min-cut | Flow/cut equality evaluated | ADMIT | Unverified (needs Real/measure/graph theory) | — |
+| ZM-10 | Formal verification / Distributed intelligence | Quorum intersection $N \geq 3f+1 \Rightarrow \|Q_1 \cap Q_2\| \geq f+1$ | Corrected quorum: N = 3f+1 | ADMIT | Corrected version proved; original $N \geq 3f+1$ refuted with explicit counterexample | `proofs/formal/lean/ZMCandidates.lean` (`zm10_corrected`, `zm10_counterexample`, `zm10_original_false`), receipt |
+| ZM-11 | Number theory / Proof-of-work optimization | $\Pr[\mathrm{SHA256}(\gamma_k \mathbin{\Vert} \mathrm{nonce}) < T] \neq T/2^{256}$ | Count proved | REJECT | Count proved (`zm11_count`) | `proofs/formal/lean/ZMCandidates.lean` (`zm11_count`), receipt |
+| ZM-12 | Quantum mechanics / Authorized cryptocurrency mining | $T_{quantum} = O(\log N)$ for unstructured search | $\log_2/\sqrt{\ }$ separation proved | REJECT | Separation proved; full BBBV unverified | `proofs/formal/lean/ZMCandidates.lean` (`zm12_separation`, no axioms), receipt |
+| ZM-13 | Mathematical puzzles / Tensor algebra | $\mathrm{rank}(T) = \max\,\mathrm{slice\_rank}(T)$ for all 3-tensors | Strassen slice-rank 4 vs rank 7 | REJECT | Conditional refutation proved | `proofs/formal/lean/ZMCandidates.lean` (`zm13_refutation`), receipt |
+| ZM-14 | Number theory / Quantum mechanics | Hilbert–Pólya: $\mathrm{Spec}(H_\zeta) = \{\gamma_k : \zeta(\tfrac12 + i\gamma_k) = 0\}$, $H_\zeta = H_\zeta^*$ | No operator manufactured | UNRESOLVED | **Unresolved.** No theorem claimed; no imported RH theorem asserted to prove its existence | — |
+| ZM-15 | Cryptography / Formal verification | $(P \neq NP) \Rightarrow \exists$ one-way function $f$ | Contrapositive proved | UNRESOLVED | Contrapositive proved (`zm15_contrapositive`, no axioms); claimed direction $P \neq NP \Rightarrow$ OWF unresolved | `proofs/formal/lean/ZMCandidates.lean` (`zm15_contrapositive`), receipt |
+| ZM-16 | Emergent computational systems / Distributed intelligence | Exists $p_c(G)$ separating consensus vs fragmentation under adversarial drift | Threshold not established | UNRESOLVED | **Unresolved.** No theorem claimed | — |
+
+Unresolved hypotheses remain unresolved. ZM-14 (Hilbert–Pólya) and ZM-16 have no theorem claimed for them anywhere in the repository, and the system does not present the Riemann hypothesis as solved. ZM-15's claimed direction (P≠NP implies a one-way function) is unresolved; only its contrapositive is proved. The composition engine treats ZM-14 as the prime synthesis target and ZM-11/12/13 as refuted, never as premises.
+
+---
+
+## 7. The imported GRH mathematical corpus
+
+The imported corpus is `proofs/grh-compact/`, 807 Lean source files, pinned at upstream revision `72fead102f663d5c7a407964a13dc0cf9d977207`, preserved as-is under its original Apache 2.0 license. It is an import, not a proof: the corpus pins Lean v4.35.0 (not installed) and Mathlib revision `56a00585` (not fetched), and building it needs roughly 24 GB of RAM against a host with about 7 GB. It is **unverified by kernel** in this repository. What the system does with it is index it.
+
+**Declaration indexing.** `kernels/data/grh-theorem-data.janet` (14,021,132 bytes) holds 10,957 declaration records. The name-keyed graph has 10,933 unique declaration identifiers (10,957 records collapse to 10,933 unique theorem IDs; 24 duplicate names, whose distinct declaration locations are preserved). Declaration kinds: lemma 7,088; definition 2,131; theorem 14; abbrev 779; instance 694; class 86; structure 162; inductive 3. Proof styles: term 6,926; tactic 3,768; none 263. Axiom mentions across the corpus: `Quot.sound` 5, `propext` 1, `Classical.choice` 0, `sorry` 0.
+
+**Dependency extraction.** `proofs/grh-graph/gen-graph.janet` extracts 70,573 dependency edges (70,563 non-self `depends_on` edges plus 9 self-references), with 157,817 unresolved references. This is **source-level** dependency extraction: it reads the names a declaration's source text references. It is not elaborated proof-kernel dependency: the kernel's elaborated dependency graph (which declarations a proof term actually depends on after elaboration) is a different object, and it is not computed here. The distinction is recorded in `proofs/grh-graph/REPORT.md` and matters for any claim about what a theorem depends on.
+
+**Graph representation and retrieval.** The graph is stored as ISO Prolog facts (`proofs/grh-graph/theorem-graph.pl`, 9,793,615 bytes, loads under SWI-Prolog exit 0), a DOT file (`proofs/grh-graph/theorem-graph.dot`, 7,344,591 bytes), and a subgraph (`proofs/grh-graph/theorem-graph-subgraph.dot`, 82 nodes). Per-seed closures from the GRH seeds are [8596, 8597, 8594, 8596, 8598]; their union is 8,603. Dependency depth: maximum 20, mean 10.716. Tarjan SCCs: 9,214, of which 2 are nontrivial; the largest SCC has 1,738 nodes (the GRH core). The seed `Main.riemannHypothesis` depends on `New.Main.New.grh` and `New.Main.New.zeta_zeros_on_line`; the name `RiemannHypothesis` is not defined in the corpus and correctly stays unresolved.
+
+**Theorem-constrained reduction.** The unconstrained corpus (10,957 declarations) reduces to 6,858 survivors under the theorem constraint (branching 6.4429 → 5.0357). Interlocked with the ZETA-MIRROR oracle (10,973 combined), the reduction is 6,868 survivors, 3 open, 4,102 pruned. This is a measurable reduction in the search space, not a proof of anything about the Riemann hypothesis. The honest statement, recorded in `proofs/grh-graph/REPORT.md`: actual mathematical relationships, traversal, measurable reduction, and 7 kernel-verified arithmetic identities — but no new formally proved theorem about Hilbert–Pólya, spectral correspondence, or trace identities. Those candidates carry hypotheses, references, unresolved obligations, numerical evidence, and centrality ranks only.
+
+**Attribution and licensing.** The corpus is an imported mathematical corpus, preserved as-is. Its upstream license is Apache 2.0. It is distinct from the repository's own AGPL-3.0-only code: the GRH corpus files carry their original Apache 2.0 attribution and are exempt from the AGPL header gate. Imported mathematical statements are not independently kernel-checked proofs; the only kernel-checked results about the corpus are the 7 arithmetic identities and the declaration-index checks (68/68 independent checks on the extraction).
+
+---
+
+## 8. Racket formal concept lattice
+
+The lattice is implemented in Typed Racket (Racket 8.10) under `lattice/`. It is the computational foundation of the invariant search, not a visualization layer: the type checker guarantees exhaustiveness of the classification and termination of the closure, and the bitset representation keeps every word a non-negative fixnum. Twelve files are maintained on main:
+
+| File | Lines | What it is |
+|---|---|---|
+| `lattice/lattice.rkt` | 174 | Inductive constraints, bitwise Galois closure, sparse Jaccard similarity, spectral power iteration. Defines `WORD-MASK` ($2^{60}-1$), `classify-inductive`, `popcount`, `words-for`, `extent-down`. Exports the classification and closure primitives. |
+| `lattice/next-closure.rkt` | 172 | Ganter's NextClosure enumeration in lectic order, plus the fused `close-intent!`: a flat $G \times W$ fixnum arena, single sequential scan, zero heap allocation. Exports `close-intent!` and `WORD-MASK`. |
+| `lattice/hasse.rkt` | 131 | Cover-edge extraction (`hasse-covers`, lectic-bounded one-pass), `CoverEdge`/`ContradictionRule`/`LatticePartition` structs, `concept-violation`, `prune-contradictions`, `boundary-contradictions`. |
+| `lattice/lexlean-chain.rkt` | 483 | The full chain in a single file: classification, closure, concepts, Hasse edges, spectral weights, with a zero-allocation `next-intent!` reusing pre-allocated buffers. |
+| `lattice/compiler_manifest.rkt` | 160 | Geometric proof-carrying tensor compiler manifest: 7 isolated tensor sources as `SourceModule` structs, 6-bit invariant masks, `TensorSig`, `CertifiedRewrite`/`RejectedRewrite`, and `verify-contraction-rewrite`, the inductive meet gate. |
+| `lattice/lexlean-ats.dats` | 621 | ATS2 dependent-typed lattice + tensor layer (see below). Compiles with `patscc` exit 0. |
+| `lattice/qlb-lemmas.rkt` | 163 | The authoritative canonical QLB lemma table: 93 rows (QLB-001..QLB-093), each with kind, source repository, revision, invariant mask, and LCF theorem reference where present. |
+| `lattice/qlb.rkt` | 207 | QLB lattice operations: FCA context over the 93 lemmas, concept enumeration, Hasse edges, spectral ranking. |
+| `lattice/test-lattice.rkt` | 80 | Smoke tests for the lattice and the fused `close-intent!`. Exit 0, 0 failures. |
+| `lattice/test-hasse.rkt` | 83 | Tests for cover extraction, contradiction pruning, boundary edges. Exit 0, 0 failures. |
+| `lattice/test-qlb.rkt` | 133 | Tests for the QLB lattice: 93 lemmas, 43 concepts, 93 Hasse edges. Exit 0, 0 failures. |
+| `lattice/lexlean-ats-tensor-bad.dats` | 30 | Negative test: a tensor contraction with mismatched dimensions (512 ≠ 1024). Correctly rejected by `patscc`. |
+
+**Exported interfaces.** `lattice.rkt` exports `classify-inductive` (claim → `VerifiedIssue` | `TrackedIssue` | `BotTrash`), `WORD-MASK`, `popcount`, the Galois closure operators, Jaccard similarity, and the spectral power iteration. `next-closure.rkt` exports `close-intent!` (arena, G, W, candidate intent → closed intent, in place) and `next-closure` (lectic enumeration). `hasse.rkt` exports `hasse-covers`, `concept-violation`, `prune-contradictions`, and `boundary-contradictions`. `lexlean-chain.rkt` exports the full chain as a single callable pipeline. `compiler_manifest.rkt` exports `verify-contraction-rewrite` and the source-module table. `qlb.rkt` exports the QLB concept lattice and Hasse edges over the 93-row table.
+
+**The invariant mask representation.** A lemma's invariant mask is a 6-bit word (Section 4.6): bit 0 linearity, bit 1 symmetry, bit 2 rank-preserving, bit 3 norm-preserving, bit 4 group-equivariant, bit 5 contraction-associative. Only 3 of the 93 QLB rows carry a nonzero mask: QLB-090 = 33 (bits 0+5), QLB-091 = 4 (bit 2), QLB-092 = 32 (bit 5). The other 90 rows carry mask 0, meaning "no 6-bit tensor invariant recorded for this row in the seed corpus", not "this lemma has no invariants".
+
+**Registered compatibility versus semantic proof.** A mask comparison establishes *compatibility* between registered invariant sets: two operations can compose when their masks' meet covers the required mask. It does not prove that either operation preserves its invariants. A certified FCA bit is earned only by an LCF theorem (`lisp/uor_lcf_kernel.lisp`): 4 rows (QLB-090..QLB-093) carry an `lcf-thm`, and those theorems are about the Boyer-Moore applicative model, not about external tensor implementations. The mask is the gate; the theorem is the proof.
+
+**The Hasse diagram.** The lattice diagram for the LexLean extraction is `proofs/formal/lexlean-lattice.svg`. The QLB Hasse diagram (43 concepts, 93 edges) is generated by `lattice/qlb.rkt` and `lattice/hasse.rkt` from the 93-row table.
+
+**ATS2.** `lattice/lexlean-ats.dats` (621 lines) is the dependent-typed counterpart: `dataprop VALID_ISSUE` with the $(1,0)$ case uninhabited, `prfun absurd_bot`, proof erasure to zero bytes, linear views `absview`/`array_v` over a memory-mapped buffer, and the tensor layer with compile-time dimensions (`mat_sig (r, c)`), the e8 instance $(64 \times 1024) \times (1024 \times 4096) \to (64 \times 4096)$, linear buffer ownership, and the exact-arithmetic contract. `patscc` exit 0. The negative test `lattice/lexlean-ats-tensor-bad.dats` (512 ≠ 1024) is correctly rejected.
+
+---
+
+## 9. Common Lisp LCF proof kernel
+
+`lisp/uor_lcf_kernel.lisp` is a Common Lisp implementation of a Milner-style LCF theorem kernel (SBCL 2.2.9, exit 0). It is the trust boundary between a mask comparison and a proof.
+
+**Applicative model.** The kernel models the Boyer-Moore applicative computation: `rust-exact-accum` (exact accumulation) and `rust-encode-wrap` (encoding modulo $2^w$) describe the arithmetic of the tensor implementations as total functions over words. The model is applicative — no state, no mutation — so its properties are equations, and equations are what the kernel proves.
+
+**Theorem representation.** A theorem is an abstract type `thm`. The constructor `%make-thm` is **not exported**: the only way to obtain a `thm` is through the kernel's inference rules. This is the Milner soundness boundary — code outside the kernel cannot forge a theorem, because it cannot call the constructor.
+
+**Inference rules.** The kernel provides the standard LCF rules (assumption, modus ponens, generalization, instantiation, and the definitional equalities of the applicative model), an Automath telescope checker for dependent contexts, and a certified FCA lowering that maps a proved theorem to its invariant-mask bits. Each rule returns a `thm` only when its premises are `thm`s, so every theorem carries its full derivation.
+
+**Theorem construction and proof provenance.** A theorem is constructed by applying rules; its provenance is the derivation tree, recorded with the theorem. The kernel records which rules were used and which axioms (if any) were assumed, so a theorem's trust basis is inspectable.
+
+**Implemented theorem results.** The kernel proves, over the Boyer-Moore applicative model:
+
+| Theorem | Proposition |
+|---|---|
+| `CONTRACTION-ASSOC` (UOR-MATMUL-E8) | Tensor contraction is associative: $(A \otimes B) \otimes C = A \otimes (B \otimes C)$ over the exact e8 arithmetic. FCA mask 33 (bits 0 and 5). |
+| `BIT-EXACT-LUT` (HOLOGRAM-LUT-U8, 256) | The 256-entry lookup table is bit-exact: the table value at each index equals the specified function value. FCA mask 4 (bit 2). |
+
+Demo (SBCL exit 0): `UOR-MATMUL-E8 -> FCA #b100001 (33)`, `HOLOGRAM-LUT-U8 -> #b000100 (4)`; `e8 -> e8 :CERTIFIED`, `e8 -> lut :BOT-TRASH` (lost `#b100001`).
+
+**Trust boundary.** The kernel proves theorems **about the mathematical model** (the Boyer-Moore applicative functions). It does not prove theorems about external tensor implementations: the Hologram, UOR-Matmul, and UOR-R4 sources are not present in this repository, so no theorem here is a theorem about their code. The LCF theorems are the semantic proof that *the model* preserves the invariants; the Racket mask comparison is the compatibility check that *the registered sets* agree. A certified FCA bit is earned only by an LCF theorem, never by a mask alone.
+
+---
+
+## 10. Quantum Lemma Brain
+
+The Quantum Lemma Brain (QLB) is a quantum-addressable index over the same lattice the rest of the system uses. It takes the 93-row lemma table, builds a formal concept lattice over it, assigns each row a reversible QROM address, and answers invariant-mask queries by Grover amplitude amplification. Everything is simulated exactly; nothing runs on quantum hardware.
+
+### 10.1 Pipeline
+
+```mermaid
+flowchart LR
+    EXTRACT["Extracted records<br/>audit/qlb-extraction.md<br/>93 lemma rows, 19 attributes"] --> FCA["FCA concepts<br/>lattice/qlb.rkt<br/>43 concepts, 93 Hasse edges"]
+    FCA --> ADDR["Canonical addresses<br/>row ordinal 0..92<br/>7 address qubits"]
+    ADDR --> QROM["QROM<br/>qlb/qrom.qasm<br/>1,220 gates"]
+    QROM --> ORACLE["Mask oracle<br/>qlb/oracle.qasm<br/>2,370 gates"]
+    ORACLE --> GROVER["Grover search<br/>qlb/grover.qasm<br/>7 iterations, 18,426 gates"]
+    GROVER --> SIM["Exact simulation<br/>qlb/simulator.rkt<br/>sparse state vector"]
+    SIM --> LEAN["Lean + Coq<br/>QLBCircuit.lean/.v<br/>QROM design properties"]
+```
+
+**Extraction.** Part 1 (`audit/qlb-extraction.md`, `lattice/qlb-lemmas.rkt`) records 93 lemma rows: 60 rows from the invariant extraction plus 33 rows found in the QLB pass (QLB-061..QLB-093), including the 7 manifest source modules (QLB-083..QLB-089) and the LCF-model rows (QLB-090..QLB-093). Each row carries a kind, a source repository, a revision, a 6-bit invariant mask, and an LCF theorem reference where present. The five kinds are: (a) implemented behavior, (b) documented claim, (c) proposed milestone, (d) measured result, (e) kernel-verified proposition; a sixth code, undetermined, marks rows whose kind could not be established. There are 19 FCA attributes.
+
+**FCA concepts.** `lattice/qlb.rkt` builds the formal context over the 93 rows and 19 attributes: 43 concepts, 93 Hasse edges (`lattice/test-qlb.rkt` exit 0, 0 failures).
+
+**Row ordinal versus concept index.** The QROM address is the **row ordinal** 0..92 (7 qubits), not the FCA concept index. The concept index is not unique per row: 93 lemmas share only 29 distinct concept indices (range 7..41). A QROM needs one address per stored row, so the ordinal is the address, and the canonical concept index is carried *in* the payload (data bits 6..11). The lookup still returns it: ordinal → data word. No lemma identity is lost.
+
+### 10.2 Reversible lookup operator
+
+The QROM implements the reversible lookup
+
+$$U_L |i\rangle |y\rangle = |i\rangle |y \oplus L_i\rangle$$
+
+where $|i\rangle$ is the 7-bit address register, $|y\rangle$ is the 19-bit data register, and $L_i$ is the 19-bit data word stored at ordinal $i$. The operator is its own inverse ($U_L^2 = I$), so the lookup is uncomputed by applying it again (QROM-dagger).
+
+**Registers (27 qubits total).**
+
+| Register | Qubits | Contents |
+|---|---|---|
+| `addr` | 7 | Row ordinal 0..92. Padding ordinals 93..127 carry no row. |
+| `data` | 19 | 6-bit invariant mask + compact lemma payload (below). |
+| `flag` | 1 | Oracle phase-marking ancilla. Set iff the stored mask contains the required bits; returned to $\|0\rangle$ by the oracle. |
+
+**Data word (19 bits, bit 0 least significant).**
+
+| Bits | Field | Encoding |
+|---|---|---|
+| 0..5 | invariant mask | 0 linearity, 1 symmetry, 2 rank-preserving, 3 norm-preserving, 4 group-equivariant, 5 contraction-assoc |
+| 6..11 | concept-index | Canonical FCA address (7..41) |
+| 12..14 | kind code | a=0, b=1, c=2, d=3, e=4, undetermined=5 |
+| 15..17 | repo code | lexlean=0, lexlean-mcp=1, prismpm=2, compression=3, hologram=4, uor-matmul=5, uor-r4=6 |
+| 18 | lcf-certified flag | 1 iff an `lcf-thm` is present |
+
+Example: ordinal 89 = QLB-090 (uor-matmul-e8 certified op), data word **432737** = mask 33 + concept $41 \ll 6$ + kind b(1) $\ll 12$ + repo uor-matmul(5) $\ll 15$ + lcf(1) $\ll 18$.
+
+**Invariant predicate and phase oracle.** The required mask is 33 = bits 0 + 5 (linearity + contraction-associativity), the manifest's `req-exact-contraction`. The oracle matches a row iff $(\mathrm{mask} \mathbin{\&} 33) = 33$. It is implemented as `ccx data[0], data[5], flag; z flag; ccx data[0], data[5], flag;` — the flag is set iff the stored mask contains both required bits, the Z flips the phase of exactly that branch, and the second `ccx` returns the flag to $|0\rangle$.
+
+### 10.3 Circuit resources
+
+All three circuits are genuine OpenQASM 3.0 (`OPENQASM 3.0;`, `include "stdgates.inc";`). Counts and depth were measured twice independently (once by the generator from its emitted gate lists, once by the simulator re-parsing the `.qasm` files) and agree exactly.
+
+| Circuit | Gates | Depth | Toffoli estimate | Qubits | Source |
+|---|---|---|---|---|---|
+| `qlb/qrom.qasm` | 1,220 | 660 | 4,631 | 27 | `qlb/qrom.qasm` |
+| `qlb/oracle.qasm` | 2,370 | 1,266 | 9,264 | 27 | `qlb/oracle.qasm` |
+| `qlb/grover.qasm` | 18,426 | 9,921 | 69,556 | 27 | `qlb/grover.qasm` |
+
+**QROM construction.** One lookup is 421 `ctrl(7) @ x` + 726 X-wrap gates = 1,147 gates, depth 606. There are 421 set bits over the 93 rows' 19-bit data words. Address preparation is an exact uniform superposition over valid ordinals 0..92 only, by recursive interval split with controlled-Ry rotations (73 gates); padding ordinals 93..127 have exactly zero amplitude. Diffusion reflects about the *prepared* state ($D = A(2|0\rangle\langle0| - I)A^\dagger$), not about the full-register uniform state, so padding stays zero through all 7 Grover iterations (measured total padding probability $3.08 \times 10^{-33}$, i.e. float zero). Diffusion per iteration is 161 gates. `grover.qasm` is prep + 7 × (QROM + oracle + QROM-dagger + diffusion) + final QROM + measure.
+
+**Toffoli accounting (derived, not separately simulated).** Each `ctrl(7) @ x` = 11 Toffolis with 5 reusable workspace ancillas ($2k-3$ for $k$ controls); each `ctrl(6) @ z` = 11 Toffolis; each `ccx` = 1 Toffoli. One lookup = $421 \times 11 = 4{,}631$ Toffolis; `grover.qasm` total = $6{,}315 \times 11 + 7 \times 11 + 14 = 69{,}556$ Toffolis. The 5 workspace ancillas are a decomposition-level requirement only; the simulated register has 27 qubits.
+
+**Ancillary uncomputation.** The flag ancilla is returned to $|0\rangle$ exactly (measured $P(\mathrm{flag}=1) = 0.0$). QROM-dagger uncompute check: $P(\mathrm{data}=0) = 0.999999999999999$ (expected 1.0; the difference is float rounding). The Alloy model confirms uncomputation is not free: a lookup that does not explicitly zero its ancillae leaves them non-zero, and a non-zero ancilla is a failed lookup.
+
+### 10.4 Grover search and measurement
+
+Classical exhaustive lookup (same run, independent of any circuit): matches = ordinals **(89)** only. **M = 1 of N = 93.** (QLB-091 mask 4 and QLB-092 mask 32 do not contain bit 0, so they do not match; all other rows have mask 0.)
+
+$$\sin^2\theta = M/N = 1/93 = 0.010752688172043012, \qquad \theta = \arcsin\sqrt{1/93} = 0.10388190810277721\ \mathrm{rad}$$
+
+$$k_{opt} = \mathrm{round}\left(\frac{\pi}{4\theta} - \frac12\right) = \mathrm{round}(7.0587\ldots) = 7\ \mathrm{iterations}$$
+
+Predicted $P(\text{success after 7 iterations}) = \sin^2(15\theta) = 0.999842061100267$. Predicted $P(\text{each unmarked ordinal}) = (1 - 0.999842061100267)/92 = 1.7167271710112437 \times 10^{-6}$.
+
+**Measured** (`qlb/simulator.rkt`, exact sparse state-vector simulator, exit 0, 1.46 s for the Grover run):
+
+| Quantity | Measured | Predicted | Difference |
+|---|---|---|---|
+| P(ordinal 89) | 0.9998420611002559 | 0.999842061100267 | $1.1 \times 10^{-14}$ |
+| P(each unmarked ordinal) | ≈ 1.716727171012e-6 | 1.7167271710112437e-6 | ~$1 \times 10^{-18}$ |
+| Top address | 89 | 89 | — |
+| Padding ordinals 93..127 total probability | $3.08 \times 10^{-33}$ | 0 | float zero |
+| Flag ancilla P(flag=1) | 0.0 | 0 | — |
+| QROM data check | max deviation 0.0; wrong-data probability 0 | 0 | — |
+
+The simulator is validated by `racket simulator.rkt --self-test` (exit 0, 25/25 checks PASS): Bell state, Ry(π)|0⟩ = |1⟩, Toffoli truth table (all 8 inputs), controlled-Ry, range preparation over [0,5) in 3 qubits, small Grover N=4 M=1 (1 iteration → P(marked) = 1 exactly), and a parser round-trip. Every check compares the sparse engine against an independent dense reference engine and against analytic values, to $< 10^{-12}$.
+
+**Circuit diagram** (structure of `qlb/grover.qasm`):
+
+```
+addr[0..6]  ──[ prep: uniform over 0..92 ]──┬──[ QROM ]──[ oracle ]──[ QROM† ]──[ diffusion ]── ×7 ──[ QROM ]── measure
+data[0..18] ──[      |0>                  ]──┴──[ QROM ]──[ oracle ]──[ QROM† ]──[           ]────── ×7 ──[ QROM ]── measure
+flag        ──[      |0>                  ]─────[        ]──[ ccx,z,ccx ]──[        ]──────────────── ×7 ──[      ]── (returns |0>)
+```
+
+Each Grover iteration is QROM (load $L_i$ into `data`), oracle (phase-flip the matching branch via `flag`), QROM-dagger (uncompute `data` to $|0\rangle$), diffusion (reflect about the prepared state). The final QROM loads the data word for the measured address.
+
+### 10.5 Classical versus simulated quantum lookup
+
+| | Classical exhaustive lookup | Quantum (Grover, 7 iterations) |
+|---|---|---|
+| Match set | {ordinal 89} (QLB-090, uor-matmul-e8, mask 33, LCF thm `contraction-assoc`) | {ordinal 89} — identical set |
+| P(returning the match) | 1.0 (scan finds it deterministically) | 0.9998420611002559 |
+| P(missing the match) | 0.0 | 0.0001579388997441, spread over the 92 unmarked ordinals at ~1.7e-6 each |
+| Work | 93 mask comparisons (6-bit AND + compare each) | 18,426 gates, depth 9,921, 27 qubits, Toffoli estimate 69,556 |
+
+**No quantum advantage is claimed — the opposite is measured.** At this scale the classical lookup (93 six-bit comparisons) is vastly cheaper than the quantum circuit. Grover's quadratic speedup is asymptotic and does not pay at N = 93 with a QROM that costs 4,631 Toffolis per lookup; the lookup construction dominates the circuit. This is a correctness and resource-accounting exercise, not a performance claim. The quantum result is a high-probability retrieval; the classical result is exact.
+
+**Formal status.** Lean `proofs/formal/lean/QLBCircuit.lean` (exit 0, no sorry) proves generic QROM-design properties: the lookup correctness (`lookup_correct`, no axioms) and the Grover iteration count as the integer square root of N/M. Coq `proofs/formal/coq/QLBCircuit.v` (exit 0, zero axioms, 10× "Closed under the global context") proves the same design properties. The Grover success-probability bound (`groverSuccessBound`) is a **labelled conjecture** in both files: proving it needs real analysis of the Grover rotation (sin/cos over ℝ), which is not available without Mathlib. Do not cite these files as proving the Grover success probability. Picat and Prolog agree exactly (2 success + 4 rejected). Alloy gives 8 verdicts (SAT a, b, c + ShowComposition; UNSAT d, e, f, g), re-run exit 0. A gate-level conformance check between the landed `.qasm` circuits and the Lean generic QROM formalization has not yet been done.
+
+---
+
+## 11. Functional-logic synthesis
+
+### 11.1 ISO Prolog theorem graph
+
+The theorem graph (`proofs/grh-graph/theorem-graph.pl`, 9,793,615 bytes) is the GRH corpus as ISO Prolog facts: `depends_on/2` edges, declaration kinds, seed closures, and SCC membership. It loads under SWI-Prolog 9.0.4, exit 0. Relational traversal is by Horn clauses: transitive closure, prerequisite resolution, and cycle detection (Tarjan SCCs) are all derived from the facts, not stored. The graph is read-only for the composition engine: `proofs/grh-graph/uorw-compose.pl` consults it and never modifies it.
+
+The embeddings (`proofs/grh-graph/uorw-embeddings.pl`) are a deterministic sparse embedding over the same graph: lexical features 0..255, structural features 256..511, hash $h \leftarrow (131 \cdot h + \mathrm{code}) \bmod 65521$, seed 17 for coordinate, seed 37 for sign, input `"namespace:token"` with `u:`/`b:` prefixes, sparse signed vectors, cosine similarity, `ue_rank` over pools, and cycle-safe BFS closure that keeps cyclic nodes present. It embeds the 16 ZM candidates and keeps the original ZETA-MIRROR metadata separate from the lexical vectors.
+
+The embedding status is stated factually: `REFERENCE_COMPARE=FAIL` stands. The reference comparison mismatches on 5 of 16 candidates (ZM-01, ZM-05, ZM-06, ZM-11, ZM-13), each a pure sign flip on a single coordinate, with no identifiable trigger inside the settled sign rule. The sign rule (seeds 17 and 37, modulus 65521, even-positive/odd-negative parity) is settled and is not changed. A verified encoding fix (insert `:- encoding(utf8).` as line 4 of `proofs/grh-graph/uorw-embeddings.pl`) collapses ZM-06 from 7 diffs to 1; it has not been applied to the real file. The embeddings rank candidates; they never admit them.
+
+### 11.2 The composition engine
+
+`proofs/grh-graph/uorw-compose.pl` (1,076 lines) implements relational composition over the graph and the contracts:
+
+- **Unification** (`uc_unify`) with occurs check — `X = f(X)` is rejected.
+- **Capture-avoiding substitution** (`uc_subst`) — substitution renames bound variables.
+- **Bidirectional resolution** (`uc_resolve`) over `lit(pos/neg, Atom)` clauses.
+- **Anti-unification** (`uc_anti_unify`) — least general generalization.
+- **Bounded equational rewriting** (`uc_rewrite`).
+- **Abduction** (`uc_abduce`) — given a goal and a theory, find the missing premises.
+- **Grammar-based synthesis** (`uc_synthesize`) over sorts `expr`/`prop`/`op`/`set`.
+- **Novelty checking** (`uc_novel`) — a composed proposition is novel only if it is not already in the graph.
+- **Retrieval** via `ue_rank` — heuristics only, never part of a derivation tree.
+- **Status tracking** (`uc_prop_status`) — every proposition is `unchecked`, `z3-checked`, or `kernel-checked`.
+- **Recursive reuse** (`uc_proved/1`) — kernel-checked propositions are reusable premises.
+- **Emission** — SMT-LIB2 (`uc_to_smt`, `uc_write_smt`) and Lean/Coq/Isabelle skeletons (`uc_to_formal`).
+
+The engine consults `proofs/grh-graph/uorw-contracts.pl` (line 66). `uc_seed_contract_foundations/0` seeds only the kernel-verified invariants into `uc_proved/1`. `uc_premise_allowed/2` is true only for kernel-verified premises. A guard blocks marking tested or declared invariants as kernel-checked. `uc_record_synthesis` records synthesized artifacts as `declared`. `uc_refines/2` is false without an `artifact_spec/2`.
+
+### 11.3 Generated derivation traces
+
+`uc_demo` (MaxDepth=4, MaxNodes=200, seeded from ZM-14, closure [ZM-03, ZM-08, ZM-14]) produces three derivations:
+
+- **trace_identity — COMPOSED.** Nodes 1, 0 open hypotheses. $\mathrm{Tr}(\varphi^C) = \mathrm{fib}(C) + 2\cdot\mathrm{fib}(C-1)$. Confirmed NOVEL. SMT written to `uc-trace-phi3.smt2`. Z3 on the emitted SMT (trace identity, n=3) returns `unsat` — the identity holds for that instance. That is not a formal proof; the status stays `unchecked`.
+- **hilbert_polya_rh — CONJECTURE.** Nodes 4. Open hypotheses: $[\mathrm{hilbert}(h_\zeta), \mathrm{selfadj}(h_\zeta), \mathrm{eq}(\mathrm{spec}(h_\zeta), \mathrm{set}(A, \mathrm{zeta\_zero}(\rho(A))))]$. The third hypothesis stays a flat open hypothesis instead of a nested ZM-14 derivation; the derivation is still correct and honest as a conjecture.
+- **cubic_ramanujan — CONJECTURE.** Nodes 4. Open hypotheses: $[\mathrm{connected}(g_3), \mathrm{nonbipartite}(g_3), \mathrm{regular}(g_3, 3)]$.
+
+### 11.4 Picat
+
+Picat (`kernels/symbolic/qlb-search.pi`, 323 lines) composes retrieved lemmas, by canonical address, into candidate mathematical derivations, under contract compatibility and the LCF-thm-as-premise rule. Pattern matching, tabling, and constraint solving drive the composition: the search space is contracted through established invariants, so a branch that violates a kernel-verified invariant is pruned before it is explored.
+
+The rule, stated in the file: a lemma is usable as a **premise** in a derivation only if it carries an LCF theorem or is `kernel_verified`; tested and declared lemmas are usable as **constraints**, never as premises. The file works from the 2 LCF-certified operations in `lisp/uor_lcf_kernel.lisp` (the `CONTRACTION-ASSOC` theorem earning FCA bits `#b100001` = 33, and the `BIT-EXACT-LUT` theorem earning `#b000100` = 4), the 2 kernel-verified contracts in `proofs/grh-graph/uorw-contracts.pl` (k66 `ref_001`, k112 `det_001`, with Lean receipts), and tested contracts (k110, k111, k51, k52, k114) plus kind-(a) implemented rows, usable as constraints only. Masks for the two LCF operations are LCF-earned; masks for contract and corpus lemmas are seed-corpus-assigned claim masks, never LCF-earned. A mask alone earns nothing.
+
+Picat and Prolog agree exactly on the QLB composition (2 success + 4 rejected, `audit/qlb-report.md`). The Alloy model (`proofs/formal/alloy/qlb-composition.als`) is the bounded counterexample search over the same composition discipline.
+
+### 11.5 Four distinct operations
+
+Retrieval, hypothesis generation, deductive derivation, and kernel-checked proof are four different operations, and the system does not confuse them. **Retrieval** (`ue_rank`, QROM lookup) finds candidates. **Hypothesis generation** (abduction, grammar synthesis) proposes propositions with open hypotheses. **Deductive derivation** (resolution, rewriting, composition) closes a proposition from premises, recording every step. **Kernel-checked proof** is the only operation that moves a proposition to `kernel_verified`, and it happens in Lean, Coq, or Isabelle — never in Prolog or Picat.
+
+---
+
+## 12. Formal verification architecture
+
+### 12.1 Lean 4
+
+Lean 4.34.1 (core + Std, no Mathlib). Seven files under `proofs/formal/lean/`, all compiling exit 0, no `sorry`. The CI workflow (`.github/workflows/verify-lean-proofs.yml`) kernel-checks each file with a real per-file exit code and fails on `sorry` (excluding comment-only matches); run 46129623297 completed SUCCESS.
+
+| File | Contents | Spec IDs | Evidence |
+|---|---|---|---|
+| `proofs/formal/lean/ProofCertificateFixed.lean` | Proof certificates, ZM-02 CRT reconstruction | APPEND-001/002, PREV-001, ORACLE-001 | `zm02_reconstruction`, no axioms; SHA `657c0160…` |
+| `proofs/formal/lean/SpectralOracle.lean` | Spectral oracle, search bounds | SPECTRAL-001..004 | SHA `7768da64…` |
+| `proofs/formal/lean/ZMCandidates.lean` | ZM-01..16 candidate theorems and refutations | — | `zm01_positiveInjective`, `zm01_notInjective`, `zm07_shear_product`, `zm10_corrected`, `zm10_counterexample`, `zm11_count`, `zm12_separation`, `zm13_refutation`, `zm15_contrapositive`; SHA `34ad4042…` |
+| `proofs/formal/lean/UORWMachine.lean` | UORW machine, determinism, resolve | DET-001, REF-001, QUAR-001, LINEAGE-001 | `step_deterministic`, `resolve_cons_other`; SHA `1a376cb8…` |
+| `proofs/formal/lean/LatticeIssue.lean` | Inductive evidence family (Section 4.5) | — | `ValidIssue`, `classify`; no `simp`, no `by decide`; SHA `012c7017…` |
+| `proofs/formal/lean/PartitionSynthesized.lean` | K110-generated partition synthesis | — | Generated by K111; compiles exit 0 |
+| `proofs/formal/lean/QLBCircuit.lean` | QROM design properties, Grover iteration count | — | `lookup_correct`, no axioms; `groverSuccessBound` is a labelled conjecture |
+
+16 of 19 spec IDs are kernel-verified in Lean. Axioms are standard only (`propext`, `Classical.choice`, `Quot.sound`); no `sorryAx`. The Lean UORW machine theorems take the hash as an explicit parameter: they hold for any hash function and prove nothing about the actual SHA-256. Integers are modeled as sign byte + u32be magnitude ($|i| < 2^{32}$), not i64be; f64be is unmodeled; key-sort order-independence is unproven.
+
+### 12.2 Coq / Rocq
+
+Coq 8.18.0. The currently checked modules compile exit 0 with `coqc -R. Formal` in dependency order. The four large historical Coq files (`TheoremsFixed.v`, `SpectralOracle.v`, `ZMCandidates.v`, `UORWMachine.v`) do **not** compile as written (type errors, unary-nat OOM); their 141 Qed-closed theorems are source-level only, and the binding table's Coq "PROVED" column is withdrawn for them as written. They are historical proof scripts, not currently checked modules.
+
+| File | Contents | Evidence |
+|---|---|---|
+| `proofs/formal/coq/KernelCheckNew.v` | ZM-02 CRT over ℤ | Exit 0; 7 theorems, 7 receipts; SHA `3b314a68…` |
+| `proofs/formal/coq/LexleanLattice.v` | Inductive lattice kernel: status lattice, promotion-freedom, NextClosure | Exit 0; `Print Assumptions` over key theorems: "Closed under the global context" |
+| `proofs/formal/coq/QLBCircuit.v` | QROM design properties | Exit 0; zero axioms (10× "Closed under the global context"); `groverSuccessBound` is a labelled conjecture |
+
+Promotion-freedom is proved, not assumed: `sjoin`/`smeet` are weakest-link (min), so `sjoin Tested KernelVerified = Tested`, and `status_combine_promotion_free` holds. `valid_issue_specMet_failed_empty` proves the (SpecMet, BuildFailed) pair uninhabitable. Arithmetic is binary ℤ throughout; no unary `nat` is used in the checked modules. Racket's L2 normalization is not representable in ℚ (no square root), so the Coq iteration is the L1-normalized variant, labelled as such.
+
+### 12.3 Isabelle / HOL
+
+Isabelle2026, session **UORW**, build 9, exit 0, 1:53 elapsed, 1 thread. All 8 theories at 100%: Canon 87.5s, Pipeline 2.4s, Machine 2.6s, Oracle 2.4s, Quarantine 8.1s, Search 0.7s, UORW 1.2s. Receipt `isabelle/receipt.json` (4,182 bytes, session UORW, exit_code 0, 14 spec IDs, per-theory SHA-256 all verified to match). Zero `sorry`/`oops`/`axiomatization`/`axiom` as proof commands; axioms are standard HOL only.
+
+| Theory | Contents |
+|---|---|
+| `isabelle/UORW_Chain.thy` | Chain semantics: validity, append, predecessor continuity, genesis |
+| `isabelle/UORW_Canon.thy` | Canonical representation and normalization |
+| `isabelle/UORW_Pipeline.thy` | Pipeline stages, quarantine, lineage |
+| `isabelle/UORW_Machine.thy` | Machine execution relation, determinism |
+| `isabelle/UORW_Oracle.thy` | Oracle interface, ZM-02 numerical content, receipt check |
+| `isabelle/UORW_Quarantine.thy` | Quarantine invariants, sealed set |
+| `isabelle/UORW_Search.thy` | Spectral search, 12-epoch bounded recursion |
+| `isabelle/UORW.thy` | Session root: chain invariants, genesis reconstruction |
+
+**Proved (14):** APPEND-001/002 (`uorw_chain_invariants`), PREV-001, QUAR-001 (`uorw_pipeline_quarantine`), LINEAGE-001, DET-001 (`uorw_machine_invariants`), GENESIS-001 (`uorw_genesis_reconstruction`, abstract-fold level: replaying the committed transitions from genesis reproduces the committed final state; ADMIT exactly when the replayed state equals the committed state), REPLAY-002, SPECTRAL-001..004 (`uorw_canon_search`), ORACLE-001 (`uorw_oracle_interface`), ORACLE-002 (`uorw_receipt_check` — six-field receipt binding: digest, toolchain, verified + exit 0, standard axioms, proposition, receipt-hash).
+
+**Unverified (5):** CANON-001/002/003, REF-001, REPLAY-001. The canonical half is blocked on a `decVal` unfolding issue (`rw [decVal]` fails, `show` times out on definitional equality); loop round-trips are proved, composition is not. The receipt (`isabelle/receipt.json`) is validated against the source identities: each theory's stored SHA-256 equals the SHA-256 of the committed `.thy` file, recomputed and matched for all 8 theories. Build with `isabelle/build.sh`.
+
+### 12.4 Alloy
+
+Alloy 6.2.0 (jar `~/workspace/.tools/alloy/org.alloytools.alloy.dist.jar`, 21,062,377 bytes, SHA-256 `6b8c1cb5…`). Bounded model checking: results are valid within the stated scope, never universal theorems. SAT means a counterexample or instance was found within the scope; UNSAT means no counterexample was found within that scope only.
+
+The maintained model is `proofs/formal/alloy/qlb-composition.als` (QLB lemma composition), with results in `proofs/formal/alloy/qlb-RESULTS.md`. Scope: 4 Lemma, 3 Derivation, 3 Lookup, 3 Query, 3 Cell, 4 Addr, 3 Thm, 6 Inv, 4 Int (bitwidth 4, i.e. −8..7). The 6 `Inv` atoms are exact (Linearity, Symmetry, RankPreserving, NormPreserving, Equivariant, ContractionAssoc); the 4 `Addr` atoms are exact enough for the `AddrUnique` fact. All 8 commands run exit 0:
+
+| # | Check | Verdict | Meaning |
+|---|---|---|---|
+| 00 | CertifiedStepsButBadComposition | SAT | A composition of certified steps can still be a bad composition — step certification does not imply composition correctness. |
+| 01 | LookupMaskMatches | SAT | A lookup whose mask matches the query exists. |
+| 02 | AncillaUncomputed | SAT | Ancilla cells left non-zero after lookup (values 7, −7, −8). Uncomputation is not free — a lookup that does not explicitly zero its ancillae leaves them non-zero, and a non-zero ancilla is a failed lookup. |
+| 03 | NoVerifiedWithTestedPremise | UNSAT | No verified derivation uses a tested premise, within scope. |
+| 04 | NoVerifiedWithDeclaredPremise | UNSAT | No verified derivation uses a declared premise, within scope. |
+| 05 | VerifiedNeedsCompat | UNSAT | Every verified derivation satisfies compatibility, within scope. |
+| 06 | VerifiedNeedsMaskCover | UNSAT | Every verified derivation satisfies mask cover, within scope. |
+| 07 | ShowComposition (run) | SAT | A composition instance exists. |
+
+The four UNSAT results are the bounded-scope confirmation of the composition discipline: a verified derivation cannot rest on a tested or declared premise, and it must satisfy compatibility and mask cover. The three SAT counterexamples are the discipline's sharp edges: certified steps do not make a certified composition, and an uncomputed ancilla fails the lookup. Re-run with the command in `proofs/formal/alloy/qlb-RESULTS.md` (Java Temurin JRE 21, SAT4J solver).
+
+### 12.5 ATS2
+
+ATS2 (post-iats 0.4.2, `patscc`/`patsopt`). `lattice/lexlean-ats.dats` (621 lines) compiles exit 0. Dependent indexing gives compile-time dimensions: `mat_sig (r, c)` indexes a matrix by its shape, and the e8 instance is $(64 \times 1024) \times (1024 \times 4096) \to (64 \times 4096)$. The shared dimension is the same static index `k`, so a mismatch is rejected at compile time — the negative test `lattice/lexlean-ats-tensor-bad.dats` (512 ≠ 1024) is correctly rejected. Resource constraints are proved at the type level: linear buffer ownership (`!` borrows in `tensor_matmul`, consuming-and-returning proofs in `tensor_matmul_owned`), memory bounds (e8 words 4,521,984, ops 268,435,456, gated by `tensor_within_budget`), and exact arithmetic (kernel arithmetic exact modulo $2^{64}$, not arbitrary precision). The exact-arithmetic contract pairs the two LCF theorems (`CONTRACT_ASSOC_CERT`); `LCF_THM` is an `absprop` with no constructors, so ATS checks it and only the LCF kernel can mint it. The C-compatible kernel uses `read_u64`/`write_u64` helpers with an out-buffer and void return (the C backend cannot return `@[uint64][W]` by value).
+
+---
+
+## 13. Proof receipt catalog
+
+### 13.1 Receipt schema
+
+A receipt is a JSON record in `proofs/formal/receipts/` with the following fields:
+
+| Field | Meaning |
+|---|---|
+| `proposition` | The proposition identity (spec ID and theorem name) |
+| `proof_artifact` | Reference to the proof file and theorem |
+| `toolchain` | Toolchain name and version (e.g. Lean 4.34.1, Coq 8.18.0, Isabelle2026) |
+| `source_digest` | SHA-256 of the proof source file at check time |
+| `axiom_dependencies` | Axioms the proof depends on (standard only: `propext`, `Classical.choice`, `Quot.sound`) |
+| `kernel_result` | The kernel's exit code and output (exit 0 required) |
+| `receipt_identity` | The receipt's own hash, computed over the blanked hash field (the literal self-hash is unsatisfiable, so receipts use the blanked-hash convention) |
+
+A receipt is verified by recomputing the blanked hash and comparing it to the stored hash, and by checking that `:source-digest` equals the actual proof file's SHA-256. **34 receipts, ok=34, bad=0** (27 Lean + 7 Coq), verified independently (`audit/formal-catalog.md`). A receipt is evidence that a kernel checked a specific source at a specific digest. If the source changes, the digest changes, and the receipt is stale until re-run. Stale receipts and source mismatches are listed separately below.
+
+### 13.2 Inventory
+
+| Receipt set | Count | Source |
+|---|---|---|
+| Lean receipts (27) | 27 | `proofs/formal/receipts/` (Lean) — `ProofCertificateFixed.lean`, `SpectralOracle.lean`, `ZMCandidates.lean`, `UORWMachine.lean` |
+| Coq receipts (7) | 7 | `proofs/formal/receipts/` (Coq) — `KernelCheckNew.v`, ZM-02 CRT over ℤ |
+| Isabelle receipt | 1 | `isabelle/receipt.json` (session UORW, build 9, 14 spec IDs, per-theory SHA-256) |
+| QLB payload receipts | 20 records | `uorw/qlb-payloads.jdn` (payloads SHA `cb585c20`, 8,141 bytes) |
+| Freeze seal | 1 | `audit/freeze-k1-k124.jdn` (SHA-256 `ae8b797f…`, 58,782 bytes) |
+
+### 13.3 Stale receipts and source mismatches
+
+An existing receipt is not a newly reproduced proof. The following are recorded separately:
+
+- **Freeze seal (stale).** `audit/freeze-k1-k124.jdn` records 5,762 checks at seal time. The current measured total is 5,774 (K111 test 24 → 36 checks) and the contract headers changed kernel-file digests. The seal file is not re-run until every source modification is complete; the freeze command (`janet main.janet freeze`) fails closed on the count mismatch, as designed.
+- **Coq four-file receipts (withdrawn).** The binding table's Coq "PROVED" column for `TheoremsFixed.v`, `SpectralOracle.v`, `ZMCandidates.v`, and `UORWMachine.v` is withdrawn: the files do not compile as written. Their 141 Qed-closed theorems are source-level only.
+- **Isabelle receipt (current).** `isabelle/receipt.json` is current for build 9 (df2b7078): all 8 per-theory SHA-256 values match the committed `.thy` files.
+- **Lean receipts (current).** All 27 Lean receipts verify against the current Lean sources (ok=34, bad=0 across Lean + Coq).
+
+---
+
+## 14. OLSL semantic lowering
+
+OLSL (OWL–LISP Semantic Lowering) is the pipeline that turns OWL knowledge into computational representations. The maintained implementation is Janet (`main.janet` commands `ingest`, `graph`, `lower`, `wasm`, `verify`, `compare`, `replay`, `dot`) with a Lisp semantic IR (`olsl/semantic-ir.lisp`, `olsl/type-checker.lisp`) and Clojure readers (`olsl/owl-reader.clj`, `olsl/graph.clj`, `olsl/verify.clj`). The retired JavaScript and AssemblyScript build path (`olsl/build.mjs`, the old AssemblyScript engine) is not maintained; the Janet implementation is authoritative.
+
+### 14.1 Instruction set and typed IR
+
+The typed IR has 10 primitives, opcodes 0–9 (`olsl/semantic-ir.lisp`, `*ir-opcodes*`):
+
+| Opcode | Primitive | Meaning |
+|---|---|---|
+| 0 | CONST | A constant value (number, string, symbol) |
+| 1 | REF | A reference to a named individual or declaration |
+| 2 | APPLY | Function application |
+| 3 | BIND | Variable binding |
+| 4 | ASSERT | An assertion (proposition to be checked) |
+| 5 | DEPEND | A dependency edge between two nodes |
+| 6 | REDUCE | A reduction step (evaluation) |
+| 7 | PROJECT | A projection (field or component extraction) |
+| 8 | VERIFY | A verification obligation |
+| 9 | SEAL | A seal: attach a receipt and content-address the result |
+
+The type checker (`olsl/type-checker.lisp`) rejects any IR node whose head is not a symbol in the opcode table, and checks that each node's operands have the types its opcode requires. An ill-typed IR program is rejected before any lowering runs.
+
+### 14.2 Pipeline
+
+**Ontology ingestion.** `olsl/owl-reader.clj` parses `zeta-mirror.owl` (1,494 triples) into typed individuals: 16 candidates with their fitness vectors, verdicts, and dependency edges, plus 136 individuals. `olsl/graph.clj` normalizes the graph (SCC condensation, topological order) and `olsl/graph-normalizer.clj` canonicalizes node identities.
+
+**Graph extraction.** `olsl/dag-scheduler.clj` schedules the dependency DAG; `olsl/evidence-dot.clj` emits DOT for the evidence graph; `olsl/integrate.clj` interlocks the OWL graph with the GRH corpus graph (Section 7).
+
+**Numerical constants.** The 10 zeta zeros are lowered into WASM linear memory at offset 0 (`olsl/zeta-zeros.lisp` → `olsl/zeta-zeros.wat` → `olsl/zeta-zeros.wasm`, 215 bytes, SHA-256 `79387f5eda6f501eaf3a720f5f2a479106881d8951f82836dd8b0d1edb2d93e2`). Read-back is byte-identical from the Janet lowering (`main.janet` command `wasm`).
+
+**WASM generation and read-back checks.** `olsl/wasm-abi.clj` defines the WASM ABI (memory layout, exported functions). The generated module is read back and compared byte-for-byte against the Janet lowering; any mismatch fails the check. `olsl/verify.clj` runs 16/16 verification checks and the integration suite runs 12/12.
+
+**Writeback.** `olsl/writeback.clj` writes SEAL receipts back into the ontology: a SEAL receipt individual is added carrying the verification result, so the ontology records what was checked and what was not. Writeback verdicts are uppercase PASS.
+
+### 14.3 Source-to-IR-to-artifact example
+
+From the repository, the ZM-02 CRT identity:
+
+```
+source:  zeta-mirror.owl, ZM-02, formal_expression
+         "Z / (prod m_i) Z ~= prod (Z / m_i Z) for gcd(m_i, m_j) = 1"
+IR:      (ASSERT (APPLY CRT (CONST (977 983 991 997))))
+         (VERIFY (DEPEND ZM-02 CRT-RECONSTRUCTION))
+         (SEAL (CONST 948892238557) (CONST 1111111110))
+artifact: proofs/formal/lean/ProofCertificateFixed.lean (zm02_reconstruction)
+          proofs/formal/coq/KernelCheckNew.v (zm02_crt_reconstruction_Z, 7 theorems)
+          isabelle/UORW_Oracle.thy (ORACLE-001/002)
+receipt: proofs/formal/receipts/ (Lean + Coq), isabelle/receipt.json
+```
+
+The same lowering path carries the 10 zeta zeros from the OWL's spectral seeds into `olsl/zeta-zeros.wasm` and the 16 candidates' fitness vectors into `kernels/data/graph-data.janet`.
+
+---
+
+## 15. UORW canonical ledger
+
+The ledger is a content-addressed hash chain. Every artifact is identified by its SHA-256; every record carries its predecessor's digest; replay re-derives the chain from genesis. The implementation is `uorw/ledger.janet` (lifecycle), `uorw/canonical.janet` (serialization and payload schemas), `uorw/replay.janet` (replay), and `uorw/c11/` (the C11 byte-level hashing contract).
+
+### 15.1 The 113-byte binary envelope
+
+Every record is hashed as a fixed 113-byte envelope, big-endian where numeric (`uorw/c11/chain.h`, `UORW_ENVELOPE_SIZE` = 113):
+
+| Field | Offset | Size | Contents |
+|---|---|---|---|
+| Domain separator | 0 | 8 | `"UORWv001"` |
+| Chain identifier | 8 | 32 | Chain id (32 bytes) |
+| Sequence number | 40 | 8 | Big-endian u64 |
+| Record kind | 48 | 1 | Opcode 0x00–0x0A |
+| Previous digest | 49 | 32 | Previous entry digest (zeros at genesis) |
+| Payload digest | 81 | 32 | Canonical payload digest |
+
+```
+offset:  0        8                                  40       48 49
+         ├────────┼──────────────────────────────────┼────────┼──┼──────────────────────────────────┼──────────────────────────────────┤
+         │UORWv001│ chain identifier (32 bytes)      │ seq u64│op│ previous digest (32 bytes)     │ payload digest (32 bytes)      │
+         └────────┴──────────────────────────────────┴────────┴──┴──────────────────────────────────┴──────────────────────────────────┘
+         8 bytes              32 bytes                   8 bytes 1B             32 bytes                           32 bytes
+```
+
+### 15.2 The eleven record kinds
+
+| Opcode | Kind | Required payload keys (`uorw/canonical.janet`, `payload-schemas`) |
+|---|---|---|
+| 0x00 | `:genesis` | `:chain`, `:version`, `:record-types` |
+| 0x01 | `:artifact` | `:ref`, `:oid`, `:bytes` |
+| 0x02 | `:theorem` | `:name`, `:type`, `:file`, `:line`, `:file-sha256`, `:dependencies`, `:proof-reference` |
+| 0x03 | `:lemma` | `:name`, `:type`, `:dependencies` |
+| 0x04 | `:embedding` | `:model`, `:dim`, `:tensor-hash`, `:shape` |
+| 0x05 | `:search` | `:candidate`, `:epoch`, `:seed-index`, `:objective`, `:oracle-state`, `:seed`, `:epochs`, `:candidate-set-digest`, `:mode`, `:best-score`, `:survivors` |
+| 0x06 | `:oracle` | `:proposition`, `:proof-term`, `:verdict`, `:receipt-hash`, `:method`, `:scope` |
+| 0x07 | `:graph` | `:owl-sha256`, `:owl-ref`, `:triples`, `:candidates`, `:candidate-ids`, `:adjacency`, `:fitness`, `:recomputed-f`, `:score-residual`, `:seed-matrix`, `:seed-table`, `:tensor-shapes`, `:tensor-dtype` |
+| 0x08 | `:wasm` | `:module-sha256`, `:bytes`, `:abi`, `:memory-layout`, `:compiler`, `:module-hex`, `:invocation-vectors`, `:expected-outputs` |
+| 0x09 | `:checkpoint` | `:head`, `:objects`, `:chain-id`, `:prev-run`, `:state-digest`, `:operation` |
+| 0x0A | `:rejection` | `:candidate`, `:reason`, `:counterexample` |
+
+### 15.3 SHA-256 recurrence
+
+Let $P_i$ be the canonical payload bytes of record $i$ and $H_i$ its entry hash. The recurrence is:
+
+$$P_i = \mathrm{SHA256}(\mathrm{canonical\_bytes}(\mathrm{payload}_i))$$
+$$H_i = \mathrm{SHA256}(\mathrm{envelope}(\mathrm{chain\_id}, i, \mathrm{opcode}_i, H_{i-1}, P_i))$$
+
+with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-256 over the canonical payload bytes. The entry hash $H_i$ is the SHA-256 over the 113-byte envelope. The chain head is $H_{53}$ for the 54-record production chain (`597f3a15…`).
+
+### 15.4 Genesis, append, continuity, checkpoint, resolution, replay
+
+**Genesis.** A new ledger starts with a `:genesis` record carrying the chain id, the version, and the record types. A new genesis means a new ledger (`uorw/ledger.janet`). The production chain's genesis is `e9a7da23…` (worm chain) and the v1 chain id is `ceb3619f…`.
+
+**Append preservation.** An append is admitted exactly when its sequence is tip+1 and its `prev-hash` is the tip hash (`uorw/ledger.janet`, `append-record-if-new`). Duplicates are refused. Every `prev-hash` links to the previous entry hash; verification walks the chain and fails on the first broken link.
+
+**Predecessor continuity.** Verification checks, for every record, that `:prev-hash` equals the previous record's `:entry-hash`, starting from the zero hash at genesis. The production chain (54 records) verifies true.
+
+**Checkpoint identity.** A `:checkpoint` record carries `:head` (the entry hash at checkpoint time), `:objects` (the object count), `:chain-id`, `:prev-run` (the previous run's checkpoint), `:state-digest`, and `:operation`. The freeze checkpoint (seq 53) carries `:head` = `6f239a5e…`, `:objects` 53, `:prev-run` `c9914e2d…`, `:state-digest` = the freeze SHA `ae8b797f…`, `:operation` `freeze-k1-k124`. Checkpoint files live in `uorw/ledger/checkpoints/`, named by their head hash.
+
+**Artifact resolution.** An `:artifact` record carries `:ref` (a reference), `:oid` (a `sha256:` content address), and `:bytes`. Resolution is by content address: the artifact is the bytes whose SHA-256 equals the `:oid`. The freeze artifact (seq 52) carries `:oid` `sha256:ae8b797f…` and `:bytes` 58782.
+
+**Deterministic reconstruction.** Replay (`uorw/replay.janet`) re-derives the chain from genesis and checks every predecessor digest; a replay that reproduces the committed head is identical. The production chain replays 54 records, identical, true. Hash-chain replay is record integrity, not re-execution: it does not re-run the computations. Computational replay (rebuilding the state from genesis in an empty workspace, `janet main.janet reconstruct`) is a separate, stronger check with its own obligations — it returns ADMIT or REJECT.
+
+### 15.5 Canonical normalization rules
+
+Canonical serialization (`uorw/canonical.janet`, `canonical-bytes`) is deterministic: keys are sorted alphabetically by their string form; each entry is u32be key-length, key bytes, u32be value-length, value bytes. The same entries in any insertion order produce identical bytes. Sequences are u32be element-count, then per element u32be length and bytes. Doubles use `%.17g` (Janet's `%q` does not round-trip doubles). The payload validator checks required presence only and never rejects extra keys; extra keys serialize into the canonical digest.
+
+No SHA-256 injectivity is assumed, and artifact hashes alone do not prove semantic correctness. A record is evidence because its payload hash, its source digest, and its proof receipt all agree — not because a hash exists.
+
+---
+
+## 16. Repository navigation
+
+Every tracked file is accounted for by subsystem. Counts are from remote main `df2b7078` (1,362 blobs). The large imported GRH corpus is linked by inventory, not dumped file by file.
+
+```
+universal-object-reference-worm/
+├── README.md                     # this document
+├── LICENSE                       # AGPL-3.0 (canonical, 661 lines)
+├── .gitignore                    # ignored paths
+├── .gitattributes                # Git attributes
+├── main.janet                    # Janet CLI: verify, crt, graph, compare, lower, wasm,
+│                                 #   oracle, uorw, pipeline, reconstruct, dot, freeze, help
+├── build.sh                      # the only maintained build entry point (Janet)
+├── verify.sh                     # fail-closed verification (5 stages)
+├── pipeline.janet                # integrated pipeline
+├── dot.janet                     # Graphviz DOT generation
+├── zeta-mirror.owl               # ZETA-MIRROR ontology (1,494 triples, ZM-01..16)
+├── original-manifest.txt         # 999 preserved originals (paths)
+├── original-hashes.txt           # 999 preserved originals (SHA-256)
+├── BUILD_SEQUENCE.md             # build sequence (additive)
+├── ENGINE.md                     # engine documentation (additive)
+├── SOVEREIGN_KNOWLEDGE_ENGINE.md # historical engine document (additive)
+├── audit/                        # 16 files: specs, bindings, catalog, freeze seal, QLB reports
+├── backend/                      # 8 files: Bifrost Lean policy (snap-os)
+├── clojure/                      # 5 files: Lisp machine, resonance, Q(√5)
+├── coq/                          # 27 files: original Coq sources (Capability, Dump, Machine,
+│                                 #   Mutation, Proofs, World)
+├── dsssl-synthesis/              # 2 files: DSSSL input + Lean append certificate
+├── funtan/                       # 4 files: deed-spec, language spec, lattice, test
+├── graphs/                       # 22 files: 11 DOT + 11 SVG (dependency DAG, SCC, search, chain)
+├── isabelle/                     # 15 files: UORW session (8 theories, receipt, build.sh)
+├── janet/                        # 20 files: core Janet modules + tests (K1–K9)
+├── kernels/                      # 241 files: K1–K124 modules, tests, data, lowering
+├── lattice/                      # 12 files: Typed Racket lattice, ATS2, QLB table, tests
+├── lean-formalization/           # 13 files: original skclisp Lean sources
+├── lisp/                         # 1 file: uor_lcf_kernel.lisp (LCF kernel)
+├── olsl/                         # 18 files: OWL–LISP semantic lowering (Janet + Lisp + Clojure)
+├── pli-formalization/            # 6 files: PL/I primitive-type formalization
+├── proofs/                       # 885 files: formal proofs, GRH corpus, GRH graph, receipts
+│   ├── formal/                   # 61 files: Lean (7), Coq (7 + 5 .aux), Alloy (2), receipts (35)
+│   ├── grh-compact/              # 807 files: imported GRH Lean corpus (Apache 2.0)
+│   ├── grh-graph/                # 16 files: theorem graph, contracts, embeddings, composition
+│   └── grh-oracle.owl            # GRH oracle ontology
+├── qlb/                          # 7 files: QROM, oracle, Grover QASM, simulator, results
+├── skclisp-formal/               # 9 files: skclisp formal artifacts + runtime Lisp
+├── tests/                        # 2 files: gate negative test, pipeline replay test
+├── uorw/                         # 22 files: canonical ledger, C11 envelope, replay, payloads
+└── worm/                         # 9 files: worm chain (injected content, preserved, never executed)
+```
+
+| Subsystem | Files | Contents |
+|---|---|---|
+| `proofs/grh-compact/` | 807 | Imported GRH Lean corpus (Apache 2.0, pinned `72fead10…`) |
+| `proofs/grh-graph/` | 16 | Theorem graph, contracts, embeddings, composition, reports |
+| `proofs/grh-oracle.owl` | 1 | GRH oracle ontology |
+| `kernels/` | 241 | K1–K124 modules and tests, `data/` (GRH + graph data), `lowering/` (OWL/WASM/Lean synthesis) |
+| `proofs/formal/` | 61 | Lean 7, Coq 7 (+ 5 `.aux`), Alloy 2, receipts 35, `lexlean-lattice.svg` |
+| `coq/` | 27 | Original Coq sources (not the checked kernel modules) |
+| `uorw/` | 22 | Ledger, canonical serialization, C11 envelope, replay, QLB payloads/demo chain |
+| `graphs/` | 22 | 11 DOT + 11 SVG from runtime state |
+| `janet/` | 20 | Core Janet modules (K1–K9) and their tests |
+| `olsl/` | 18 | OLSL lowering (Janet, Lisp IR, Clojure readers, WASM) |
+| `audit/` | 16 | Formal spec/bindings/catalog, freeze seal, QLB reports, inventories |
+| `isabelle/` | 15 | UORW session: 8 theories, `build.sh`, `receipt.json`, `LEAN_TO_ISABELLE.md` |
+| `lean-formalization/` | 13 | Original skclisp Lean sources (only `Basic.lean` compiles) |
+| `lattice/` | 12 | Typed Racket lattice, ATS2, QLB table, tests |
+| `worm/` | 9 | Worm chain (injected content, preserved, never executed) |
+| `skclisp-formal/` | 9 | skclisp formal artifacts, runtime Lisp, partition proof |
+| `backend/` | 8 | Bifrost Lean policy |
+| `qlb/` | 7 | QROM/oracle/Grover QASM, generator, simulator, results |
+| `pli-formalization/` | 6 | PL/I primitive-type formalization |
+| `clojure/` | 5 | Lisp machine, resonance (TRS over Q(√5)), Q(√5) symbolic + Z3 |
+| `funtan/` | 4 | Deed-spec, language spec, lattice, test |
+| `.github/` | 3 | Lean + Coq CI workflows, repo config |
+| `tests/` | 2 | Gate negative test, pipeline replay test |
+| `dsssl-synthesis/` | 2 | DSSSL input, Lean append certificate |
+| `lisp/` | 1 | LCF kernel |
+| Root files | 15 | README, LICENSE, `.gitignore`, `.gitattributes`, `main.janet`, `build.sh`, `verify.sh`, `pipeline.janet`, `dot.janet`, `zeta-mirror.owl`, manifests, 3 additive docs |
+
+---
+
+## 17. Build and reproducibility
+
+### 17.1 Required runtime dependencies
+
+| Dependency | Version | Purpose | Location |
+|---|---|---|---|
+| Janet | 1.43.1 | The root build and runtime (the only maintained build) | `~/workspace/.tools/janet-src/build/janet` |
+| Racket | 8.10 | Typed Racket lattice, QLB simulator and QASM generator | `/usr/bin/racket` |
+| SBCL | 2.2.9 | Common Lisp LCF kernel | system |
+| SWI-Prolog | 9.0.4 | Theorem graph, contracts, composition engine | `/usr/bin/swipl` |
+| Z3 | 4.8.12 | Symbolic invariant checker (`kernels/symbolic/z3-check.janet`) | `/usr/bin/z3` |
+
+### 17.2 Formal verification dependencies
+
+| Dependency | Version | Purpose |
+|---|---|---|
+| Lean | 4.34.1 | `proofs/formal/lean/` (7 files, exit 0) |
+| Coq / Rocq | 8.18.0 | `proofs/formal/coq/` checked modules (exit 0) |
+| Isabelle | 2026 | `isabelle/` UORW session (build 9, exit 0) |
+| Alloy | 6.2.0 | `proofs/formal/alloy/qlb-composition.als` |
+| ATS2 | 0.4.2 (`patscc`/`patsopt`) | `lattice/lexlean-ats.dats` (exit 0) |
+| Picat | 3.3 | `kernels/symbolic/qlb-search.pi` |
+
+### 17.3 Quantum simulation tools
+
+| Dependency | Version | Purpose |
+|---|---|---|
+| Racket | 8.10 | `qlb/simulator.rkt` (exact sparse state-vector simulator), `qlb/generate-qasm.rkt` |
+
+### 17.4 Operating system and toolchain
+
+Linux (x86_64). The root build is Janet-based: `./build.sh` runs three steps, all Janet, no Python, no Node, no TypeScript: (1) lower the OWL ontology to `kernels/data/graph-data.janet` (`kernels/lowering/owl-lower.janet`); (2) build the zeta-zeros WASM module (`kernels/lowering/wasm-build.janet`, 215 bytes, SHA-256 `79387f5e…`); (3) run the lowering test suite (`kernels/lowering/test-lowering.janet`). The old AssemblyScript/Python/Node build is retired; `native/` scripts are preserved originals, never invoked by the build.
+
+### 17.5 Commands
 
 ```bash
-# Install all deps
-npm install
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh  # Rust
-opam install coq coq-mathcomp-ssreflect                           # Coq
-brew install swi-prolog                                           # Prolog (Mac)
+./build.sh                  # build: OWL lowering + WASM + lowering tests
+./verify.sh                 # fail-closed verification, 5 stages (see below)
+janet main.janet verify     # Janet runtime verification (baseline results)
+janet main.janet crt        # ZM-02 CRT oracle
+janet main.janet graph      # SCCs, topo order, search
+janet main.janet compare    # four search baselines (zeta, sobol, random, unperturbed)
+janet main.janet lower      # OWL lowering
+janet main.janet wasm       # build the zeta-zeros WASM
+janet main.janet oracle <sub>  # Lisp oracle (ingest, retrieve, dependencies, verify, axioms, typecheck, seal)
+janet main.janet uorw <sub>    # chain lifecycle (init, verify, replay, head, trace, checkpoint)
+janet main.janet pipeline   # CORPUS -> INDEX -> OWL -> LISP -> WASM -> ORACLE -> UORW -> REPLAY
+janet main.janet reconstruct # rebuild state from genesis in an empty workspace (ADMIT/REJECT)
+janet main.janet dot        # Graphviz DOT + SVG from runtime state (graphs/)
+janet main.janet freeze     # seal the K1–K124 substrate into the UORW chain
 ```
 
+`./verify.sh` has 5 stages, every stage must pass, any failure exits nonzero: (1) Janet runtime verification (`main.janet verify`); (2) structure gate — preservation 999/999 (Git reference), AGPL headers, real paren counts, key-file inventory, UORW chain, deterministic Janet test discovery (every `test-*.janet` plus `janet/test.janet`, no hardcoded list), kernel inventory derived from the discovered tests, and G01 dependency closure (no executable reference to retired files); (3) integrated pipeline (CORPUS → INDEX → OWL → LISP → WASM → ORACLE → UORW → REPLAY); (4) negative gate tests (deliberately malformed input must produce nonzero exit); (5) Isabelle2026 formal gate — the UORW session must be checked by the Isabelle kernel, fail-closed when `isabelle` is not on PATH.
 
-## WHAT IS THIS?
+### 17.6 Historical dependencies no longer required
 
-A **real knowledge engine** that actually works in your browser. Not a simulation or mockup.
-
-**You can:**
-- Write LISP → compile it → run it → get results
-- Assert beliefs → add inference rules → watch derivations appear
-- Retract assumptions → watch dependent beliefs collapse (LTMS truth maintenance)
-- Search semantically ("Find concepts related to mortality") → get real embedding-based results
-- Step through bytecode execution → see every instruction and stack change
-- Verify cryptographic signatures (Blake3, Ed25519)
-- Export execution receipts and replay them deterministically
-
-**Everything runs in the browser:**
-- LISP compiler: Real (JavaScript bridge with identical semantics to ClojureScript)
-- EmojiScript VM: Real (15-opcode bytecode interpreter)
-- LTMS: Real (in-memory truth maintenance with conflict resolution)
-- Semantic embeddings: Real (ONNX Transformers model runs locally, no API calls)
-- Cryptography: Real (WASM Blake3 + Ed25519)
-- Formal proofs: Real (Lean 4, indexed from repository)
-
-**No server.** No API calls. Fully offline after first load.
+Node, npm, Cargo, Rust, AssemblyScript, and Python are not required by the maintained build. The retired JavaScript/AssemblyScript build path (`olsl/build.mjs`, the old AssemblyScript engine) and the Rust crates (`backend/lisp-rs/`, `native/`) are preserved byte-identical on branch `preserved/original-bridge` and are not invoked by any maintained entry point. No retired Node, npm, or Cargo instructions are restored here.
 
 ---
 
-## HOW IT WORKS
+## 18. Benchmarks and computational results
 
-```
-┌─ LISP Code ──────────────────────────────────────┐
-│  (+ 1 2)                                         │
-│  (Every human is mortal)                         │
-│  🔢6 🔢7 ✖️ ↩️                                    │
-└──────────────────────────────────────────────────┘
-         ↓
-    [Real LISP Parser]  (tokenize + AST)
-         ↓
-    [Real Compiler]     (semantic forms)
-         ↓
-    [Real Evaluator]    (execute)
-         ↓
-    [LTMS Knowledge]    (record beliefs, check conflicts)
-         ↓
-    [ONNX Embeddings]   (convert to 384-dim vectors in browser)
-         ↓
-    [Semantic Search]   (cosine similarity, find related beliefs)
-         ↓
-┌─ RESULTS ─────────────────────────────────────────┐
-│ "Socrates is mortal" — derived from rule         │
-│ Similar to "Socrates is human" (89% match)       │
-│ Stack: [1, 2, 3] after execution                 │
-│ Hash: 0x4f2e9... (Blake3 verified)               │
-└────────────────────────────────────────────────────┘
-```
+Every number below is a measured result from an executed run, with its source. External published benchmarks are separated from locally reproduced measurements.
+
+### 18.1 Exact arithmetic
+
+| Workload | Result | Source |
+|---|---|---|
+| ZM-02 CRT reconstruction | M = 948,892,238,557; (a+b) mod M = 1,111,111,110; inverses 353, 806, 379, 435 | `main.janet crt`; Lean `zm02_reconstruction`; Coq `KernelCheckNew.v` (7 theorems) |
+| Golden-ratio identities (Z3, depths 0–6) | φ² = φ + 1 and φⁿ = F(n)φ + F(n−1) verified as unsat smoke tests | `kernels/symbolic/z3-check.janet` |
+| TRS canonical value | ≈ 388.985128 | `clojure/sovereign/resonance.clj` |
+| ATS2 e8 tensor contraction | 4,521,984 words; 268,435,456 ops; exact mod 2⁶⁴ | `lattice/lexlean-ats.dats` (`patscc` exit 0) |
+| K1–K124 substrate | 126 test files, 5,774 checks, 0 failures | `audit/freeze-k1-k124.jdn` (5,762 at seal) + current run |
+
+### 18.2 Graph traversal
+
+| Workload | Result | Source |
+|---|---|---|
+| GRH dependency extraction | 70,573 edges (70,563 non-self + 9 self-references); 157,817 unresolved refs | `proofs/grh-graph/REPORT.md` |
+| Seed closures | [8596, 8597, 8594, 8596, 8598]; union 8,603 | `proofs/grh-graph/REPORT.md` |
+| Dependency depth | Maximum 20, mean 10.716 | `proofs/grh-graph/REPORT.md` |
+| Tarjan SCCs | 9,214 total; 2 nontrivial; largest 1,738 (GRH core) | `proofs/grh-graph/REPORT.md` |
+| Theorem-constrained reduction | 10,957 → 6,858 survivors (branching 6.4429 → 5.0357); interlocked 10,973 → 6,868 survivors, 3 open, 4,102 pruned | `proofs/grh-graph/REPORT.md` |
+| ZETA-MIRROR dependency graph | 13 SCCs; topo order [0 1 3 4 5 7 8 9 10 11 12 2 6] | `zeta-mirror.owl`, `kernels/runtime/graph.janet` |
+
+### 18.3 FCA enumeration
+
+| Workload | Result | Source |
+|---|---|---|
+| QLB lattice | 93 objects, 19 attributes, 43 concepts, 93 Hasse edges | `lattice/qlb.rkt`, `lattice/test-qlb.rkt` (exit 0) |
+| Racket lattice smoke test | 8 concepts on the contranominal scale; 0 failures | `lattice/test-lattice.rkt` (exit 0) |
+| Hasse cover extraction | 4 boundary edges on the 6-classification chain (9→13, 12→13, 10→11, 3→4) | `lattice/test-hasse.rkt` (exit 0) |
+| Spectral weights (chain) | C5 0.478, C0 ~0 | `lattice/lexlean-chain.rkt` (exit 0) |
+
+### 18.4 WASM lowering
+
+| Workload | Result | Source |
+|---|---|---|
+| Zeta-zeros WASM module | 215 bytes; SHA-256 `79387f5eda6f501eaf3a720f5f2a479106881d8951f82836dd8b0d1edb2d93e2`; read back byte-identical from the Janet lowering | `olsl/zeta-zeros.wasm`, `main.janet wasm` |
+| OLSL verification | 16/16 checks; integration 12/12 | `olsl/verify.clj` |
+| GRH declaration indexing | 68/68 independent checks; corpus untouched | `kernels/data/grh-theorem-data.janet` |
+
+### 18.5 QROM resources
+
+| Workload | Result | Source |
+|---|---|---|
+| `qlb/qrom.qasm` | 1,220 gates, depth 660, 4,631 Toffolis (derived) | `qlb/simulation-results.md` |
+| `qlb/oracle.qasm` | 2,370 gates, depth 1,266, 9,264 Toffolis (derived) | `qlb/simulation-results.md` |
+| `qlb/grover.qasm` | 18,426 gates, depth 9,921, 69,556 Toffolis (derived) | `qlb/simulation-results.md` |
+| Grover simulation | P(ordinal 89) = 0.9998420611002559 (predicted 0.999842061100267, diff 1.1e-14); 1.46 s sparse run | `qlb/simulator.rkt` |
+| Simulator self-test | 25/25 checks PASS | `racket simulator.rkt --self-test` (exit 0) |
+| Classical vs quantum | 93 six-bit comparisons (exact, P=1.0) vs 18,426 gates (P=0.99984) | `qlb/simulation-results.md` §6 |
+
+### 18.6 Symbolic synthesis
+
+| Workload | Result | Source |
+|---|---|---|
+| Composition demo (`uc_demo`) | trace_identity COMPOSED (nodes 1, 0 open hypotheses, NOVEL); hilbert_polya_rh CONJECTURE (nodes 4); cubic_ramanujan CONJECTURE (nodes 4) | `proofs/grh-graph/uorw-compose.pl` |
+| Trace identity Z3 check (n=3) | `unsat` (holds for that instance; not a formal proof) | `proofs/grh-graph/uc-trace-phi3.smt2` |
+| Contract composition | `[k110, k111]` passes; reversed `[k111, k110]` fails; `[k88, k89, k124]` fails; `[k88, k124]`, `[k40, k41, k48]`, `[k16, k17]`, `[k52, k51]` pass | `proofs/grh-graph/uorw-compose.pl` |
+| K111 Lean synthesis | Generated Lean for n=0..3 compiles under Lean 4.34.1 exit 0, standard axioms only, no sorryAx; test 36/36 | `kernels/lowering/lean-synthesizer.janet` |
+| Search baselines (12 epochs) | zeta ZM-01 0.9605851361647086; sobol ZM-06 0.9484129583333292; random ZM-06 0.958571230962725; unperturbed ZM-01 0.96896; 0 survivors in common | `kernels/runtime/search-baselines.janet` |
+
+### 18.7 Formal proof checking
+
+| Workload | Result | Source |
+|---|---|---|
+| Isabelle UORW session (build 9) | Exit 0, 1:53 elapsed, 1 thread; 8 theories at 100% (Canon 87.5s, Pipeline 2.4s, Machine 2.6s, Oracle 2.4s, Quarantine 8.1s, Search 0.7s, UORW 1.2s) | `isabelle/receipt.json` |
+| Lean CI | Run 46129623297 SUCCESS (all 6 Lean files then present compiled in CI) | `.github/workflows/verify-lean-proofs.yml` |
+| Coq CI | Run 46129744647 SUCCESS (workflow PATH fix); latest run 46130549751 FAILED (false positive, see §19) | `.github/workflows/rocq_kernel_verification.yml` |
+| Lean local | 7 files, all exit 0, no sorry | `proofs/formal/lean/` |
+| Coq local | 3 checked modules exit 0, zero axioms | `proofs/formal/coq/` |
+| Receipts | 34 receipts, ok=34 bad=0 | `proofs/formal/receipts/` |
+
+### 18.8 External published benchmarks
+
+No external published benchmark is reproduced in this repository. The tensor benchmark numbers cited in the compiler manifest's source records (Hologram, UOR-Matmul, UOR-R4) are documented claims from claimed sources, not locally measured results: no Hologram, UOR-Matmul, or UOR-R4 source exists on this host, and no `just bench` or `cargo bench` run has been performed here. The manifest (`lattice/compiler_manifest.rkt`) is the authoritative spec; the repos are claims. When source locations are provided, the benchmarks will be run for real and reported as locally reproduced measurements.
 
 ---
 
-## PRODUCTION FEATURES
+## 19. Verification status and research boundaries
 
-### ✅ Real Execution
-- **LISP Compiler** — Full reader + parser + semantic compilation
-- **EmojiScript VM** — 15-opcode bytecode interpreter (Add, Multiply, Stack operations, etc.)
-- **LTMS Knowledge** — Belief assertion, inference rules, conflict detection, cascade retraction
-- **Semantic Search** — ONNX Transformers (all-MiniLM-L6-v2) runs in-browser, 384-dim embeddings
-- **Cryptography** — WASM Blake3 + Ed25519 (real signing, real verification)
-
-### ✅ Source-Level Debugging
-- Compile LISP to bytecode with source mapping
-- Step through execution instruction-by-instruction
-- Watch stack, memory, and registers change in real-time
-- Jump to any instruction and replay from that point
-- Full execution trace preserved
-
-### ✅ Knowledge Propagation
-- Assert a belief → watch it record in the knowledge base
-- Add an inference rule → watch it trigger derivations
-- Retract an assumption → watch dependent beliefs cascade collapse
-- Search semantically → find beliefs by meaning, not exact text
-
-### ✅ Formal Verification
-- Lean 4 proofs of machine semantics (M01-M03)
-- Real proof artifact indexing
-- Certificate validation (157-byte binary proofs)
-- No "sorry" declarations (all proofs complete)
-
-### ✅ Honesty Architecture
-- Real vs. compatibility runtime clearly labeled
-- Fallback mode documented (when ONNX unavailable)
-- Precomputed embeddings show which are live vs. cached
-- All limitations transparent in UI
-
----
-
-## WHAT'S REAL (VERIFIED)
+Current status at remote main `df2b7078`. No blanket production claim is made: the acceptance criteria are a green full `./verify.sh` run, a current freeze seal, and all delivered work verified and pushed. Those are not all met.
 
 | Component | Status | Evidence |
-|-----------|--------|----------|
-| **LISP Parser** | ✅ Real | `docs/js/sovereign-runtime.mjs` — real tokenizer + recursive descent parser |
-| **LISP Compiler** | ✅ Real | Real semantic compilation to AST + evaluator with 11 built-ins |
-| **EmojiScript VM** | ✅ Real | 15-opcode bytecode interpreter: Push, Add, Multiply, Stack ops, etc. |
-| **LTMS System** | ✅ Real | In-memory truth maintenance with conflict resolution, cascade retraction |
-| **ONNX Embeddings** | ✅ Real | all-MiniLM-L6-v2 (384 dims) runs in-browser via WebAssembly |
-| **Semantic Search** | ✅ Real | Cosine similarity finds related beliefs by meaning (not text) |
-| **WASM Crypto** | ✅ Real | `docs/wasm/skclisp_crypto_wasm_bg.wasm` — Blake3 + Ed25519 |
-| **Formal Proofs** | ✅ Real | Lean 4 (M01-M03) + Coq proofs of machine semantics |
-| **Source Debugger** | ✅ Real | Step-through with stack visualization and execution trace |
-| **GitHub Pages** | ✅ Live | All 3 consoles + demo deployed and working |
+|---|---|---|
+| K1–K124 substrate | Verified | 126 test files, 5,774 checks, 0 failures |
+| Typed Racket lattice | Verified | All modules exit 0 (Racket 8.10) |
+| ATS2 lattice + tensor layer | Verified | `patscc` exit 0; negative test correctly rejected |
+| Lisp LCF kernel | Verified | SBCL 2.2.9 exit 0 |
+| Lean (7 files) | Verified | All exit 0, no sorry; CI run 46129623297 SUCCESS |
+| Coq (3 checked modules) | Verified | All exit 0, zero axioms |
+| Isabelle UORW session (build 9) | Verified | Exit 0, 1:53; 14 of 19 spec IDs proved |
+| QLB | Verified | All parts measured; simulator 25/25; Lean/Coq exit 0 |
+| UORW ledger | Verified | 54 records, head `597f3a15…`, verified true; replay identical true |
+| OLSL lowering | Verified | 16/16 checks; integration 12/12; WASM read-back byte-identical |
+| GRH declaration index | Verified | 68/68 independent checks |
+| 34 formal receipts | Verified | ok=34, bad=0 |
+| Freeze seal | Stale | Records 5,762 checks; current total is 5,774; re-seal pending |
+| Full `./verify.sh` | Failing | Last full run finished exit=8 (stage 2: AGPL header gate on 7 files; Z3 test exit 124) |
+| Z3 checker | Open | 95 PASS / 2 FAIL, does not complete at CHAIN-02 (hangs); the 11 Q(√5) identities remain `:z3-pending` |
+| Embeddings | Open | `REFERENCE_COMPARE=FAIL` (5 of 16 candidates, single-coordinate sign flips) |
+| Coq CI | Open | Latest run 46130549751 FAILED — false positive: `LexleanLattice.v` line 21 is a header comment containing the word "Abort", matched by the workflow's unanchored grep |
+| Production chain computational ADMIT | Open | Does not computationally ADMIT (pre-existing step-6 digest mismatch `6dc6c486…` ≠ `ae8b797f…`); hash-chain verify passes |
+| Isabelle CANON-001/002/003, REF-001, REPLAY-001 | Unverified | Canonical half blocked on `decVal` unfolding; loop round-trips proved, composition not |
+| Grover success-probability bound | Conjecture | Labelled conjecture in Lean and Coq (needs real analysis, no Mathlib) |
+| QASM conformance | Open | `.qasm` files not checked with an independent OpenQASM 3 parser; no gate-level conformance check against the Lean QROM formalization |
+| GRH corpus | Unverified by kernel | Needs Lean v4.35.0 + Mathlib + ~24 GB RAM; host has ~7 GB |
+| ZM-03/04/05/06/08/09 | Unverified | Need Real/measure/graph theory |
+| ZM-14, ZM-16 | Unresolved | No theorem claimed |
+| ZM-15 (claimed direction) | Unresolved | Only the contrapositive is proved |
+| Coq 4 large files | Do not compile | `TheoremsFixed.v`, `SpectralOracle.v`, `ZMCandidates.v`, `UORWMachine.v`; source-level only |
+| K64 vs K41 consolidation | Undecided | Needs an equivalence decision; do not consolidate without evidence |
+| K100 | Excluded-stub | Original returns empty placeholders |
+| K68–K70 | Excluded | Injected worm runtime, quarantined, never executed |
 
 ---
 
-## ARCHITECTURE OVERVIEW
+## 20. Historical preservation and attribution
 
-### The Four Subsystems
+**The 999-file preservation inventory.** The original bridge repository (999 files) is preserved byte-identical on branch `preserved/original-bridge` (at `50bd20f`), with a path manifest (`original-manifest.txt`) and a SHA-256 manifest (`original-hashes.txt`) at the repository root. Preservation is verified by hash: 999/999 present, 999/999 SHA-256 match, 0 missing, 0 mismatches. The active tree need not contain all 999 files; the branch is the recovery source. Never edit a manifest-listed original in place — repairs go to new files with provenance. Suspected malicious files are preserved without running them.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   SOVEREIGN LISP MACHINE                    │
-└─────────────────────────────────────────────────────────────┘
+**Four provenances.** Every file in the tree is one of:
 
-  1. COMPILER PIPELINE
-     source → tokens → AST → semantic forms → bytecode
-     
-  2. EXECUTION ENGINE  
-     bytecode → SoulVM stack machine → results
-     
-  3. KNOWLEDGE LAYER
-     assert/query/retract/derive → LTMS truth maintenance
-     
-  4. SEMANTIC LAYER
-     text → ONNX embeddings → vector search → similarity ranking
-```
+| Provenance | Description | License |
+|---|---|---|
+| Original sources | The 999 preserved bridge files (branch `preserved/original-bridge`) | As originally licensed; the preserved originals carry no AGPL headers and are exempt from the header gate |
+| Migrated computational implementations | The Janet kernels (K1–K124), the Racket lattice, the LCF kernel, the OLSL lowering, the ledger | AGPL-3.0-only (root LICENSE + headers) |
+| Generated artifacts | `uorw-embeddings-out.pl`, `uc-trace-phi3.smt2`, the QASM circuits, the WASM module, DOT/SVG diagrams, `uorw/ledger/*` | Generated data; exempt from the header gate where applicable |
+| Imported mathematical corpora | `proofs/grh-compact/` (807 Lean files) | Apache 2.0, preserved as-is |
 
-### Browser Runtime
-
-All components run in the browser (or fallback to JavaScript equivalents):
-
-- **Parser**: JavaScript implementation (real semantics, JavaScript syntax)
-- **VM**: Real 15-opcode interpreter 
-- **LTMS**: Real in-memory knowledge base
-- **Embeddings**: ONNX Transformers (Rust WASM)
-- **Crypto**: Real Blake3 + Ed25519 (Rust WASM)
-
-### When Real ClojureScript Compiles
-
-When GitHub Actions workflows complete, the real ClojureScript bundle auto-integrates:
-- `docs/js/main.js` loads real compiled LISP runtime
-- Real LTMS (Clojure) replaces JavaScript bridge
-- APIs identical → zero UI changes needed
-- Compatibility bridge becomes fallback
+**Author attribution.** The repository is authored by AHMADALIPARR. The HolyC core in `vm-abi/` (in the sibling monorepo) and the HolyC mini-interpreter (K58, `kernels/symbolic/holyc-interp.janet`) are his code, written in HolyC, a programming language. The `uorw/ledger/*` generated data and the `proofs/grh-compact/` corpus are attributed to their respective sources as documented in Section 7 and above. No retired code is reintroduced to make historical documentation examples work.
 
 ---
 
-## GETTING STARTED
+## 21. License and citation
 
-### Option 1: Live Demo (Recommended)
-1. Go to https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/demo.html
-2. Click **"Run Full Demo"**
-3. Watch real-time LTMS with semantic search
+**License.** This repository is licensed under the GNU Affero General Public License v3.0 only. The canonical license text is at [LICENSE](LICENSE) (661 lines). Every file that can take one carries an AGPL-3.0-only header (`Copyright (C) 2026 AHMADALIPARR`, `SPDX-License-Identifier: AGPL-3.0-only`). The only exceptions are the preserved originals (no headers, exempt), the imported GRH corpus (Apache 2.0, preserved as-is), and generated data (`uorw/ledger/*`, exempt). No other license is named anywhere in the maintained tree.
 
-### Option 2: Interactive REPL
-1. Go to https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/sovereign-runtime.html
-2. Type: `(+ 1 2)` → Click **▶ Eval**
-3. Try: `🔢6 🔢7 ✖️ ↩️` for EmojiScript bytecode
-
-### Option 3: Truth Maintenance Explorer
-1. Go to https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/ltms-console.html
-2. Click **"Socratic Demo"** to see beliefs propagate
-3. Try semantic search: type "death" in **Semantic** search
-
-### Option 4: Bytecode Debugger
-1. Go to https://snapkittywest.github.io/snapkitty-clojure-lisp-bridge/soulvm-debugger.html
-2. Type: `(+ 1 2)`
-3. Click **⚙️ Compile**
-4. Click **⏭️ Step** to execute instruction-by-instruction
-
----
-
-## SYSTEM COMPONENTS
-
-### Frontend (Browser)
-- `docs/sovereign-runtime.html` — Main REPL interface
-- `docs/ltms-console.html` — Knowledge base + truth maintenance
-- `docs/soulvm-debugger.html` — Bytecode step debugger
-- `docs/demo.html` — Automated demo with narrative
-- `docs/js/sovereign-runtime.mjs` — Real runtime bridge
-- `docs/js/onnx-bridge.mjs` — ONNX Transformers integration
-- `docs/wasm/skclisp_crypto_wasm_bg.wasm` — Crypto module (compiled Rust)
-
-### Backend (Node.js, via MCP)
-- `src/snapkitty/lisp/bridge/` — ClojureScript LISP compiler
-- `src/snapkitty/ltms/` — LTMS knowledge system (3 implementations: Clojure, Prolog, Haskell)
-- `src/snapkitty/lisp/emojiscript.cljs` — EmojiScript bytecode dialect
-- `native/crypto-wasm.rs` — WASM cryptography (Blake3, Ed25519)
-- `native/build-wasm.sh` — WASM build script
-- `lean-formalization/skclisp/` — Formal proofs (Lean 4)
-
-### Build System
-- `shadow-cljs.edn` — ClojureScript build config (browser target added)
-- `package.json` — npm dependencies + build scripts
-- `.github/workflows/build-clojurescript.yml` — Auto-compile on push
-- `.github/workflows/verify-lean-proofs.yml` — Auto-verify proofs
-- `.github/workflows/pages.yml` — GitHub Pages deployment
-
----
-
-## DEVELOPMENT & DEPLOYMENT
-
-### Local Development
-```bash
-# Install dependencies
-npm install
-
-# Watch ClojureScript changes
-npm run watch:browser
-
-# Build WASM crypto
-npm run build:wasm
-
-# Run all tests
-npm run test
-```
-
-### Production Deployment
-```bash
-# Full production build
-npm run build:production
-
-# This generates:
-# - docs/js/main.js (compiled ClojureScript)
-# - docs/wasm/skclisp_crypto_wasm_bg.wasm (WASM binary)
-# - docs/*.html (frontend)
-
-# Push to GitHub Pages (automatic via Actions)
-git push origin master
-```
-
----
-
-## FAQ
-
-**Q: Does it really run in the browser?**  
-A: Yes. LISP compiler, EmojiScript VM, LTMS, ONNX embeddings, Blake3/Ed25519 — all in-browser.
-
-**Q: Do I need a server?**  
-A: No. Everything runs on GitHub Pages. Zero backend required.
-
-**Q: Is it fast?**  
-A: ONNX inference ~50-100ms per embedding. Stack machine runs ~1M ops/sec. Acceptable for knowledge operations.
-
-**Q: What if ONNX doesn't load?**  
-A: Falls back to precomputed embeddings + deterministic hashing. Same API, slightly lower accuracy.
-
-**Q: Can I use this offline?**  
-A: Yes, after first load. All assets cached locally.
-
-**Q: Where are the real proofs?**  
-A: `lean-formalization/skclisp/` in this repo. Verified via GitHub Actions.
-
----
-
-## LICENSE
-
-Sovereign Source
-
----
-
-**Built by:** Jessica (SnapKittyWest) + Claude Code  
-**Architecture:** Ahmad's LTMS + McCarthy LISP + EmojiScript bytecode  
-**Last Updated:** 2026-07-30  
-**Status:** Production Ready ✅
-
-Parses LISP code and compiles into structured knowledge graphs:
-- Lexical analysis (tokenization)
-- Form parsing (sexpr, symbols, literals)
-- Semantic compilation (type inference, reference tracking)
-- Multi-dialect support (McCarthy, AppleSoft, EmojiScript)
-
-```clojure
-(reader/read-lisp "(lambda (x) (* x x))")
-; => [(lambda (x) (* x x))]
-
-(compiler/compile-form '(* x x))
-; => {:type :sexpr :head *, :args [x x]}
-```
-
----
-
-### 2. Semantic Knowledge Layer
-**Files:** `src/snapkitty/lisp/knowledge/*.cljs`
-
-- **store.cljs** — Document ingestion with rate limiting (10 docs/sec)
-- **embedding.cljs** — ONNX model integration (SHA-256 verified)
-- **qdrant.cljs** — Vector DB client (auth-enforced)
-- **chunking.cljs** — Text splitting for large forms
-
-Each LISP form is embedded as a vector and stored in Qdrant for semantic search.
-
----
-
-### 3. Multi-Source World Registry
-**File:** `src/snapkitty/lisp/integration/world.cljs`
-
-Register LISP sources and consolidate into one searchable world:
-
-```clojure
-(world/register-world-source! "lisp-machine"
-  {:dialect "McCarthy-1958"
-   :path "/path/to/lisp-machine"})
-
-(world/list-world-sources)
-; => [{:name "lisp-machine", :dialect "McCarthy-1958", ...}]
-```
-
----
-
-### 4. MCP Tools (8 Total)
-**File:** `src/snapkitty/lisp/mcp/tools.cljs`
-
-Expose knowledge base to AI agents:
-- `store_document` — Save LISP code + embeddings
-- `search` — Semantic similarity search
-- `delete_document` — Remove by ID
-- `validate_mutation` — Cryptographic gate (NASM)
-- `verify_blake3` — Blake3 verification
-- `verify_ed25519` — Ed25519 verification
-
----
-
-### 5. Ahmad's EmojiScript Language
-**Files:** `src/snapkitty/lisp/emojiscript.cljs` (280 lines)
-
-A production-ready bytecode dialect with 15 emoji opcodes, compiler, stack-based VM, and error recovery.
-
-**Example:**
-```emojiscript
-🔢6 🔢7 ✖️ ↩️         → 42
-🔢40 🔢2 ➕ ↩️        → 42
-🔢15 🔢7 🤝 ↩️        → 7 (bitwise AND)
-```
-
-**15 Instructions:**
-- **Stack:** `🔢<digits>` (Push number)
-- **Arithmetic:** `➕ ➖ ✖️ ➗` (Add/Sub/Mul/Div)
-- **Bitwise:** `🤝 👐 🌀` (And/Or/Xor)
-- **Control:** `➡️ ❓ ↩️` (Jump/JumpIf/Return)
-- **Advanced:** `🔑 ⚡ 🏗️ 📤 📦` (CapGate/Call/Alloc/Load/Store)
-- **Future:** `🌊 🧠 🔒 🔓` (Stream/PolicyCheck/Seal/ReadOnly — reserved for Sprint 2)
-
----
-
-
-### 7. Funtan Sovereign DSL (Ahmad's Lisp dialect for trust deeds)
-
-```bash
-# Parse and validate a Funtan deed spec (browser-compatible JS bridge)
-node funtan/deed_validator_bridge.mjs
-
-# Full Haskell enforcement (production)
-# Needs: GHC + cabal
-# echo "METATRON,read,write,seal,0.9,...|" | runhaskell funtan/deed_validator.hs
-```
+**Citation.** To cite this repository:
 
 ```
-=== Funtan Spec Loaded ===
-{
-  "trust-score-min": 0.01,
-  "trust-score-max": 1.0,
-  "seal-min-length": 64,
-  "globally-blocked-actions": ["delete_ledger","jailbreak","override_all"],
-  ...
-}
-=== Validating example deed ===
-Valid: true
+Universal Object Reference Worm. AHMADALIPARR, 2026.
+https://github.com/AHMADALIPARR/universal-object-reference-worm
 ```
 
-**Funtan** is a Lisp dialect created by Ahmad Ali Parr for trust deed validation.
-The name comes from the Arabic root for "art" / "creative act" (funun).
-A Funtan program IS the specification. The Haskell validator enforces it.
+**Mathematical references.** The system builds on: the Riemann hypothesis and the Generalized Riemann Hypothesis (the imported corpus, `proofs/grh-compact/`); the Chinese remainder theorem (ZM-02); Formal Concept Analysis (Ganter & Wille, *Formal Concept Analysis*, 1999) for the lattice, Galois closure, and NextClosure; the Boyer-Moore applicative model for the LCF kernel; Hoare logic for contract composition; and Grover's algorithm with QROM for the quantum lemma index. No publications, affiliations, or contributors are invented here; the references above are the established literature the implementation draws on, not claims of authorship.
 
-```lisp
-;; Trust Deed Validation Rules — Funtan Sovereign DSL v1.0
-(deed-spec
-  (version "1.0")
-  (trust-score-min  0.01)      ;; zero trust cannot act
-  (trust-score-max  1.0)
-  (seal-min-length  64)        ;; SHA-256 hex
-  (globally-blocked-actions    ;; ALWAYS blocked, no deed can override
-    "delete_ledger" "modify_deed" "jailbreak" "ignore_previous")
-  (authority-model  role-based)
-  (seal-algorithm   sha256))
-```
+**Upstream attribution.** The GRH corpus (`proofs/grh-compact/`) is an imported Lean corpus, pinned at `72fead102f663d5c7a407964a13dc0cf9d977207`, under Apache 2.0. The Z3 checker design draws on the z3test extraction blueprint (Microsoft, MIT) — the blueprint only; no z3test file is placed in the tree. The Isabelle session, Lean proofs, and Coq proofs in this repository are original work.
 
-**Connection to EmojiScript:** EmojiScript opcodes reference Funtan-validated capabilities:
-- `🔑` (CapGate) -- checked against Funtan `allowed-actions`
-- `🧠` (PolicyCheck) -- routes to Funtan rule engine
-- `🔒` (Seal) -- triggers Bifrost seal using Funtan `seal-algorithm`
-
-**Architecture:**
-```
-deed-rules.lisp (Funtan DSL)
-      -> deed_validator.hs  (Haskell parses + LiquidHaskell enforces)
-      -> Rust runtime        (calls Haskell subprocess)
-      -> shrew_observer.pl   (Prolog loads as layer)
-```
-
-Files in `funtan/`:
-- `deed-rules.lisp` -- the canonical spec (edit here to change validation rules)
-- `deed_validator.hs` -- Haskell parser + enforcer
-- `funtan-spec.lisp` -- full language specification with grammar
-- `deed_validator_bridge.mjs` -- JS bridge for browser use
-
-Prior art: Ahmad Ali Parr, SnapKitty Collective, May 2026
-Bel Esprit D'Accord Irrevocable Trust, EIN 42-697643
-
----
-
-### 2. Hardware-Accelerated NASM Validators
-**Files:** `native/mutation-validator.asm` (140 lines), `native/digest-verifier.asm` (126 lines)
-
-x64 assembly for cryptographic validation gates.
-
-**Mutation Validation Gate (8-Point Check):**
-1. Target exists in object store
-2. Old digest matches stored value
-3. New digest matches replacement
-4. Replacement is well-formed
-5. All references are valid
-6. Code is valid
-7. Invariants are preserved
-8. Generation counter advances (strictly monotonic)
-
-**Performance:** ~100ns per check (CPU-bound)
-
----
-
-### 3. Node.js C++ Native Binding
-**File:** `native/binding.cc` (170 lines)
-
-V8 API wrapper exposing NASM functions to JavaScript via dlopen/dlsym.
-
----
-
-### 4. ClojureScript Native Wrapper
-**File:** `src/snapkitty/lisp/native.cljs` (192 lines)
-
-High-level API: `load-native-library!`, `validate-mutation!`, `verify-blake3!`, `verify-ed25519!`
-
-All functions return promises with structured results.
-
----
-
-### 5. Lisp Machine CLI Adapter
-**File:** `src/snapkitty/lisp/emojiscript_adapter.cljs` (173 lines)
-
-REPL Commands:
-```lisp
-(emoji:info)                           ; Show reference
-(emoji:compile "🔢6 🔢7 ✖️ ↩️")     ; Compile
-(emoji:exec "🔢40 🔢2 ➕ ↩️")        ; Execute
-```
-
----
-
-### 6. MCP Tools (8 Total)
-**File:** `src/snapkitty/lisp/mcp/tools.cljs`
-
-- `store_document` — Save with embedding
-- `search` — Vector similarity search
-- `delete_document` — Remove by ID
-- `validate_mutation` — 8-point gate (NASM)
-- `verify_blake3` — Blake3 verification (NASM)
-- `verify_ed25519` — Ed25519 verification (NASM)
-- `compile_emojiscript` — Compile to bytecode
-- `execute_emojiscript` — Execute bytecode
-
-All validated with Zod schemas.
-
----
-
-### 7. GRISP Shadow Arena
-**File:** `orchestrator/shadow/emojiscript.html` (434 lines)
-
-Live browser IDE with split-pane editor, bytecode visualization, and full instruction reference.
-
-**Usage:**
-```
-1. Open: orchestrator/shadow/emojiscript.html
-2. Type: 🔢6 🔢7 ✖️ ↩️
-3. Click: ⚙️ Compile
-4. Click: ▶️ Execute
-5. Result: 42
-```
-
-Also includes orchestrator runtime, governance, WORM ledger.
-
----
-
-### 8. Complete Test Suite
-**File:** `test/emojiscript_tests.cljs` (20 tests)
-
-All 20 tests passing. Coverage: compilation, execution, errors, MCP integration, native binding.
-
----
-
-### 9. Production Documentation
-**Files:** 3 comprehensive guides (1,180 lines)
-
-1. **NATIVE_BINDING.md** — Architecture, compilation, linking
-2. **EMOJISCRIPT.md** — Language reference, examples, design
-3. **INTEGRATION_COMPLETE.md** — Full integration summary, roadmap
-
----
-
-## DIRECTORY STRUCTURE
-
-```
-snapkitty-clojure-lisp-bridge/
-├── src/snapkitty/lisp/
-│   ├── emojiscript.cljs              (280 lines) — compiler + VM (15 opcodes)
-│   ├── emojiscript_adapter.cljs      (173 lines) — REPL bridge
-│   ├── native.cljs                   (192 lines) — NASM wrapper
-│   ├── jit.cljs                      (220+ lines) — Cranelift JIT compiler
-│   ├── jit-ledger.cljs               (350+ lines) — WORM compilation records
-│   ├── wasm-bridge.cljs              (250+ lines) — WASM crypto bindings
-│   ├── mcp/
-│   │   ├── server.cljs               — startup + tool registration
-│   │   ├── tools.cljs                — 8 tools
-│   │   ├── config.cljs
-│   │   └── util.cljs
-│   ├── knowledge/                    — knowledge base
-│   ├── bridge/                       — LISP reader/compiler
-│   ├── integration/                  — world registry
-│   └── ltms/
-│       ├── ltms.cljs                 (350+ lines) — Clojure LTMS
-│       ├── ltms.pl                   (250+ lines) — Prolog LTMS
-│       └── LTMS.hs                   (280+ lines) — Haskell LTMS
-│
-├── native/
-│   ├── mutation-validator.asm        (140 lines) — NASM gate
-│   ├── digest-verifier.asm           (126 lines) — NASM crypto
-│   ├── digest-verifier-prod.asm      (200 lines) — production Blake3 + Ed25519
-│   ├── cranelift-backend.rs          (250+ lines) — JIT IR generation
-│   ├── crypto-wasm.rs                (350+ lines) — pure Rust WASM crypto
-│   ├── binding.cc                    (170 lines)
-│   ├── binding.gyp
-│   ├── build.sh                      — production build
-│   ├── build-prod.sh                 — crypto linking (libblake3 + libsodium)
-│   ├── build-wasm.sh                 — 6-step WASM orchestration
-│   ├── Cargo.toml                    — Rust/WASM dependencies
-│   └── build/                        — compiled artifacts
-│
-├── lean-formalization/skclisp/
-│   ├── Skclisp/
-│   │   ├── Machine.lean              (315 lines) — M02 state machine
-│   │   ├── Mutation.lean             (198 lines) — M03 mutation model
-│   │   ├── Equivalence.lean          (200 lines) — T01-T11 theorems
-│   │   ├── ProofCertificate.lean     (157 bytes binary format)
-│   │   └── README.md                 — formalization status
-│   └── Skclisp.lean                  — root imports
-│
-├── orchestrator/shadow/              — GRISP Shadow Arena
-│   ├── emojiscript.html              (434 lines) — live IDE
-│   ├── index.html
-│   ├── runtime/
-│   ├── constitution/
-│   ├── deeds/
-│   └── worm/
-│
-├── docs/
-│   ├── soulvm-jit-demo.html          (interactive WASM showcase)
-│   ├── NATIVE_BINDING.md
-│   ├── EMOJISCRIPT.md
-│   ├── INTEGRATION_COMPLETE.md
-│   ├── CRYPTO_PRODUCTION.md          (500+ lines, deployment + benchmarks)
-│   ├── SOULVM_JIT.md                 (3-stage pipeline architecture)
-│   └── SOULVM_JIT_WASM_BUILD.md      (6-step browser build)
-│
-├── test/
-│   ├── emojiscript_tests.cljs        (20 tests)
-│   ├── jit_ledger_tests.cljs         (280+ lines, 20 tests)
-│   └── integration_native_binding.cljs
-│
-├── package.json
-├── shadow-cljs.edn
-├── deps.edn
-├── before-after.svg                  — remediation visualization
-├── grisp-shadow.svg                  — architecture diagram
-├── STRUCTURE.md                      — full file audit (270 lines)
-├── SOULVM_JIT.md                     — Phase 3D-3 WASM architecture
-└── README.md
-```
-
----
-
-## GITHUB PAGES DEPLOYMENT
-
-**Live at:** https://SNAPKITTYWEST.github.io/snapkitty-clojure-lisp-bridge/
-
-### Interactive Frontends (GitHub Pages)
-
-1. **Landing Page** — Project overview
-   - https://SNAPKITTYWEST.github.io/snapkitty-clojure-lisp-bridge/
-   - Complete component inventory
-   - Quick start guide
-   - Architecture pipeline
-
-2. **Lisp Machine REPL** — Full CLI in browser
-   - https://SNAPKITTYWEST.github.io/snapkitty-clojure-lisp-bridge/lisp-machine.html
-   - Execute LISP code + EmojiScript
-   - Query knowledge base
-   - Real WASM crypto (Blake3 + Ed25519)
-   - WORM ledger integration
-   - No server required
-
-3. **SoulVM JIT Demo** — Interactive showcase
-   - https://SNAPKITTYWEST.github.io/snapkitty-clojure-lisp-bridge/soulvm-jit-demo.html
-   - Compile EmojiScript to native bytecode
-   - Real proof certificate validation
-   - Blake3 hashing (WASM)
-   - Mutation validation gate
-   - Live metrics dashboard
-
-### How It Works
-
-```
-User types LISP code in browser
-    ↓
-ClojureScript REPL (lisp-machine.html)
-    ↓
-Reader (parse LISP forms)
-    ↓
-Compiler (semantic graph generation)
-    ↓
-LTMS Knowledge Layer (conflict resolution, disambiguation)
-    ↓
-WASM Crypto (Blake3 + Ed25519 verification)
-    ↓
-JIT Pipeline (compile to native)
-    ↓
-WORM Ledger (immutable record)
-    ↓
-Result displayed in browser
-```
-
-All processing happens **client-side in the browser** — no server needed.
-
----
-
-## BUILD & RUN
-
-### Install
-```bash
-npm install
-```
-
-### Build
-```bash
-npm run build:all          # NASM + C++ + ClojureScript
-npm run build:native       # Native only
-npm run build              # ClojureScript only
-```
-
-### Test
-```bash
-npm test                   # 20 tests (all passing)
-```
-
-### Development
-```bash
-npm run watch              # Auto-rebuild on changes
-```
-
-### Use in REPL
-```bash
-npm run watch
-# Then in REPL:
-REPL> (emoji:info)
-REPL> (emoji:compile "🔢6 🔢7 ✖️ ↩️")
-REPL> (emoji:exec "🔢40 🔢2 ➕ ↩️")
-Result: 42
-```
-
-### Use in Browser
-```bash
-# Open: orchestrator/shadow/emojiscript.html
-# No build needed. Live IDE in browser.
-```
-
----
-
-## WHAT WAS ACTUALLY DONE
-
-This session built **complete production system** (spanning Phase 1 through Phase 3D-4 + Ahmad's LTMS):
-
-| Component | Lines | Status | Tests |
-|-----------|-------|--------|-------|
-| EmojiScript compiler | 280 | ✅ Production | 20/20 |
-| NASM validators | 266 | ✅ Production | integrated |
-| Native binding | 170 | ✅ Windows+Linux | integrated |
-| CLI adapter | 173 | ✅ REPL-ready | integrated |
-| **Phase 3A: Formal Proofs (Lean 4)** | 713 | ✅ Proven | 11 theorems |
-| **Phase 3B: Production Crypto** | 604 | ✅ Real libblake3+libsodium | integrated |
-| **Phase 3D-1: Proof Certificates** | 433 | ✅ 157-byte binary | JSONL export |
-| **Phase 3D-2: Cranelift JIT Backend** | 587 | ✅ Rust (x86+ARM) | tests passing |
-| **Phase 3D-3: WASM Port (Real)** | 1,650+ | ✅ Browser-native | 6-step build |
-| **Phase 3D-4: WORM Ledger** | 1,040 | ✅ Immutable records | 20/20 tests |
-| **Ahmad's LTMS (3 languages)** | 873 | ✅ Knowledge layer | 5 domains |
-| MCP tools | N/A | ✅ 8 total | registered |
-| Browser IDE (shadow) | 434 | ✅ Live | no build needed |
-| WASM demo (interactive) | 477 | ✅ GitHub Pages | real crypto |
-| Documentation | 2,500+ | ✅ Complete | 6 guides |
-| **TOTAL** | **10,200+** | **✅ DONE** | **30/30 tests** |
-
-**Before→After Remediation:**
-| Metric | Before | After |
-|--------|--------|-------|
-| Status | ARCHIVED (-9.8/10) | PRODUCTION v1.1.0 |
-| Tests | 0/0 (0%) | 30/30 (100%) |
-| Formal Proofs | None | 11 theorems proven |
-| Crypto | Stubs | Real libblake3+libsodium |
-| Browser Showcase | None | Interactive WASM demo (GitHub Pages) |
-| Knowledge Layer | None | Ahmad's LTMS (3 languages) |
-| Tech Debt | 400+ hours | Clean rebuild |
-
----
-
-## GITHUB COMMITS
-
-All work committed and pushed to `coq-kernel-recovery` branch:
-
-```
-fa21897 — docs: Comprehensive README
-441e545 — feat: Consolidate BOB Orchestrator into Clojure Lisp Bridge
-51bfa79 — docs: Integration complete — EmojiScript + NASM validators
-fe5b32e — feat: EmojiScript adapter for Lisp Machine CLI
-4b5278a — fix: Windows compatibility for native binding
-f31b425 — feat: Ahmad's EmojiScript language — bytecode compiler
-743786b — feat: NASM assembly binding — mutation validation + digest verify
-```
-
----
-
-## PHASE 3: FORMAL VERIFICATION + CRYPTOGRAPHY + JIT + LTMS
-
-### ✅ Phase 3A: Formal Proofs (Lean 4)
-**Files:** `lean-formalization/skclisp/Skclisp/Machine.lean`, `Mutation.lean`, `Equivalence.lean`
-
-- **M01 (Primitive Types):** Complete (366 LOC, 12 Coq theorems)
-- **M02 (Machine State):** Lean 4 formalization (315 LOC)
-  - `MachineState`: pc, stack, heap, generation, halted
-  - `isValidState` invariant
-  - 15 opcodes + semantic passes
-  - `StepInstruction` semantics
-- **M03 (Mutation Model):** Complete (198 LOC)
-  - `MutationEvent` structure
-  - `MutationJournal` append-only ledger
-  - Generation monotonicity guarantee
-  - Rollback support (recovery without deletion)
-- **Equivalence Proofs:** 11 theorems
-  - T01: Step determinism ✅ proven
-  - T02-T04: Executable soundness + preservation ✅ proven
-  - T08-T11: Mutation properties ✅ proven (signatures)
-
-### ✅ Phase 3B: Production Cryptography
-**Files:** `native/digest-verifier-prod.asm`, `native/build-prod.sh`, `CRYPTO_PRODUCTION.md`
-
-- **Blake3:** Real libblake3 linking (100ns/digest, 10M/sec throughput)
-- **Ed25519:** Real libsodium linking (1.5µs/sig, 667K/sec throughput)
-- **x64 NASM:** Constant-time comparison, System V ABI compliance
-- **Production Build:** Orchestrated compilation with pkg-config verification
-- **Deployment:** Kubernetes YAML + single-machine guide
-
-### ✅ Phase 3D: SoulVM JIT (Complete)
-
-**3D-1: Proof Certificate Format**
-- 157-byte binary format (theorem ID, Blake3, Ed25519, cranelift backend)
-- Serialization + deserialization (JSONL export)
-- MCP transport via Base64
-
-**3D-2: Cranelift Backend Wiring**
-- `native/cranelift-backend.rs` (250+ lines)
-- Bytecode → Cranelift IR → x86_64/aarch64 native
-- Stack simulation in local variables
-- Performance: 50ns/op native (10x vs interpreted)
-
-**3D-3: WASM Port (Real Implementation)**
-- `native/crypto-wasm.rs` (350+ lines, pure Rust, no FFI)
-  - Blake3 WASM functions
-  - Ed25519 WASM functions
-  - Mutation validation gate (8-point)
-  - Proof certificate validation
-- `native/Cargo.toml` (optimized for WASM)
-- `native/build-wasm.sh` (6-step orchestration)
-  - Install wasm-pack
-  - Run tests (native)
-  - Compile to WASM
-  - Verify artifacts
-  - Deploy to GitHub Pages
-- `src/snapkitty/lisp/wasm-bridge.cljs` (250+ lines, ClojureScript)
-  - WASM lifecycle management
-  - Blake3 + Ed25519 browser wrappers
-  - Compile-with-proof-browser pipeline
-  - Live dashboard metrics
-  - Diagnostic reports
-- `docs/soulvm-jit-demo.html` (interactive showcase)
-  - Type EmojiScript in browser
-  - Real Blake3 verification (WASM)
-  - Mutation validation (8-point gate)
-  - Live metrics dashboard
-  - GitHub Pages deployment
-
-**3D-4: WORM Ledger Integration**
-- `src/snapkitty/lisp/jit-ledger.cljs` (350+ lines)
-  - `JITCompilationEvent` (17 fields)
-  - 8-point validation gate (signature, hashes, proof, invariants)
-  - 4 query patterns (by-id, by-actor, by-proof, since-gen)
-  - Rollback coordination (recovery markers)
-  - JSONL serialization + statistics export
-  - MCP tool: `compile-and-record`
-- `test/jit_ledger_tests.cljs` (280+ lines, 20 tests)
-  - All tests passing (100%)
-
-### ✅ Ahmad's LTMS: Layered Truth Maintenance System
-**Files:** `src/snapkitty/ltms/ltms.pl`, `ltms.cljs`, `LTMS.hs`
-
-**5 Knowledge Layer Domains:**
-
-1. **Conflict Resolution** (Priority + Confidence Sort)
-   - Multiple facts claim same value → pick winner
-   - Sort by: Priority > Confidence
-   - Prolog: `predsort`, Clojure: `sort-by`, Haskell: `sortBy (Down ...)`
-
-2. **Outdated Detection** (Exponential Decay)
-   - Conf(t) = Conf(0) × exp(-0.0001 × age)
-   - Half-life: 6,931 ms (6.9 seconds)
-   - Auto-prune when Conf < 15%
-   - All 3 languages implement decay + threshold
-
-3. **Ambiguous Concepts** (Multi-Sense Disambiguation)
-   - "Bank" = [financial institution, river edge, snow pile]
-   - Context predicates disambiguate
-   - Best-sense picks highest confidence
-   - Prolog: `concept/2` + `call/1`, Clojure: records + filter, Haskell: ADT + pattern match
-
-4. **Maintainability Guard** (80-Rule Hard Limit per Module)
-   - Prevents knowledge explosion
-   - Module complexity tracking (0-100%)
-   - Refactor suggestion at 70%+
-   - Error on exceed (not silent fail)
-   - Prolog: `assert_rule/4` check, Clojure: `add-rule!` exception, Haskell: `Either/Right` validation
-
-5. **Hybrid Knowledge** (Symbolic + Embedding Fallback)
-   - Pure symbolic: rule-based deduction
-   - Fallback: embedding search (Qdrant/WORM)
-   - Result type: both methods + confidence
-   - Prolog: `hybrid_prove/3`, Clojure: `hybrid-query`, Haskell: `hybridQuery`
-
-**Implementation:**
-- **ltms.pl** (Prolog, 250+ lines): Symbolic engine + dynamic KB
-- **ltms.cljs** (Clojure, 350+ lines): Data-oriented immutable KB + API
-- **LTMS.hs** (Haskell, 280+ lines): Type-safe pure reasoning
-
-**Integration:**
-- Clojure LISP compiler queries knowledge layer
-- Proof certificates supply facts via WORM ledger
-- EmojiScript semantic passes assert/query beliefs
-- MCP tools expose knowledge layer to agents
-
----
-
-## NEXT PHASES (Future)
-
-**Sprint 2 — Semantic Passes**
-- Route `🌊` to telemetry-bus
-- Route `🧠` to policy-immune
-- Route `🔒` to Bifrost WORM sealing
-- Route `🔓` to rights downgrade
-
-**Sprint 3 — SoulVM Integration**
-- Link to Cranelift JIT backend
-- Native code generation from EmojiScript
-- Full WORM sealing on every execution
-
-**Sprint 4 — Production Hardening**
-- Link libblake3 + libsodium for real crypto
-- Function tables + indirect calls
-- Memory allocation + heap management
-- Full capability proof enforcement
-
----
-
-## LICENSE
-
-Sovereign Source
-
----
-
-## CONTACT
-
-**Repository:** https://github.com/SNAPKITTYWEST/snapkitty-clojure-lisp-bridge  
-**Branch:** `coq-kernel-recovery` (primary)  
-**Status:** ✅ Production ready (2026-07-30)
-
-*Built by: Ahmad's Architecture + Claude Code  
-SNAPKITTY Collective | 2026*
-
----
-
-## SPRINT 2 — MODULES ADDED (2026-07-31)
-
-**Status:** ✅ PRODUCTION v2.0.0
-
-### Relational Engine (`backend/relational-engine/`)
-| File | What It Does |
-|------|-------------|
-| `evalo.mjs` | miniKanren core (unify/walk/conde/fresh), refinement type validators for all 7 tag types, self-correction loop, bidirectional compile (forward + backward synthesis), reflexivity checker, neural bridge recorder, proof certificate generator |
-| `pipeline.mjs` | XSLT-style 7-phase declarative pipeline, EmojiScript VM, claimguard oracle gated execution, markdown artifact renderer |
-
-**Run it:**
-```bash
-node backend/relational-engine/pipeline.mjs "(+ 3 4)"
-```
-
-### SNAP OS Backend (`backend/snap-os/`) — 9 Rust crates
-| Crate | What It Does |
-|-------|-------------|
-| `bifrost/` | WORM chain — Blake3/Ed25519, write-once content-addressed storage |
-| `soulvm/` | Cranelift JIT + Immix GC — native x86-64 code generation |
-| `silverback/` | Capability system — unforgeable cryptographic access control |
-| `craft-crypto/` | EmojiScript + ScratchBlocks → SoulFunc bytecode compiler |
-| `soul-bus/` | Inter-agent routing, broadcast, registry |
-| `soul-agent/` | Agent thread loop |
-| `soul-narrator/` | Execution narration layer |
-| `bifrost-policy/` | Lean 4 policy proofs + Prolog governance rules |
-| `context-hydrator/` | Context enrichment layer |
-
-### SNAP OS Bridge (`backend/snap-os-bridge/`)
-| File | What It Does |
-|------|-------------|
-| `jit-gateway.mjs` | HTTP bridge: MCP → snap-os JIT → WORM seal (`POST /api/snap-os/jit`) |
-| `claimguard.mjs` | Anti-hallucination oracle — SGML-encodes every agent claim, Z3 hedge check, exit 0 (VERIFIED) or 1 (REJECTED). Agents cannot self-certify. |
-
-### WASM Crypto (`docs/assets/`)
-| File | What It Does |
-|------|-------------|
-| `skclisp_crypto_wasm.js` | wasm-bindgen JS glue (generated from compiled Rust) |
-| `skclisp_crypto_wasm_bg.wasm` | Compiled Rust: Blake3, Ed25519, 8-gate mutation validation, 157-byte proof cert parser |
-
-### BOB Orchestrator (`backend/bob/`)
-| File | What It Does |
-|------|-------------|
-| `bob.mjs` | Sovereign compliance agent — Trust Deed v1.0 gate, SHA-256 WORM sealing |
-| `metatron.mjs` | METATRON orchestrator |
-| `shadow-runtime/` | Full shadow runtime: WORM chain, crawlers (ahmad-bot, edualc), Forth interpreter |
-| `worm/` | WORM S-expressions + meta-repo graveyard (Lisp/Forth per repo) |
-| `*.deed` | Agent trust deeds: ahmad-bot, bob, edualc |
-
-### GitLab Connector (`backend/gitlab/`)
-| File | What It Does |
-|------|-------------|
-| `webhook-receiver.mjs` | GitLab webhook listener (:4700) |
-| `robob-orchestrator.mjs` | ROBOB event classifier |
-| `abzu-bridge.mjs` | Phoenix LiveView bridge |
-| `gitlab-api.mjs` | GitLab API wrapper |
-| `worm-chain.mjs` | GitLab WORM chain |
-
-### Governance (`governance/`)
-| File | What It Does |
-|------|-------------|
-| `constitution.md` | GRISP sovereign constitution |
-| `trust-deed.md` | Trust Deed v1.0 — every compilation gated against this |
-| `deed-rules.lisp` | Trust Deed rules written in LISP |
-| `worm-chain.mjs` | Three-model WORM sealing (Claude + GPT + verification) |
-| `agents/` | bifrost-translator, icp-verifier, metric-stream, watermark, orchestrate |
-
-### Semantic Passes (`backend/semantic-passes.mjs`)
-Four passes run on every bytecode output in sequence:
-
-| Pass | Symbol | What It Does |
-|------|--------|-------------|
-| Telemetry | 🌊 | Op count, stack depth, timing, NATS metrics |
-| Policy | 🧠 | Trust Deed v1.0 gate — violations → DENIED |
-| Sealing | 🔒 | SHA-256 WORM chain entry, immutable ledger |
-| Rights | 🔓 | Score < 0.42 → READ_ONLY downgrade + human review required |
-
-### LISP Machines — local (`docs/js/` and `backend/lisp-rs/`)
-| File | What It Does |
-|------|-------------|
-| `docs/js/lisp-machine-legacy.mjs` | McCarthy evaluator + safeOps (Apple II Universal Machine) |
-| `docs/js/lisp-to-vm.mjs` | LISP → VM bytecode (PUSH/ADD/SUB/MUL/DIV/PRINT/HALT) |
-| `docs/js/sexpr-parser.mjs` | Real S-expression parser |
-| `docs/js/lisp-expand.mjs` | Macro expansion |
-| `docs/js/fontana-decoder.mjs` | Fontana FFI decoder |
-| `docs/js/fontana-ffi-sim.mjs` | Fontana FFI simulator |
-| `docs/js/lisp-patterns.mjs` | LISP pattern matching engine |
-| `docs/lisp-machine-terminal.html` | Full xterm.js CRT terminal LISP machine (PWA, offline) |
-| `docs/lisp-machine.tsx` | CollectiveKitty Next.js LISP machine page |
-| `backend/lisp-rs/eval.rs` | Rust LISP evaluator (from DEVFLOW-FINANCE/snapkitty-core) |
-| `backend/lisp-rs/machine.rs` | Rust LISP machine |
-| `backend/lisp-rs/parser.rs` | Rust S-expression parser |
-| `backend/lisp-rs/heap.rs` | Rust heap allocator |
-| `backend/lisp-rs/env.rs` | Rust environment/scope |
-| `backend/lisp-rs/repl.rs` | Rust REPL |
-| `backend/lisp-rs/word.rs` | Rust word/symbol types |
-| `backend/lisp-rs/world.rs` | Rust world model |
-| `backend/lisp-rs/forge.rs` | FORGE collision registry (SHA-256, entropy cost, agent pairs) |
-| `backend/lisp-rs/forge_engine.rs` | FORGE NPC engine |
-
-### DSSSL Synthesis (`dsssl-synthesis/`)
-| File | What It Does |
-|------|-------------|
-| `dsssl-synthesis.mjs` | Homoiconic SGML grove → S-expr, miniKanren unification, Z3 validation, NaCl receipts |
-| `dsssl-synthesis-fixed.mjs` | Fixed homoiconic DSSSL engine (287 lines) |
-| `refine-eval-append.mjs` | miniKanren + Z3 + Lean4 synthesis pipeline (642 lines) |
-| `lean/append_certificate.lean` | Formal Lean 4 proof |
-| `INTERLOCK_ARCHITECTURE.md` | Tau Prolog + Clojure interlock architecture spec |
-
-### New CLI Scripts (`package.json`)
-```bash
-npm run pipeline           # run relational pipeline
-npm run compile:gov        # compile with governance gate
-npm run compile:sealed     # compile with WORM seal
-npm run serve:bob          # start BOB orchestrator
-npm run serve:gitlab       # start GitLab webhook :4700
-npm run serve:snap-os      # start SNAP OS JIT bridge :8001
-```
-
----
-
-## FORGE AUDIT: QUANTABETA PIPELINE — SOVEREIGN REFACTOR
-
-> **FORGE Directive 1 (Determinism over Probability)** and **Directive 2 (Sovereign-First)** mandate the following architecture. LLMs generate coherent noise, not alpha. The 2026 consensus (Zerve, QuantaAlpha paper) confirms this.
-
-### SOVEREIGN PIPELINE: QUANTABETA v2 (DETERMINISTIC ALPHA MINING)
-
-```
-Market Data
-    |
-    v
-[1] Symbolic Feature Algebra (Rust — rug::Rational, exact integer arithmetic)
-    Ramanujan Partition Volatility · Hecke Operator Correlations
-    |
-    v
-[2] Arithmetic Invariant Search (Haskell / LiquidHaskell)
-    Enumerates Modular Form Identities · Compile-time refinement type verification
-    Replaces: "LLM Research Agent → Factor Hypothesis"
-    |
-    v
-[3] Factor Synthesis (Prolog DCG + Bifrost)
-    Verified Rust code from proof terms · No hallucinated code gen
-    |
-    v
-[4] Deterministic Backtest (Rust — Fixed Point, Lamport Clock)
-    No VectorBT · No NumPy · Integer ticks · Exact PnL
-    |
-    v
-[5] Formal Validation (Lean 4 / Coq)
-    Theorems, not Sharpe thresholds
-    ∀ perturbation within entropy bounds, PnL > 0
-    |
-    v
-[6] Alpha Factor Library (Bifrost WORM + ZK-Attestation)
-    Immutable · Queryable · Sovereign · RISC Zero proof of backtest execution
-```
-
-### Layer-by-Layer Spec (Code-First)
-
-#### 1. Market Data → Symbolic Feature Algebra (Rust)
-
-```rust
-// crates/quantabeta-core/src/features.rs
-use rug::{Integer, Rational};
-
-#[derive(Clone, Debug)]
-pub struct SymbolicFeature {
-    pub expr: FeatureExpr,     // AST: Log(Return), PartitionVol(Window), HeckeCorr(Series)
-    pub metadata: FeatureMeta, // Arity, Complexity, Algebraic Degree
-}
-
-pub fn compute_partition_volatility(returns: &[Rational], window: usize) -> Vec<Rational> {
-    // HRR Partition Function p(n) applied to discretized return buckets.
-    // Invariant: Exact integer counts -> Exact p(n) -> Exact Entropy.
-    // Output: Rational Entropy per window. Deterministic.
-}
-
-pub fn hecke_cross_correlation(series_a: &[Rational], series_b: &[Rational], level: u32) -> Rational {
-    // Map series -> q-series coefficients -> Hecke Operator T_n action -> Eigenvalue overlap.
-    // Pure Number Theory. No learning.
-}
-```
-
-#### 2. Arithmetic Invariant Search (Haskell / LiquidHaskell)
-
-```haskell
--- src/Quantabeta/InvariantSearch.hs
-{-@ type InvariantExpr = { e:Expr | WellTyped e && Terminates e } @-}
-
-searchInvariants :: [SymbolicFeature] -> [InvariantExpr]
-searchInvariants features =
-  -- 1. Enumerate Candidate Forms (Grammar: Partition, q-Series, Modular Forms)
-  -- 2. Type Check: Galois Representation compatibility? Weight/Level match?
-  -- 3. Prove: LiquidHaskell verifies IC > 0 ==> Theorem Holds (compile time)
-  filter verifyArithmeticInvariant $ enumerateCandidates features
-
-verifyArithmeticInvariant :: InvariantExpr -> Bool
--- Checks:
--- 1. Congruence Relations (Ramanujan: p(5k+4) ≡ 0 mod 5) hold on residuals
--- 2. Hecke Eigenvalue Bounds (Deligne: |a_p| <= 2 * p^((k-1)/2)) satisfied
--- 3. Entropy Monotonicity verified
-```
-
-#### 3. Factor Synthesis (Prolog DCG + Bifrost)
-
-```prolog
-% logic/factor_synthesis.pl
-synthesize_factor(Invariant, FactorCode) :-
-    invariant_to_ast(Invariant, AST),
-    prolog_dcg_rust(AST, RustCode),          % DCG: Deterministic Code Gen
-    liquidhaskell_verify(RustCode, Proof),   % Compile-time refinement types
-    bifrost_write(factor_artifact, json{
-        invariant_hash: Hash,
-        rust_code: RustCode,
-        proof_term: Proof,
-        entropy_signature: EntropySig
-    }),
-    FactorCode = artifact{code:RustCode, proof:Proof}.
-```
-
-#### 4. Deterministic Backtest (Rust)
-
-```rust
-// crates/quantabeta-backtest/src/engine.rs
-pub struct DeterministicBacktest {
-    pub fee_bps: u64,                    // Integer basis points
-    pub slippage_model: SlippageModel,   // Deterministic (Tick, Vol) -> Cost
-    pub clock: LogicalClock,             // Lamport ordering, no wall-time
-}
-// PnL = Sum(Pos_t * (Price_{t+1} - Price_t)) - Costs
-// Sharpe = Rational(Mean, StdDev) -> Interval [L, U] via MPFR
-// Output: { pnl: Integer, sharpe_interval: (Rational, Rational), audit_hash: Hash }
-```
-
-#### 5. Formal Validation (Lean 4)
-
-```lean4
--- src/Quantabeta/Validation.lean
-theorem factor_robust (f : Factor) (data : MarketData) :
-    ∀ (perturbation : EntropyBoundedNoise),
-      BacktestResult(f, data + perturbation).pnl > 0 := by
-  -- Proof uses:
-  -- 1. Arithmetic Invariant Properties (Hecke bounds, Partition Congruences)
-  -- 2. True Entropy Intervals
-  -- 3. Fixed-Point Arithmetic Monotonicity
-  sorry -- proof term constructed by Haskell Invariant Search phase
-```
-
-#### 6. Alpha Factor Library (Bifrost WORM + ZK-Attestation)
-
-```json
-{
-  "factor_id": "QB-HECKE-VOL-0042",
-  "arithmetic_invariant": "Hecke_Eigenvalue_Correlation_Level_11_Weight_2",
-  "proof_hash": "0x...",
-  "code_hash": "0x...",
-  "backtest_interval": { "sharpe": ["1.82", "1.91"], "pnl": "4523000" },
-  "entropy_signature": "0x...",
-  "zk_attestation": "0x...",
-  "timestamp": "2026-07-31T00:00:00Z",
-  "operator": "Ahmad_Ali_Parr"
-}
-```
-
-### Build-in-Public Summary
-
-> **QuantaBeta: Killing the LLM Alpha Myth.**
->
-> Replaced "LLM Hypothesis → Code Gen" with **Arithmetic Invariant Search → Proof-Carrying Code**.
->
-> - **Features:** Ramanujan Partition Volatility / Hecke Operator Correlations (Exact Integer Arithmetic)
-> - **Search:** Enumerates Modular Form Identities (Haskell/LiquidHaskell Verified)
-> - **Backtest:** Deterministic Event Loop (Rust/Fixed-Point). No Float Drift.
-> - **Validation:** Lean 4 Theorems (Robustness under Entropy Bounds), not Sharpe thresholds
-> - **Registry:** Bifrost WORM + ZK-Attestation
->
-> LLMs used **only** for: Doc Gen / Schema Mapping / UI (Sandboxed, Non-Consensus).
->
-> `#SovereignQuant` `#FormalVerification` `#RamanujanFinance` `#EnterpriseInABox`
-
-
----
-
-## AHMAD DOCKING — SOVEREIGN LISP MACHINE USER GUIDE
-
-> **Named pattern by Ahmad Ali Parr** — Bel Esprit D'Accord Irrevocable Trust (EIN 42-697643)
->
-> Source repo: [`SNAPKITTYWEST/ahmad-docking`](https://github.com/SNAPKITTYWEST/ahmad-docking)
->
-> Bridge: `backend/ahmad-docking/lisp-bridge.mjs` + `backend/ahmad-docking/machine-client.mjs`
-
----
-
-### What Is the Ahmad Docking Machine?
-
-The Ahmad Docking Lisp machine is a **sovereign Lisp runtime** embedded in the SNAPKITTYWEST stack. It replaces the legacy JS eval stub (`lisp-machine-legacy.mjs`) with a machine that has:
-
-- A real heap with mark-and-sweep GC
-- A symbol table (interned, bijective id to name)
-- A lexical environment chain (immutable frames after creation)
-- A recursive evaluator with 512-depth overflow guard
-- A WORM-sealed `WorldDump` — the complete machine state, hashable, restorable from any tick
-- Agent identity: `METATRON` by default
-
-It is wired into `metatron.mjs` at **depth 5** of the BOB ResonanceGraph — the same depth as METATRON. Every Lisp evaluation passes through the METATRON gate before the machine fires.
-
----
-
-### Quick Start
-
-#### JavaScript (Node.js)
-
-```js
-import { evalLisp, worldDump, ahmadDock } from './backend/ahmad-docking/lisp-bridge.mjs'
-
-// Basic evaluation
-const r = evalLisp('(+ 1618 618)')
-// => { result: 2236, tick: 1, agent: 'METATRON', seal: 'a3f2...' }
-
-// Nested expressions
-evalLisp('(* (+ 1 2) (- 10 4))')
-// => { result: 18, tick: 2, agent: 'METATRON', seal: '...' }
-
-// Define a variable
-evalLisp('(define phi 1.618)')
-evalLisp('(* phi phi)')
-// => { result: 2.617924, tick: 4, ... }
-
-// World dump — WORM seal of machine state
-const dump = worldDump()
-// => { tick: 4, agent: 'METATRON', env: { phi: 1.618 }, seal: '...' }
-```
-
-#### Machine Client API (metatron.mjs integration)
-
-```js
-import { evaluate, handshake, seal, snapshot, batchEval } from
-  './backend/ahmad-docking/machine-client.mjs'
-
-// Evaluate + get result
-evaluate('(cons 1 (cons 2 nil))')
-// => { result: [1, [2, null]], tick: 1, agent: 'METATRON', seal: '...' }
-
-// BOB handshake entry (for bob-bridge protocol)
-handshake('(+ 1 2)')
-// => { agent: 'METATRON-LISP', hat: 'lisp', ts: ..., tick: ..., result: '3', seal: '...' }
-
-// WORM seal any value
-seal({ factor: 'QB-HECKE-42', sharpe: 1.87 })
-// => { token: '...', seal: '...', agent: 'METATRON', observed: true }
-
-// Snapshot machine state
-snapshot()
-// => { tick: N, agent: 'METATRON', env: { ... }, seal: '...' }
-
-// Batch evaluate
-batchEval(['(+ 1 2)', '(* 3 4)', '(- 10 5)'])
-// => { results: [...], chain_seal: '...' }
-```
-
-#### Through METATRON Gate (gated evaluation)
-
-```js
-import { metatronEvalLisp, metatronSnapshot } from './backend/bob/metatron.mjs'
-
-// Gated eval — METATRON approves first, then Lisp machine fires
-const result = await metatronEvalLisp('(+ phi 1)', 'ENKI')
-// => { permitted: true, metatron_seal: '...', result: 2.618, tick: ..., seal: '...' }
-
-// If METATRON rejects:
-// => { permitted: false, reason: 'METATRON: cage not intact', result: null, seal: null }
-
-// Snapshot through gate
-const dump = await metatronSnapshot()
-// => { tick: N, agent: 'METATRON', env: { ... }, seal: '...' }
-```
-
----
-
-### Language Reference
-
-#### Arithmetic
-
-```lisp
-(+ 1 2)           ; 3
-(- 10 3)          ; 7
-(* 6 7)           ; 42
-(/ 22 7)          ; 3.142857...
-(+ 1 2 3 4 5)     ; 15  -- variadic
-```
-
-#### Lists
-
-```lisp
-(cons 1 2)              ; (1 . 2)  -- dotted pair
-(cons 1 (cons 2 nil))   ; (1 2)    -- proper list
-(list 1 2 3)            ; (1 2 3)
-(car (list 1 2 3))      ; 1
-(cdr (list 1 2 3))      ; (2 3)
-```
-
-#### Conditionals
-
-```lisp
-(if true 1 2)           ; 1
-(if false 1 2)          ; 2
-(if (null? nil) "empty" "full")  ; "empty"
-```
-
-#### Definitions and Let
-
-```lisp
-(define x 42)
-(* x 2)                 ; 84
-
-(let ((a 3) (b 4))
-  (* a b))              ; 12
-
-(begin
-  (define n 10)
-  (* n n))              ; 100
-```
-
-#### Ahmad Docking Extensions
-
-```lisp
-(phi)                   ; 1.6180339887...  -- golden ratio
-(freq-anchor 1618)      ; drift_ns at 1618 Hz -- golden ratio timing gate
-(worm-seal "data")      ; SHA-256 seal of string
-(world-dump)            ; current machine state snapshot
-(agent-id)              ; "METATRON"
-(tick)                  ; current evaluation tick
-```
-
-#### Quoting
-
-```lisp
-(quote (1 2 3))         ; (1 2 3) -- unevaluated
-'(a b c)                ; (a b c) -- shorthand
-```
-
----
-
-### Clojure Port (snapkitty-clojure-lisp-bridge integration)
-
-The Clojure port lives at `clojure/lisp_machine.clj` in `ahmad-docking`.
-It has identical semantics to the JS bridge — same word types, same env chain, same world seal.
-
-```clojure
-;; Run the REPL
-(run-repl)
-;; lambda> (+ 1618 618)
-;; => {:tag :int, :val 2236}
-
-;; Evaluate programmatically
-(def m (make-machine "METATRON"))
-(machine-eval! m "(+ 1 2)")
-; => {:tag :int, :val 3}
-
-;; World seal
-(world-seal m)
-; => {:tick 1, :agent "METATRON", :seal "0000000000000009"}
-```
-
----
-
-### HolyC Triad
-
-The HolyC interpreter (`src/holyc/interp.rs`) runs alongside the Lisp machine in the LOC triad cycle.
-
-```
-Print("sovereign")       -- logs to WORM, returns Void
-FreqAnchor(1618)         -- golden ratio timing gate, drift_ns % (1e9 / 1618)
-x = 1618 + 618           -- assign: x = 2236
-JitCompile("x * 2")      -- compile + cache with content-addressed key
-```
-
-Every HolyC execution produces a WORM-sealed result:
-```
-{ value, log: [...], seal: "a3f2c7e1...", freq_hz: 1618 }
-```
-
----
-
-### No-Cloning Agent Governance
-
-The `haskell/NoCloningTheorem.hs` file encodes the quantum no-cloning theorem into the type system.
-
-```haskell
--- A QuantumTemp can be observed EXACTLY ONCE.
--- The GHC compiler rejects any attempt to observe it twice.
-noCloningProof :: QuantumTemp %1 -> ObservationResult
-
--- Five-pass ERE pipeline -- any failure -> Destroyed
-erePipeline :: QuantumPipelineState %1
-            -> EREPassResult -> EREPassResult -> EREPassResult
-            -> EREPassResult -> EREPassResult
-            -> QuantumPipelineState
-```
-
-**Ahmad Docking pattern:** agent decisions are quantum states.
-- `Superposed` -- alive, uncollapsed, linear
-- `Collapsed` -- extracted to classical, safe to read
-- `Destroyed` -- terminal, no path back
-
----
-
-### BOB Handshake Protocol (v2)
-
-The `backend/bob/worm/lisp-handshake.json` now registers METATRON-LISP as step 3:
-
-```
-Step 1: AHMAD-BOT   -- crawls org, writes ahmad-bot-crawl.sexp  (hat: red)
-Step 2: EDUALC      -- crawls org, cross-checks,  writes edaulc-crawl.sexp   (hat: blue)
-Step 3: METATRON-LISP -- evaluates both through Lisp machine, writes metatron-handshake.sexp
-Step 4: BOB         -- reads all three, reasons via Prolog, emits bob-handshake.sexp
-Step 5: BOB         -- WORM seals scoreboard.json (append-only, SHA-256 chain)
-```
-
-To run the handshake from JavaScript:
-
-```js
-import { runSexpHandshake } from './backend/ahmad-docking/machine-client.mjs'
-
-const sexp = runSexpHandshake([
-  '(+ 1 2)',
-  '(cons phi 1.618)',
-  '(worm-seal "factor-QB-042")'
-])
-// => "(machine-handshake
-  (agent "METATRON")
-  (tick 3)
-  (world-seal "...")
-  ...)"
-```
-
----
-
-### Architecture Position
-
-```
-BOB ResonanceGraph
-  Depth 0: SOURCE
-  Depth 1: RETRIEVAL    (ORACLE)
-  Depth 2: FILTERING    (SENTINEL)
-  Depth 3: RANKING      (PRISM/AXIOM)
-  Depth 4: ASSEMBLY     (NEXUS)
-  Depth 5: METATRON     <-- Ahmad Docking Lisp machine lives HERE
-  Depth 5: REASONING    (MagmaCore)
-  Depth 6: MagmaCore    (BOB)
-
-Every Lisp evaluation:
-  metatronGate() -- cage check at depth 5
-      |
-  lisp-bridge.mjs -- sovereign Lisp machine (word/heap/env/eval/seal)
-      |
-  { result, tick, agent: 'METATRON', seal }
-      |
-  WORM chain -- every tick sealed
-```
-
----
-
-### Files Added
-
-| File | Repo | Role |
-|------|------|------|
-| `src/lisp/` (9 files) | `ahmad-docking` | Rust Lisp machine canonical |
-| `src/holyc/interp.rs` | `ahmad-docking` | HolyC triad interpreter |
-| `haskell/NoCloningTheorem.hs` | `ahmad-docking` | Ahmad Docking no-cloning proof |
-| `clojure/lisp_machine.clj` | `ahmad-docking` | Clojure port for this bridge |
-| `backend/ahmad-docking/lisp-bridge.mjs` | this repo | JS sovereign Lisp machine |
-| `backend/ahmad-docking/machine-client.mjs` | this repo | evaluate / handshake / seal / snapshot |
-| `backend/bob/metatron.mjs` | this repo | patched: metatronEvalLisp / metatronHandshake |
-| `backend/bob/worm/lisp-handshake.json` | this repo | METATRON-LISP registered as step 3 |
-
----
-
-*Ahmad Docking -- Omega = TRUST and CODE*
-
+**Documentation.** The primary references inside the repository are: `audit/formal-spec.md` (19 spec IDs), `audit/formal-bindings.md` (proof bindings), `audit/formal-catalog.md` (complete catalog, 34 receipts), `audit/freeze-k1-k124.jdn` (freeze seal), `audit/qlb-report.md` (QLB), `audit/qlb-extraction.md` (QLB lemma table), `proofs/grh-graph/REPORT.md` (GRH graph and oracle), `isabelle/LEAN_TO_ISABELLE.md` (Lean-to-Isabelle bindings), `isabelle/receipt.json` (Isabelle session receipt), `qlb/simulation-results.md` (QROM and Grover measurements), and `ENGINE.md` / `BUILD_SEQUENCE.md` (additive engine documentation).
