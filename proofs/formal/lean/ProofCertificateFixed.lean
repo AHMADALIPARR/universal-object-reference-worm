@@ -478,14 +478,14 @@ theorem cert_serialize_deserialize_forward (cert : ProofCertificate)
     show (List.take 32 cert.public_key.data.toList,
         List.drop 32 cert.public_key.data.toList) =
       (cert.public_key.data.toList, [])
-    rw [← hKeyL, List.take_all, List.drop_length]
+    rw [← hKeyL, List.take_of_length_le (Nat.le_refl _), List.drop_length]
   rw [sp1]; dsimp only
-  rw [u32_roundtrip]; dsimp only
+  rw [u32_roundtrip]
   rw [sp2]; dsimp only
   rw [sp3]; dsimp only
-  rw [u32_roundtrip]; dsimp only
+  rw [u32_roundtrip]
   rw [sp4]; dsimp only
-  rw [u32_roundtrip]; dsimp only
+  rw [u32_roundtrip]
   rw [sp5]; dsimp only
   rw [hBe]
   rw [if_neg (by simp : ¬ padBackend cert.cranelift_backend ≠
@@ -521,9 +521,7 @@ theorem cert_serialize_deserialize_backward (bs : List UInt8)
   have hguard : ¬ bs.length ≠ 157 := by simp [hLen]
   simp only [deserializeList, splitAt, if_neg hguard] at h
   obtain ⟨tid, hTid, hR1⟩ := option_bind_eq_some h
-  dsimp only at hR1
   obtain ⟨covered, hCov, hR2⟩ := option_bind_eq_some hR1
-  dsimp only at hR2
   obtain ⟨invariants, hInv, hR3⟩ := option_bind_eq_some hR2
   dsimp only at hR3
   by_cases hc : List.take 16 (List.drop 4 (List.drop 4 (List.drop 32 (List.drop 4 bs)))) ≠
