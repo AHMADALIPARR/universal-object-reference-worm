@@ -60,6 +60,432 @@ recorded under its own name (e.g. `enc_inj_flat`) and never substituted
 for the identifier. No kernel imports another kernel's conclusions as
 unchecked axioms.
 
+## Formal bindings (audit/formal-bindings.md) — computational function per identifier
+
+Adopted from `audit/formal-bindings.md` (coordinator's file, 637 lines;
+this mapping does not edit it). For every identifier the binding gives
+the exact computational function, input domain, preconditions,
+postconditions, mathematical invariant, and runtime refinement, plus the
+Isabelle theorem and status. The bindings file's Isabelle column is
+stale — it reads "UNVERIFIED for all 19 (main chat, no `.thy` in tree,
+no Isabelle on host)". The `.thy` files exist now, and 13 of the 19 are
+PROVED in Isabelle (see below); KERNEL-VERIFIED still requires the
+full-session build to exit 0 and a receipt, which does not exist yet.
+The bindings file's freeze count (126 test files, 5,762 checks) is also
+stale — the suite has since grown to 5,774 checks per the side-chat
+report, and the seal is stale pending reconciliation.
+
+### UORW-CANON-001 — Canonical encoding injectivity
+
+- **Function:** `uorw/canonical.janet` `value-bytes` (136),
+  `payload-digest` (183); encoders `push-u32be` (60), `push-i64be` (67),
+  `push-f64be` (95).
+- **Domain:** payload tables of the 11 record kinds.
+- **Preconditions:** payload is a table of encodable types; kind is one
+  of the 11.
+- **Postconditions:** `canonical-bytes(p1) = canonical-bytes(p2)`
+  implies `p1 = p2`, for payloads of the same kind.
+- **Invariant:** the encoding is a function of the payload value alone
+  (sorted keys, no timestamps, no iteration order).
+- **Refinement:** the Janet encoder is the reference implementation;
+  C11 has no canonical encoder (it only hashes the envelope).
+- **Coq:** supporting `encode_table_injective`, conditional on explicit
+  Section Hypothesis `u32_rt` (unproved); as-stated UNVERIFIED; kernel
+  UNVERIFIED.
+- **Isabelle:** UNVERIFIED. Scalar encoders proved injective
+  (`be_inj`, `u32be_inj`, `i64be_inj`, `f64be_inj`); `enc_inj_flat`
+  (flat values) PROVED as a supporting lemma. Full injectivity over
+  nested tables/sequences needs a decoder with a termination argument.
+
+### UORW-CANON-002 — Serialization round-trip
+
+- **Function:** `uorw/ledger.janet` `value->jdn` (35),
+  `write-record-line` (62), `read-chain` (92); certificate codec
+  `ProofCertificate.lean` `serialize` / `deserialize` (157-byte layout).
+- **Domain:** record tables (JDN) / 157-byte certificate buffers.
+- **Preconditions:** record is a valid table per schema; buffer is 157
+  bytes with the defined layout.
+- **Postconditions:** `deserialize(serialize(p)) = p`; for every byte
+  string `b` that parses, `serialize(deserialize(b)) = b` or
+  deserialization rejects `b`.
+- **Invariant:** the wire format is a bijection between valid records
+  and byte strings.
+- **Refinement:** Janet JDN read/write is the runtime codec; the Lean
+  certificate codec is placeholder (`serialize` returns zeros,
+  `deserialize` returns `none`) — defects, not the property.
+- **Coq:** supporting `encode_table_roundtrip`, conditional on `u32_rt`;
+  the 157-byte certificate codec is not modelled; UNVERIFIED.
+- **Isabelle:** UNVERIFIED. Needs the decoder plus the 157-byte
+  certificate codec round-trip.
+
+### UORW-CANON-003 — Object resolution correctness
+
+- **Function:** `worm/worm.janet` `seal-uorw` (115), `collect-refs`
+  (100); `uorw/ledger.janet` `verify-chain` (98).
+- **Domain:** repository-relative paths with sealable extensions;
+  sealed object records `{:ref :oid :bytes}`.
+- **Preconditions:** the file exists and is readable; its bytes are the
+  bytes hashed.
+- **Postconditions:** `:oid = "sha256:<hex>"` of the actual bytes;
+  `:bytes` = the actual byte length; resolving `:ref` yields exactly
+  those bytes.
+- **Invariant:** content address = content — the oid is a function of
+  bytes alone.
+- **Refinement:** the runtime hashes file bytes at seal time and
+  re-hashes at verify time; SHA-256 is assumed collision-resistant,
+  never injective.
+- **Coq:** supporting `resolve_in` / `resolve_unique` over the modelled
+  store; SHA-256 is not implemented (a toy polynomial hash stands in);
+  UNVERIFIED.
+- **Isabelle:** UNVERIFIED. `resolve_sound` / `resolve_unique` in
+  `UORW_Canon.thy` are supporting lemmas covering the digest-match part
+  only, not the `:bytes` length or `:ref` resolution.
+
+### UORW-APPEND-001 — Append-prefix preservation
+
+- **Function:** `uorw/ledger.janet` `append-record` (127),
+  `append-record-if-new` (181); `init-ledger` (65) refuses overwrite.
+- **Domain:** a verified chain directory plus a new (kind, payload) pair.
+- **Preconditions:** the existing chain verifies (`verify-chain`
+  passes); the new record passes `validate-payload`.
+- **Postconditions:** the new chain = old chain ++ [record]; every old
+  record byte-identical.
+- **Invariant:** append only conses; the prefix is never rewritten.
+- **Refinement:** the runtime appends one line to `chain.bin` and never
+  deletes, truncates, or rewrites it. Bound to the reconstruction
+  evidence: the 19-record prefix was byte-identical across the 19 → 42
+  → 43 growth.
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`run_extends_valid_prefix` in
+  `UORW_Pipeline.thy`).
+
+### UORW-APPEND-002 — Append admits only continuity-checked records
+
+- **Function:** `uorw/ledger.janet` `append-record` (127) — the
+  continuity check inside it.
+- **Domain:** a verified chain directory plus a claimed (sequence,
+  prev-hash) for the new record.
+- **Preconditions:** the caller supplies the sequence and prev-hash.
+- **Postconditions:** append succeeds only if sequence = tip+1 AND
+  prev-hash = tip entry-hash; otherwise a hard error ("continuity
+  failure: prev does not equal the verified chain tip") and the chain
+  is unchanged.
+- **Invariant:** every record in a verified chain satisfies the
+  continuity condition — the same condition `verify-chain` re-derives.
+- **Refinement:** the runtime check is the executable form of the
+  formal precondition.
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`valid_chain_append` +
+  `valid_chain_append_inv` in `UORW_Chain.thy`).
+
+### UORW-PREV-001 — Predecessor digest continuity
+
+- **Function:** `uorw/uorw.janet` `entry-hash` (109), `chain-id` (48);
+  C11 `uorw_entry_hash` (`uorw/c11/chain.c:12`, `uorw/c11/chain.h:45`);
+  `uorw/ledger.janet` `verify-chain` (98).
+- **Domain:** (chain-id bytes, sequence, kind opcode, prev-hash bytes,
+  payload-digest bytes).
+- **Preconditions:** chain-id is 32 bytes; sequence is a natural;
+  prev-hash is 32 bytes (genesis: 32 zero bytes).
+- **Postconditions:** the entry hash is SHA-256 over the exact 113-byte
+  envelope `D ∥ C ∥ I ∥ K ∥ H_prev ∥ P`; every record's prev-hash
+  equals the previous record's entry-hash.
+- **Invariant:** the chain is a hash-linked list from genesis; any break
+  (missing, reordered, or altered record) is detectable by
+  recomputation.
+- **Refinement:** the Janet `entry-hash` is the pure reference
+  implementation; the C11 `uorw_entry_hash` is a second implementation
+  of the same envelope (17/17 C tests + 10/10 Janet smoke; Janet, C11,
+  and Python hashlib agree on genesis `8ac0abde…`).
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`prev_continuity` in `UORW_Chain.thy`).
+
+### UORW-QUAR-001 — Quarantine exclusion
+
+- **Function:** `worm/worm.janet` `quarantined?` (67), `object-kind`
+  (72), `collect-refs` (100), `seal-uorw` (115).
+- **Domain:** repository-relative paths.
+- **Preconditions:** the path is a string; the prefix list
+  (`orchestrator/shadow/worm/`, `backend/bob/`, `docs/`, `.github/`,
+  `target/`, `build/`, `dist/`, `.git/`) and the sealable extension set
+  (`.cljs .coq .v .lean .lisp .forth .fth .pl .hs .rb`) are as specified.
+- **Postconditions:** no sealed object has a quarantined prefix; no
+  sealed object has a non-sealable extension.
+- **Invariant:** the sealed set is a subset of (non-quarantined ∩
+  sealable-extension) paths.
+- **Refinement:** the runtime predicates are the executable form; the
+  formal statement proves the collect-and-seal function only emits
+  records for paths passing both predicates.
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`sealed_no_quarantine`,
+  `sealed_allowed_ext` in `UORW_Quarantine.thy`).
+
+### UORW-REF-001 — Object reference integrity
+
+- **Function:** `kernels/symbolic/lisp-step-dispatch.janet`
+  `step-machine` (621), `stepped` (131);
+  `kernels/symbolic/lisp-bridge-js.janet` `eval-src` (310), `eval-sexp`
+  (316).
+- **Domain:** machine states (value stack, frame stack, environment,
+  store) plus instructions.
+- **Preconditions:** the state is well-formed — pc in bounds while
+  Running; value stack ≤ 1024; frame stack ≤ 64; env < store; all
+  value/frame refs < store.
+- **Postconditions:** every reference introduced by a step resolves to
+  an existing object with the digest it names; no step introduces a
+  dangling reference.
+- **Invariant:** states reachable from genesis have no dangling
+  references.
+- **Refinement:** the formal statement is over the concrete step
+  function, not a parameterized relation. The Coq repair found the
+  original T05 axiom was hiding a missing hypothesis: the fixed
+  statement also requires `wf_state s`, because `IPushFrame` pushes
+  `st_env`, in bounds only for a well-formed state.
+- **Coq:** PROVED as `UORW_REF_001` (`TheoremsFixed.v`, `Qed`, with the
+  corrected hypothesis); kernel UNVERIFIED.
+- **Isabelle:** UNVERIFIED. Needs the machine reference/alloc model;
+  the minimal machine here has no references.
+
+### UORW-LINEAGE-001 — Stage-to-stage artifact lineage
+
+- **Function:** `pipeline.janet` `stage-corpus` (143), `stage-index`
+  (163), `stage-owl` (207), `stage-symbolic-ir` (260),
+  `stage-computation` (303), `stage-oracle` (373), `stage-uorw`,
+  `stage-replay`; typed stage records `{:stage :inputs :outputs
+  :digest :invariants}` and `stage-digest`.
+- **Domain:** the previous stage's output record.
+- **Preconditions:** the previous stage's digest matches the digest
+  recomputed from its outputs.
+- **Postconditions:** the next stage's inputs are exactly the previous
+  stage's outputs (by digest, not by re-reading source files); a digest
+  mismatch fails the pipeline.
+- **Invariant:** the pipeline is a digest-chained composition; no stage
+  re-reads a file an earlier stage already loaded.
+- **Refinement:** the runtime asserts the previous digest before
+  consuming it (`pipeline.janet:127`); the formal statement proves
+  digest mismatch implies failure over the stage-composition function.
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`lineage_failure_blocks_admit` in
+  `UORW_Pipeline.thy`: a lineage mismatch makes the verdict REJECT,
+  never ADMIT).
+
+### UORW-DET-001 — State transition determinism
+
+- **Function:** `kernels/symbolic/lisp-step-dispatch.janet`
+  `step-machine` (621).
+- **Domain:** (machine state, input).
+- **Preconditions:** the step function is the concrete instruction
+  semantics (in the Coq model, 10 of 30 instructions are modelled; the
+  other 20 are explicitly unmodelled and no theorem claims anything
+  about them).
+- **Postconditions:** `step(s, i) = step(s, i)` — the step relation
+  derived from the step function is functional.
+- **Invariant:** determinism is a property of the concrete function, not
+  an assumed axiom.
+- **Refinement:** the runtime step is a total function on (state,
+  input); the formal statement is proved by destruct/inversion on the
+  concrete step function. The original T01 axiom asserting this for an
+  abstract `Parameter step` is a defect, not a proof. Bound to the
+  reconstruction evidence: the same transitions recompute the same state
+  digest (`6dc6c486…`).
+- **Coq:** PROVED as `UORW_DET_001` (`TheoremsFixed.v`, `Qed`); kernel
+  UNVERIFIED.
+- **Isabelle:** PROVED (`exec_deterministic` in `UORW_Machine.thy`,
+  derived from the concrete step function on valid states).
+
+### UORW-GENESIS-001 — Genesis reconstruction correctness
+
+- **Function:** `uorw/replay.janet` `computational-replay` (658);
+  reconstruction steps `step-resolve` (282), `step-lisp` (380),
+  `step-tensors` (421), `step-transitions` (484), `step-oracle` (579),
+  `step-digest` (623); `make-state` (181), `state-digest` (190); entry
+  point `janet main.janet reconstruct`.
+- **Domain:** an empty workspace plus genesis objects plus the recorded
+  transition records.
+- **Preconditions:** the transition records are the committed ones
+  (their digests verify); no final state is copied in.
+- **Postconditions:** replaying the transitions in order reproduces the
+  committed final state; the recomputed state digest equals the
+  committed `:state-digest`.
+- **Invariant:** reconstruction is the fold of the transition function
+  from genesis; if any input, operand, or referenced object differs, the
+  digest differs and the verdict is REJECT.
+- **Refinement:** the runtime reconstruction is the executable form;
+  this is the reconstruction evidence (43 objects, 0 unresolved, 5
+  transitions, digest `6dc6c486…`, ADMIT).
+- **Coq:** supporting `replay_app` / `replay_ext` over the abstract
+  transition fold only; the actual Lisp/WASM/tensor/oracle state is out
+  of model; as-stated UNVERIFIED; kernel UNVERIFIED.
+- **Isabelle:** UNVERIFIED. Needs the full 7-component transition/state
+  model; supporting lemmas are `replay_chained_success` (Machine) and
+  `admit_iff` (Pipeline).
+
+### UORW-REPLAY-001 — Computational replay equivalence
+
+- **Function:** `uorw/replay.janet` `computational-replay` (658),
+  `deep-equal?` (94), `machine-env-summary` (162), `count-triples`
+  (118), `crt-state` (215), `graph-state` (194).
+- **Domain:** the committed chain (genesis + transitions) plus the
+  committed state.
+- **Preconditions:** the chain verifies; the reconstruction inputs are
+  the committed records.
+- **Postconditions:** the replayed state equals the committed state
+  field-by-field — the Lisp machine re-evaluates to the same outputs,
+  the WASM memory restores the same ten zeros, the tensors recompute to
+  the same values, the oracle re-derives the same verdicts.
+- **Invariant:** replay equivalence is about the COMPUTED state, not
+  the digests.
+- **Refinement:** the runtime compares recomputed values field-by-field
+  to the ledger (`deep-equal?`); the formal statement is that the replay
+  fold equals the original computation. Bound to the reconstruction
+  evidence (43 objects, 0 unresolved, 5 transitions).
+- **Coq:** supporting lemmas over the abstract fold only; as-stated
+  UNVERIFIED; kernel UNVERIFIED.
+- **Isabelle:** UNVERIFIED. Same reason as GENESIS-001; supporting
+  lemmas are `replay_preserves_rest` and `state_digest_differs`.
+
+### UORW-REPLAY-002 — Hash-chain replay is not computational replay
+
+- **Function:** `uorw/replay.janet` `replay` (51, hash-chain replay)
+  versus `computational-replay` (658).
+- **Domain:** the committed chain.
+- **Preconditions:** none beyond a verified chain.
+- **Postconditions:** the two checks are distinct functions with
+  distinct labels; a hash-only replay establishes record integrity
+  only.
+- **Invariant:** the separation is definitional — two distinct check
+  functions, two distinct labels.
+- **Refinement:** the runtime runs and reports both separately
+  (pipeline REPLAY stage); the formal statement is proved by explicit
+  witness (genesis chain; recomputed state-digest byte 152 ≠ 0;
+  envelope length 113 confirmed).
+- **Coq:** PROVED by witness (`UORWMachine.v`, `Qed`); kernel
+  UNVERIFIED.
+- **Isabelle:** PROVED (`hash_replay_not_computational` in
+  `UORW_Pipeline.thy`).
+
+### UORW-SPECTRAL-001 — Fixed candidate set (no discovery)
+
+- **Function:** `kernels/runtime/graph.janet` `search` (343).
+- **Domain:** (seed, epochs); the fixed 16-candidate set from
+  `zeta-mirror.owl`.
+- **Preconditions:** the candidate set is the 16 from the OWL.
+- **Postconditions:** every survivor at every epoch is a member of the
+  original 16; no new candidates are generated or discovered.
+- **Invariant:** survivor set ⊆ initial candidate set at every epoch.
+- **Refinement:** the runtime search only re-ranks (it generates no new
+  candidates); the formal statement is that the survivor set after any
+  epoch is a subset of the initial set.
+- **Coq:** PROVED (`SpectralOracle.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`search_fixed_set` in `UORW_Search.thy`).
+
+### UORW-SPECTRAL-002 — Survivor subset and monotone contraction
+
+- **Function:** `kernels/runtime/graph.janet` `search` (343) — the
+  contraction step.
+- **Domain:** (seed, epochs).
+- **Preconditions:** the score function is defined per SPECTRAL-003.
+- **Postconditions:** survivors(e+1) ⊆ survivors(e); contraction drops
+  exactly the candidates below the median score of the current epoch.
+- **Invariant:** the survivor sequence is monotone decreasing.
+- **Refinement:** the runtime contraction is the executable form of the
+  formal rule.
+- **Coq:** PROVED (`SpectralOracle.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`search_monotone_epoch` in `UORW_Search.thy`).
+
+### UORW-SPECTRAL-003 — Score definition and gradient-step correctness
+
+- **Function:** `kernels/runtime/graph.janet` `search` (343), `sign`
+  (329).
+- **Domain:** (seed, epochs); candidate fitness vectors plus spectral
+  seeds.
+- **Preconditions:** score = `F_c − 0.5·(|dGamma| + |dPhase|)`; step
+  `η = 0.1/(1+e)`, step `0.25/(1+e)`.
+- **Postconditions:** one gradient-ascent step moves each coordinate
+  toward its seed by `η·λ·sign(d)` and does not increase `|dGamma| +
+  |dPhase|` beyond the perturbation bound.
+- **Invariant:** the score is the defined function of (F, dGamma,
+  dPhase); the perturbation offsets are deterministic functions of
+  (epoch, seed).
+- **Refinement:** the runtime score/step is the executable form; the
+  Coq model carries the score doubled so λ=0.5 is exact in Z. No
+  global-optimum convergence is claimed — only the properties justified
+  by the actual objective and algorithm.
+- **Coq:** PROVED (`SpectralOracle.v`, `Qed`; epoch-0 perturbation
+  bound 90,000 micro units by computation; general-epoch bound still
+  open); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`score_eq`, `gstep_bound`, `eta_bound` in
+  `UORW_Search.thy`). Convergence to a global optimum is NOT claimed.
+
+### UORW-SPECTRAL-004 — Search termination
+
+- **Function:** `kernels/runtime/graph.janet` `search` (343) — the epoch
+  loop.
+- **Domain:** (seed, epochs), epochs a natural (12 by default).
+- **Preconditions:** the epoch count is bounded.
+- **Postconditions:** the search returns a result (possibly an empty
+  survivor set) within the bound.
+- **Invariant:** the epoch loop is a bounded iteration, not an
+  unbounded fixpoint.
+- **Refinement:** the runtime loop is a bounded `for` over epochs; the
+  formal statement is a termination proof by bounded recursion /
+  well-founded descent on the remaining epoch count.
+- **Coq:** PROVED (`SpectralOracle.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`search_n` is a primitive recursion on the
+  epoch count; `search12_fixed_set` / `search12_subset` for the 12-epoch
+  run).
+
+### UORW-ORACLE-001 — Oracle admission soundness
+
+- **Function:** `kernels/symbolic/oracle.janet` `oracle-verify` (564),
+  `verify-numerical` (543), `oracle-typecheck` (493),
+  `oracle-retrieve` (371), `oracle-dependencies` (434).
+- **Domain:** (proposition, proof-term) pairs.
+- **Preconditions:** the evidence required by the verdict's definition
+  is present.
+- **Postconditions:** `:numerically-verified` only when the numerical
+  content was actually computed (ZM-02: the CRT reconstruction of
+  `(123456789+987654321) mod 948892238557` computed from the moduli,
+  equal to `1111111110`); `:symbolic-match` only on a name/type match
+  (never equivalence); `:rejected` only with a recorded counterexample;
+  `:unresolved` when no proof is available (ZM-14 stays unresolved — no
+  Hilbert–Pólya operator is manufactured, and the imported RH theorem
+  does not prove its existence).
+- **Invariant:** no verdict is assigned without its evidence.
+- **Refinement:** the runtime verdict constructors are the executable
+  form; each verdict path is checked against its evidence.
+- **Coq:** PROVED (`ZMCandidates.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`zm02_numerical` in `UORW_Oracle.thy`: the
+  numerical content actually computed by the kernel).
+
+### UORW-ORACLE-002 — Kernel-verified requires a receipt
+
+- **Function:** `kernels/symbolic/oracle.janet`
+  `require-kernel-proof!` (689), `oracle-seal` (659),
+  `oracle-axioms` (635); receipt spec `proofs/formal/RECEIPT.md`.
+- **Domain:** a proposition plus a receipt file path.
+- **Preconditions:** a receipt exists at
+  `proofs/formal/receipts/<theorem-name>.jdn` with the six fields; the
+  proof source exists; the toolchain is pinned.
+- **Postconditions:** `:kernel-verified` is returned only when all six
+  binding-check steps pass; otherwise the verdict is not
+  `:kernel-verified` (`require-kernel-proof!` hard-errors).
+- **Invariant:** a receipt binds (proposition, proof artifact,
+  toolchain, source digest) and the kernel result is the actual exit
+  code plus axiom list.
+- **Refinement:** the runtime guard is the executable form of the formal
+  receipt-binding check; `oracle-seal` does NOT upgrade a verdict
+  (sealing does not prove). Until a kernel produces a receipt, the
+  verdict is unreachable by design. Current fact: no receipt exists;
+  `:kernel-verified` is unreachable.
+- **Coq:** PROVED (`UORWMachine.v`, `Qed`); kernel UNVERIFIED.
+- **Isabelle:** PROVED (`symbolic_oracle_never_kernel`,
+  `kernel_oracle_verified` in `UORW_Oracle.thy`: `KernelVerified`
+  exactly when the kernel-checked predicate holds). The six-field
+  `receipt_check` function in `UORW_Oracle.thy` is still pending
+  (separate todo) — the theorem proves the verdict condition; the
+  executable receipt check is the next step.
+
 ## Machine and mutation (Lean skclisp)
 
 | Lean source | Lean definitions / theorems | Isabelle theory | Isabelle types / theorems | Symbolic index replaced? |

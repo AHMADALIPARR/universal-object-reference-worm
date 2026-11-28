@@ -316,7 +316,17 @@ proof -
                 (sname (stages ! (i + 1)), False)"
     using bad by (simp add: stage_link_ok_def)
   have mem: "(sname (stages ! (i + 1)), False) \<in> set (stage_steps stages)"
-    using pair_mem step_eq by (simp add: stage_steps_def)
+  proof -
+    have himg: "(sname (stages ! (i + 1)), False) \<in> (\<lambda>(a, b). (sname b, stage_link_ok a b)) ` set (zip stages (tl stages))"
+    proof -
+      have h1: "(\<lambda>(a, b). (sname b, stage_link_ok a b)) (stages ! i, stages ! (i + 1)) \<in> (\<lambda>(a, b). (sname b, stage_link_ok a b)) ` set (zip stages (tl stages))"
+        by (rule imageI[OF pair_mem])
+      show "(sname (stages ! (i + 1)), False) \<in> (\<lambda>(a, b). (sname b, stage_link_ok a b)) ` set (zip stages (tl stages))"
+        using h1 step_eq by simp
+    qed
+    show "(sname (stages ! (i + 1)), False) \<in> set (stage_steps stages)"
+      using himg by (simp add: stage_steps_def)
+  qed
   have not_ok: "\<not> all_steps_ok (stage_steps stages)"
     using mem by (auto simp add: all_steps_ok_def)
   then show ?thesis by (simp add: admit_iff)

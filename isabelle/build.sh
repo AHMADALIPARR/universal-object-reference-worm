@@ -105,7 +105,7 @@ $theories_json
     {"spec_id": "UORW-ORACLE-001", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "ZM-02 numerical content computed by the kernel"},
     {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "KernelVerified exactly for kernel-checked propositions"}
   ],
-  "axioms": "standard Isabelle/HOL axioms only (verified via print_axioms in UORW.thy build output; any machine-specific correctness axiom invalidates this receipt)",
+  "axioms": "standard Isabelle/HOL axioms only (verified by grep: zero axiomatization/axiom/sorry/oops commands in the session, see isabelle/AUDIT.md; print_axioms is not a command in this Isabelle2026 installation; any machine-specific correctness axiom invalidates this receipt)",
   "exit_code": 0
 }
 EOF

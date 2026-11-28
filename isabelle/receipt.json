@@ -1,0 +1,34 @@
+{
+  "session": "UORW",
+  "status": "ok",
+  "toolchain": "Isabelle2026",
+  "build_command": "isabelle build -d isabelle -j1 -o threads=1 -o parallel_proofs=0 UORW",
+  "built_at": "2026-11-28T10:41:53Z",
+  "theories": [
+    {"name": "UORW_Chain", "file": "isabelle/UORW_Chain.thy", "sha256": "22a7369e596b56aca5353e2196d7164e9ede21ecaa7cc690a23a94121c56c5cc"},
+    {"name": "UORW_Quarantine", "file": "isabelle/UORW_Quarantine.thy", "sha256": "0740553dbd3cb96940af0c1109145ab48261ea184c8f1389f8116ce6ff085a57"},
+    {"name": "UORW_Machine", "file": "isabelle/UORW_Machine.thy", "sha256": "f6a57626be6d66ee1d6db7eb3f468ae1dd437c1dd5ce8a985387ae7e3246763d"},
+    {"name": "UORW_Pipeline", "file": "isabelle/UORW_Pipeline.thy", "sha256": "00bda57e9ad4e0c7043a4a581de03c136ff4149f08bba18606d50c7df6480ee6"},
+    {"name": "UORW_Oracle", "file": "isabelle/UORW_Oracle.thy", "sha256": "29194b3ec94affc6414836ee8787223b63f14e56c74b3c0e5300e2b6c40b3ad2"},
+    {"name": "UORW_Canon", "file": "isabelle/UORW_Canon.thy", "sha256": "21121a4ed594325d5b79f4e3a339bf3a0d151b6870f1111f1150047aa6832b32"},
+    {"name": "UORW_Search", "file": "isabelle/UORW_Search.thy", "sha256": "781b51cb9506928851a4486706769474c1e18e4320da047e5bbb9328270a5cb1"},
+    {"name": "UORW", "file": "isabelle/UORW.thy", "sha256": "502ec7cd0a0469c0631c11037b4aae6cf0b947e80b2dedb65457c684a28871fa"}
+  ],
+  "theorems": [
+    {"spec_id": "UORW-APPEND-001", "theorem": "uorw_chain_invariants", "theory": "UORW", "statement": "valid_chain env [] and append preserves validity and prefixes stay valid"},
+    {"spec_id": "UORW-APPEND-002", "theorem": "uorw_chain_invariants", "theory": "UORW", "statement": "append admits a record exactly when its sequence is tip+1 and its prev-hash is the tip hash"},
+    {"spec_id": "UORW-PREV-001", "theorem": "uorw_chain_invariants", "theory": "UORW", "statement": "predecessor digest continuity and genesis prev is zero"},
+    {"spec_id": "UORW-QUAR-001", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "nothing quarantined enters the sealed set"},
+    {"spec_id": "UORW-LINEAGE-001", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "a lineage mismatch makes the verdict REJECT, never ADMIT"},
+    {"spec_id": "UORW-DET-001", "theorem": "uorw_machine_invariants", "theory": "UORW", "statement": "the exec relation is functional on valid states"},
+    {"spec_id": "UORW-REPLAY-002", "theorem": "uorw_pipeline_quarantine", "theory": "UORW", "statement": "hash-chain replay is not computational replay"},
+    {"spec_id": "UORW-SPECTRAL-001", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "every survivor at every epoch is a member of the original 16"},
+    {"spec_id": "UORW-SPECTRAL-002", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the survivor set after an epoch is a subset of the survivor set before it"},
+    {"spec_id": "UORW-SPECTRAL-003", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "score definition and gradient-step distance bound"},
+    {"spec_id": "UORW-SPECTRAL-004", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the 12-epoch search is a bounded recursion and always returns a result"},
+    {"spec_id": "UORW-ORACLE-001", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "ZM-02 numerical content computed by the kernel"},
+    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "KernelVerified exactly for kernel-checked propositions"}
+  ],
+  "axioms": "standard Isabelle/HOL axioms only (verified by grep: zero axiomatization/axiom/sorry/oops commands in the session, see isabelle/AUDIT.md; print_axioms is not a command in this Isabelle2026 installation; any machine-specific correctness axiom invalidates this receipt)",
+  "exit_code": 0
+}
