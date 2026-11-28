@@ -209,23 +209,29 @@ step that failed.\<close>
 
 lemma failing_step_in_list:
   "failing_step steps = Some name \<Longrightarrow> \<exists>ok. (name, ok) \<in> set steps \<and> \<not> ok"
-proof (induction steps)
-  case Nil
-  then show ?case by (simp add: failing_step_def)
-next
-  case (Cons s steps)
-  obtain nm ok where seq: "s = (nm, ok)" by (cases s) auto
-  show ?case
-  proof (cases ok)
-    case True
-    then have "failing_step (s # steps) = failing_step steps"
-      by (simp add: failing_step_def seq)
-    then show ?thesis using Cons.IH by (simp add: seq)
+proof -
+  assume h: "failing_step steps = Some name"
+  show "\<exists>ok. (name, ok) \<in> set steps \<and> \<not> ok"
+  proof (cases "filter (\<lambda>(_, ok). \<not> ok) steps")
+    case Nil
+    have "failing_step steps = None" by (simp add: failing_step_def Nil)
+    then show ?thesis using h by simp
   next
-    case False
-    then have "failing_step (s # steps) = Some nm"
-      by (simp add: failing_step_def seq)
-    then show ?thesis using seq False by simp
+    case (Cons x xs)
+    obtain nm ok where hx: "x = (nm, ok)" by (cases x) auto
+    have hnm: "nm = name"
+    proof -
+      have hfs: "failing_step steps = Some nm" by (simp add: failing_step_def Cons hx)
+      show "nm = name" using h hfs by simp
+    qed
+    have hconj: "(nm, ok) \<in> set steps \<and> \<not> ok"
+    proof -
+      have hmemf: "(nm, ok) \<in> set (filter (\<lambda>(_, ok). \<not> ok) steps)" by (simp add: Cons hx)
+      show "(nm, ok) \<in> set steps \<and> \<not> ok" using hmemf by (auto simp: set_filter)
+    qed
+    have hmem: "(nm, ok) \<in> set steps" using hconj by (rule conjunct1)
+    have hok: "\<not> ok" using hconj by (rule conjunct2)
+    show "\<exists>ok. (name, ok) \<in> set steps \<and> \<not> ok" using hnm hmem hok by auto
   qed
 qed
 
@@ -243,7 +249,12 @@ lemma run_extends_valid_prefix:
   assumes "valid_chain env (cs @ extra)"
   shows "valid_chain env (take (length cs) (cs @ extra)) \<and>
          take (length cs) (cs @ extra) = cs"
-  using assms by (simp add: valid_chain_prefix)
+proof -
+  have htake: "take (length cs) (cs @ extra) = cs" by simp
+  have hvalid: "valid_chain env (take (length cs) (cs @ extra))"
+    by (rule valid_chain_prefix[OF assms])
+  show ?thesis by (rule conjI[OF hvalid htake])
+qed
 
 section \<open>Stage-to-stage artifact lineage\<close>
 
@@ -285,16 +296,22 @@ proof -
     have hlen: "length (tl stages) = length stages - 1" by (simp only: length_tl)
     show ?thesis using hi hlen by arith
   qed
+  have hi_stages: "i < length stages" using hi by simp
   have zp: "zip stages (tl stages) ! i = (stages ! i, stages ! (i + 1))"
   proof -
     have "zip stages (tl stages) ! i = (stages ! i, tl stages ! i)"
-      by (simp add: zip_nth hi2)
+      by (rule nth_zip[OF hi_stages tl_lt])
     also have "tl stages ! i = stages ! (i + 1)"
-      by (simp add: nth_tl tl_lt)
+      by (simp add: nth_tl[OF tl_lt])
     finally show ?thesis by simp
   qed
   have pair_mem: "(stages ! i, stages ! (i + 1)) \<in> set (zip stages (tl stages))"
-    using zp hi2 by (simp add: nth_mem)
+  proof -
+    have hmem: "zip stages (tl stages) ! i \<in> set (zip stages (tl stages))"
+      by (rule nth_mem[OF hi2])
+    show "(stages ! i, stages ! (i + 1)) \<in> set (zip stages (tl stages))"
+      using hmem zp by simp
+  qed
   have step_eq: "(\<lambda>(a, b). (sname b, stage_link_ok a b)) (stages ! i, stages ! (i + 1)) =
                 (sname (stages ! (i + 1)), False)"
     using bad by (simp add: stage_link_ok_def)

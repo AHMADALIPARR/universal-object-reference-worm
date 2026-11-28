@@ -4,6 +4,16 @@
 
 (require racket/fixnum)
 
+;; Exported so sibling lattice components (tensor-expr.rkt and later)
+;; can reuse the contraction-rewrite gate instead of copying it.
+;; The standalone run behaviour of this file is unchanged.
+(provide verify-contraction-rewrite inv-mask
+         INV-LINEARITY INV-SYMMETRY INV-RANK-PRESERVING
+         INV-NORM-PRESERVING INV-EQUIVARIANT INV-CONTRACTION-ASSOC
+         (struct-out TensorSig)
+         (struct-out CertifiedRewrite)
+         (struct-out RejectedRewrite))
+
 ;; ===================================================================
 ;; Geometric Proof-Carrying Tensor Compiler Manifest
 ;; Connects isolated Hologram / UOR-Matmul / UOR-R4 / PrismPM sources

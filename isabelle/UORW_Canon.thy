@@ -306,12 +306,12 @@ next
   assume h1: "x \<in> set (sort_entries kvs)" and h2: "(xa, y) = x"
   have h3: "(xa, y) \<in> set (sort_entries kvs)" using h1 h2 by simp
   have h4: "size y < size (CTable kvs)" by (rule enc_size_table[OF h3])
-  show "(y, CTable kvs) \<in> measure size" by (simp add: in_measure h4)
+  show "(y, CTable kvs) \<in> measure size" unfolding in_measure by (rule h4)
 next
   fix vs x
-  assume h: "x \<in> set vs"
+  assume h: "x \<in> set (vs :: cval list)"
   have h4: "size x < size (CSeq vs)" by (rule enc_size_seq[OF h])
-  show "(x, CSeq vs) \<in> measure size" by (simp add: in_measure h4)
+  show "(x, CSeq vs) \<in> measure size" unfolding in_measure by (rule h4)
 qed
 
 text \<open>A canonical value has its table keys sorted, recursively.\<close>
@@ -335,7 +335,7 @@ lemma sort_entries_canonical:
   shows "sort_entries kvs = kvs"
 proof -
   have "sorted (map fst kvs)" using assms by simp
-  then show ?thesis by (simp add: sort_entries_def sort_key_sorted)
+  then show ?thesis by (simp add: sort_entries_def sort_key_id_if_sorted)
 qed
 
 text \<open>Range conditions of the scalar encoders: lengths below 2^32,
@@ -371,11 +371,35 @@ range. The tag (first byte) determines the constructor, and each
 scalar encoder is injective. This is the proved fragment of
 UORW-CANON-001; the nested case needs the decoder.\<close>
 
+lemma u32be_append_inj:
+  assumes "length x < 256 ^ 4" "length xa < 256 ^ 4"
+          "u32be (length x) @ x = u32be (length xa) @ xa"
+  shows "x = xa"
+proof -
+  have len4: "length (u32be (length x)) = 4" by (simp add: u32be_def be_length)
+  have len4a: "length (u32be (length xa)) = 4" by (simp add: u32be_def be_length)
+  have htake: "u32be (length x) = u32be (length xa)"
+  proof -
+    have "take 4 (u32be (length x) @ x) = take 4 (u32be (length xa) @ xa)"
+      by (simp add: assms(3))
+    then show ?thesis by (simp add: take_append len4 len4a)
+  qed
+  have hlen: "length x = length xa" by (rule u32be_inj[OF assms(1) assms(2) htake])
+  have "drop 4 (u32be (length x) @ x) = drop 4 (u32be (length xa) @ xa)"
+    by (simp add: assms(3))
+  then show ?thesis by (simp add: drop_append len4 len4a)
+qed
+
+lemma bool_if_inj:
+  assumes "(if b then (1::nat) else 0) = (if b' then 1 else 0)"
+  shows "b = b'"
+  using assms by (cases b; cases b'; auto)
+
 lemma enc_inj_flat:
   assumes "flat v1" "flat v2" "in_range v1" "in_range v2" "enc v1 = enc v2"
   shows "v1 = v2"
   using assms
-  by (cases v1; cases v2; simp add: u32be_inj i64be_inj f64be_inj)
+  by (cases v1; cases v2; simp add: u32be_inj i64be_inj f64be_inj u32be_append_inj bool_if_inj)
 
 section \<open>Object resolution (UORW-CANON-003)\<close>
 
@@ -409,9 +433,14 @@ lemma resolve_unique:
 proof -
   have h1: "d bs1' = oid \<and> bs1' = bs1" using assms(2) by (simp add: resolve_sound)
   have h2: "d bs2' = oid \<and> bs2' = bs2" using assms(3) by (simp add: resolve_sound)
-  have "d bs1 = d bs2" using h1 h2 by simp
-  then have "bs1 = bs2" using assms(1) by (simp add: inj_def)
-  then show ?thesis using h1 h2 by simp
+  have h1a: "d bs1' = oid" by (rule conjunct1[OF h1])
+  have h1b: "bs1' = bs1" by (rule conjunct2[OF h1])
+  have h2a: "d bs2' = oid" by (rule conjunct1[OF h2])
+  have h2b: "bs2' = bs2" by (rule conjunct2[OF h2])
+  have e1: "d bs1 = oid" using h1a h1b by simp
+  have e2: "d bs2 = oid" using h2a h2b by simp
+  have "bs1 = bs2" using e1 e2 assms(1) by (simp add: inj_def)
+  then show ?thesis using h1b h2b by simp
 qed
 
 end
