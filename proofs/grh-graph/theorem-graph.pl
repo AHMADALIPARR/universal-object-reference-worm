@@ -57,8 +57,10 @@
 % QUERIES:
 %   closure('Main.riemannHypothesis', S), length(S, N).
 %     % N = 8596
-%   findall(X, seed_reachable(X), Xs), length(Xs, N).
-%     % N = 8603 (union over the five seeds)
+%   setof(X, seed_reachable(X), Xs), length(Xs, N).
+%     % N = 8603 (union over the five seeds;
+%     findall/3 over the same goal gives 42981: one entry per
+%     seed per member, duplicates included)
 %   prerequisite('Main.LFunction_eq_zero_re', P).
 %   in_cycle('Data.logLevelTarget').   % true (giant SCC member)
 %   seed_depth('New.Main.New.grh', D).
@@ -90517,15 +90519,22 @@ closure_bfs([N|Rest], Seen, Set) :-
     closure_bfs(Rest2, Seen2, Set).
 
 % reachable/2 and prerequisite/2, via the one-pass closure.
-reachable(A, B) :- closure(A, S), memberchk(B, S).
-prerequisite(Target, P) :- closure(Target, S), memberchk(P, S).
+reachable(A, B) :- closure(A, S), member(B, S).
+prerequisite(Target, P) :- closure(Target, S), member(P, S).
 
 % seed_reachable/1: reachable from any of the five main theorems.
-seed_reachable(X) :- seed(S), closure(S, Set), memberchk(X, Set).
+seed_reachable(X) :- seed(S), closure(S, Set), member(X, Set).
 
 % in_cycle/1: X lies on a directed cycle (multi-node; self-loops
 % are recorded separately as self_reference/1 and excluded here
 % because depends_on/2 never contains a self-edge).
+% NOTE: in_cycle/1 keeps memberchk/2 because X is BOUND there
+% (it is a membership test). reachable/2, prerequisite/2, and
+% seed_reachable/1 MUST use member/2: memberchk/2 commits to the
+% first match (it cuts), so with an unbound variable it yields
+% one solution per closure instead of enumerating it --
+% findall(X, seed_reachable(X), Xs) returned 5 (one per seed)
+% instead of 42981 before this was fixed (2026-11-28).
 in_cycle(X) :- depends_on(X, Y), closure(Y, S), memberchk(X, S).
 
 % seed_closure_size/2: reachable-set size per seed.
