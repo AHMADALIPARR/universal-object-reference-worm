@@ -186,32 +186,85 @@
   (crypto/sha256 (canonical-bytes payload-table)))
 
 # --- payload schemas: required keys per opcode ---
-# Optional keys (e.g. :tensor-hash and :corpus-hash on
-# :search) are NOT listed here; they are simply absent
-# from the payload when there is no tensor or corpus
-# (Janet drops nil-valued keys, so omitting them is the
-# stable form). A missing required key is an error.
+# Each record must carry a content address AND enough
+# information to resolve or reconstruct the object it
+# commits to. The computational replay
+# (uorw/replay.janet) consumes exactly these fields; it
+# does not re-read source files independently.
+#
+# Mapping from the object-type commitment to the record
+# kinds that carry it:
+#   Lisp expression (canonical AST + environment)
+#     -> :oracle with :method "lisp-eval": :form is the
+#        source text, :ast the canonical AST string,
+#        :result the evaluation output, :environment
+#        the fresh-machine environment summary.
+#   JIT instruction (opcode, operands, compiler identity)
+#     -> :wasm: :compiler carries the compiler identity
+#        (module path + sha256); :module-hex carries the
+#        compiled instruction bytes; :abi names the ABI.
+#        There is no separate JIT stage in this runtime,
+#        so no new kind is invented for it.
+#   WASM module (binary, ABI, memory layout)
+#     -> :wasm: :module-hex is the binary, :abi the ABI,
+#        :memory-layout the offsets and page size.
+#   Tensor (shape, dtype, actual data)
+#     -> :graph: the tensor arrays are the actual data,
+#        :tensor-shapes the shapes, :tensor-dtype the
+#        dtypes. :search records carry the derived
+#        scalar results, not tensors.
+#   OWL node (identifier, properties, dependencies)
+#     -> :graph: :owl-ref/:owl-sha256 identify the
+#        ontology, :triples/:candidates count it,
+#        :candidate-ids the node identifiers; the
+#        dependency graph is :adjacency.
+#   Lean theorem (statement, proof reference, dependencies)
+#     -> :theorem: :name/:type are the statement,
+#        :proof-reference the recorded proof term,
+#        :dependencies the declarations it rests on,
+#        :file/:line/:file-sha256 its content address.
+#   State mutation (previous state, operation, resulting state)
+#     -> :checkpoint: :head/:objects are the state
+#        before the checkpoint, :operation the run,
+#        :state-digest the resulting state digest,
+#        :prev-run the previous run's checkpoint.
+#   Oracle receipt (inputs, method, result, verification scope)
+#     -> :oracle: :proposition/:proof-term are the
+#        inputs, :method the method, :verdict the
+#        result, :scope the verification scope, and
+#        :receipt-hash the sealed receipt.
 
 (def payload-schemas
   {:genesis [:chain :version :record-types]
    :artifact [:ref :oid :bytes]
-   :theorem [:name :type :file :line :file-sha256]
+   :theorem [:name :type :file :line :file-sha256 :dependencies :proof-reference]
    :lemma [:name :type :dependencies]
    :embedding [:model :dim :tensor-hash :shape]
-   :search [:candidate :epoch :seed-index :objective :oracle-state]
-   :oracle [:proposition :proof-term :verdict :receipt-hash]
-   :graph [:owl-sha256 :triples :candidates]
-   :wasm [:module-sha256 :bytes :abi]
-   :checkpoint [:head :objects]
+   :search [:candidate :epoch :seed-index :objective :oracle-state
+            :seed :epochs :candidate-set-digest :mode :best-score :survivors]
+   :oracle [:proposition :proof-term :verdict :receipt-hash :method :scope]
+   :graph [:owl-sha256 :owl-ref :triples :candidates :candidate-ids
+           :adjacency :fitness :recomputed-f :score-residual
+           :seed-matrix :seed-table :tensor-shapes :tensor-dtype]
+   :wasm [:module-sha256 :bytes :abi :memory-layout :compiler
+          :module-hex :invocation-vectors :expected-outputs]
+   :checkpoint [:head :objects :chain-id :prev-run :state-digest :operation]
    :rejection [:candidate :reason :counterexample]})
 
 (defn validate-payload [kind payload]
   # kind is a keyword (:search, :oracle, ...). Errors when
   # a required key is missing or nil. Returns true.
+  # Conditional: an :oracle record with :method
+  # "lisp-eval" must also carry the Lisp commitment
+  # (:form :ast :result :environment).
   (let [req (get payload-schemas kind)]
     (when (nil? req)
       (error (string "unknown payload kind: " kind)))
     (each k req
       (when (nil? (get payload k))
         (error (string "payload for " kind " is missing required key: " k))))
+    (when (and (= kind :oracle) (= (get payload :method) "lisp-eval"))
+      (each k [:form :ast :result :environment]
+        (when (nil? (get payload k))
+          (error (string "lisp-eval oracle payload is missing required key: " k)))))
     true))

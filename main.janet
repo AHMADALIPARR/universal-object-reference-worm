@@ -266,6 +266,9 @@
 (defn cmd-pipeline [& args]
   (pipeline/run-pipeline))
 
+(defn cmd-reconstruct [& args]
+  (pipeline/run-reconstruct))
+
 (defn cmd-dot [& args]
   (dotgen/main))
 
@@ -280,6 +283,7 @@
   (print "  oracle <sub>  the Lisp oracle interface (ingest, retrieve, dependencies, verify, axioms, typecheck, seal)")
   (print "  uorw <sub>    the UORW v1 chain lifecycle (init, verify, replay, head, trace, checkpoint)")
   (print "  pipeline run CORPUS -> INDEX -> OWL -> LISP -> WASM -> ORACLE -> UORW -> REPLAY")
+  (print "  reconstruct  rebuild the computational state from genesis in an empty workspace (ADMIT or REJECT)")
   (print "  dot      generate Graphviz DOT + SVG from runtime state (graphs/)")
   (print "  help     this help"))
 
@@ -295,6 +299,7 @@
       "oracle" (cmd-oracle (if (> (length args) 2) (get args 2) "") ;(tuple ;(slice args 3)))
       "uorw" (cmd-uorw (if (> (length args) 2) (get args 2) "") ;(tuple ;(slice args 3)))
       "pipeline" (cmd-pipeline)
+      "reconstruct" (cmd-reconstruct)
       "dot" (cmd-dot)
       "help" (cmd-help)
       (do (print (string "unknown command: " cmd))

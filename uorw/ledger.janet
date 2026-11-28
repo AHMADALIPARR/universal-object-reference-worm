@@ -32,7 +32,7 @@
   (when (nil? (os/stat path))
     (os/mkdir path)))
 
-(defn- value->jdn [v]
+(defn value->jdn [v]
   # Serialize one value to JDN text. Doubles are the
   # critical case: Janet's %q prints only 15 significant
   # digits, which does NOT round-trip every double
@@ -65,11 +65,18 @@
 (defn init-ledger [dir]
   # Create dir, dir/objects/, dir/checkpoints/, and write
   # the genesis record to dir/chain.bin. Refuses to
-  # overwrite an existing chain.bin. Returns the genesis
-  # record.
+  # overwrite an existing chain.bin, and refuses to
+  # re-initialize a directory that already exists and is
+  # non-empty but has no chain.bin: that state means the
+  # chain was deleted or moved, and silently rebuilding
+  # it would destroy the append-only history. Returns
+  # the genesis record.
   (let [cp (chain-path dir)]
     (when (os/stat cp)
       (error (string "chain already exists, refusing to overwrite: " cp)))
+    (let [[ok names] (protect (os/dir dir))]
+      (when (and ok (> (length names) 0))
+        (error (string "directory exists and is non-empty but has no chain.bin; refusing to rebuild a possibly deleted ledger: " dir))))
     (mkdir-p dir)
     (mkdir-p (objects-dir dir))
     (mkdir-p (checkpoints-dir dir))
@@ -87,39 +94,6 @@
   (let [raw (string/trim (slurp (chain-path dir)))
         lines (if (= raw "") @[] (string/split "\n" raw))]
     (map parse lines)))
-
-(defn append-record [dir kind payload-table]
-  # Read the head, build the next record (sequence =
-  # head+1, prev = head entry-hash), append it to
-  # chain.bin, return the record. The payload is validated
-  # against the schema for kind by make-record; a missing
-  # required key is an error and nothing is appended.
-  (let [chain (read-chain dir)
-        head-rec (if (> (length chain) 0) (last chain) nil)
-        sq (if head-rec (+ (get head-rec :sequence) 1) 0)
-        prev (if head-rec (get head-rec :entry-hash) nil)
-        rec (u/make-record sq kind prev payload-table)
-        out (file/open (chain-path dir) :ab)]
-    (when (nil? out)
-      (error (string "cannot open chain for appending: " (chain-path dir))))
-    (write-record-line out rec)
-    (file/flush out)
-    (file/close out)
-    rec))
-
-(defn head [dir]
-  # The last record, or nil for an empty chain.
-  (let [chain (read-chain dir)]
-    (if (> (length chain) 0) (last chain) nil)))
-
-(defn trace [dir candidate]
-  # All records whose payload has :candidate equal to the
-  # given candidate id, in sequence order. Rejected
-  # hypotheses are permanent research artifacts: a
-  # :rejection record for a candidate is returned here
-  # alongside its :search and :oracle records.
-  (filter (fn [rec] (= (get (get rec :payload) :candidate) candidate))
-          (read-chain dir)))
 
 (defn verify-chain [dir]
   # Checks: sequences are 0..N-1 in order with no
@@ -150,9 +124,95 @@
      :verified (= (length failures) 0)
      :failures (tuple ;failures)}))
 
-(defn checkpoint [dir]
+(defn append-record [dir kind payload-table]
+  # Append-only: read the head, build the next record
+  # (sequence = head+1, prev = head entry-hash), append
+  # it to chain.bin, return the record. The chain is
+  # verified green BEFORE appending, and the continuity
+  # check (prev == current tip hash, sequence == tip+1)
+  # is asserted explicitly. The payload is validated
+  # against the schema for kind by make-record; a missing
+  # required key is an error and nothing is appended.
+  # There is no truncation, rewrite, or delete path for
+  # chain.bin anywhere in this module.
+  (let [v (verify-chain dir)]
+    (when (not (get v :verified))
+      (error (string "cannot append: chain verification failed: "
+                     (get (get v :failures 0) :reason))))
+    (let [chain (read-chain dir)
+          head-rec (if (> (length chain) 0) (last chain) nil)
+          sq (if head-rec (+ (get head-rec :sequence) 1) 0)
+          prev (if head-rec (get head-rec :entry-hash) nil)]
+      (when head-rec
+        (when (not= prev (get v :head))
+          (error "continuity failure: prev does not equal the verified chain tip"))
+        (when (not= sq (length chain))
+          (error "continuity failure: sequence is not tip+1")))
+      (let [rec (u/make-record sq kind prev payload-table)
+            out (file/open (chain-path dir) :ab)]
+        (when (nil? out)
+          (error (string "cannot open chain for appending: " (chain-path dir))))
+        (write-record-line out rec)
+        (file/flush out)
+        (file/close out)
+        rec))))
+
+(defn- kind-name-str [kind]
+  # The record kind as a name string, accepting a
+  # numeric opcode, a keyword, or the name itself.
+  (cond (keyword? kind) (string kind)
+        (int? kind) (u/kind-name kind)
+        (string? kind) kind
+        (error (string "bad kind: " kind))))
+
+(defn record-present? [dir kind payload-table]
+  # True when the chain already holds a record with this
+  # kind and the same payload hash. The payload hash is
+  # the content identity: two records with the same
+  # (kind, payload-hash) are the same computation.
+  (let [ph (can/payload-digest payload-table)
+        kname (kind-name-str kind)
+        chain (read-chain dir)]
+    (some (fn [rec]
+            (and (= (get rec :kind) kname)
+                 (= (get rec :payload-hash) ph)))
+          chain)))
+
+(defn append-record-if-new [dir kind payload-table]
+  # Append-only deduplication: append the record only
+  # when no record with the same (kind, payload-hash) is
+  # already in the chain. Returns {:appended bool
+  # :record <record or the existing record>}. A repeat
+  # run appends nothing and reports it, so the head is
+  # unchanged.
+  (if (record-present? dir kind payload-table)
+    {:appended false :record nil}
+    {:appended true :record (append-record dir kind payload-table)}))
+
+(defn head [dir]
+  # The last record, or nil for an empty chain.
+  (let [chain (read-chain dir)]
+    (if (> (length chain) 0) (last chain) nil)))
+
+(defn trace [dir candidate]
+  # All records whose payload has :candidate equal to the
+  # given candidate id, in sequence order. Rejected
+  # hypotheses are permanent research artifacts: a
+  # :rejection record for a candidate is returned here
+  # alongside its :search and :oracle records.
+  (filter (fn [rec] (= (get (get rec :payload) :candidate) candidate))
+          (read-chain dir)))
+
+(defn checkpoint [dir &opt state-digest prev-run operation]
   # Write dir/checkpoints/<head-hex>.jdn containing
-  # {:head <hex> :objects N :chain-id <hex>} and return it.
+  # {:head <hex> :objects N :chain-id <hex>} plus, when
+  # the caller supplies them, the run commitment
+  # :state-digest (the state digest this run computed),
+  # :prev-run (the previous run's checkpoint entry-hash,
+  # or 64 zeros for the first run), and :operation.
+  # The checkpoint file carries the same commitment as
+  # the :checkpoint record appended to the chain, so an
+  # anchored checkpoint file and the chain agree.
   # External anchoring (publishing or signing the
   # checkpoint to detect wholesale history replacement or
   # truncation) is out of scope here: a hash chain provides
@@ -163,7 +223,10 @@
         head-hex (get head-rec :entry-hash)
         n (length chain)
         cid-hex (u/chain-id-hex)
-        cp {:head head-hex :objects n :chain-id cid-hex}
+        cp @{:head head-hex :objects n :chain-id cid-hex}
+        _ (do (when state-digest (put cp :state-digest state-digest))
+              (when prev-run (put cp :prev-run prev-run))
+              (when operation (put cp :operation operation)))
         path (string (checkpoints-dir dir) "/" head-hex ".jdn")
         out (file/open path :wb)]
     (when (nil? out)

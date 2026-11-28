@@ -61,6 +61,11 @@
                 (>= (length (get r1 :survivors)) 1))
     (check-true "random: best is a survivor"
                 (index-of (get r1 :best) (get r1 :survivors)))
+    # Finding 7: ranking, not discovery.
+    (check "random: mode is :perturbation-ranking"
+           (get r1 :mode) :perturbation-ranking)
+    (check-true "random: survivors are a subset of the 16 known candidates"
+                (all (fn [v] (and (>= v 0) (< v 16))) (get r1 :survivors)))
     # LCG sanity: the first output for seed 20261127 is
     # reproducible and in [0, 1).
     (let [lcg (sb/make-lcg sb/lcg-seed)
@@ -89,7 +94,13 @@
                         -1.0
                         (get u1 :survivors))]
       (check-close "unperturbed: best-score is max F of survivors"
-                   (get u1 :best-score) max-f 1e-15)))
+                   (get u1 :best-score) max-f 1e-15))
+    # Finding 7: the unperturbed control is still a ranking
+    # (of unperturbed scores), never a discovery.
+    (check "unperturbed: mode is :unperturbed-ranking"
+           (get u1 :mode) :unperturbed-ranking)
+    (check-true "unperturbed: survivors are a subset of the 16 known candidates"
+                (all (fn [v] (and (>= v 0) (< v 16))) (get u1 :survivors))))
   # --- compare-all ---
   (let [c (sb/compare-all 12)]
     (check-true "compare: zeta present" (get c :zeta))
@@ -124,7 +135,24 @@
       (check "compare: survivors-in-common matches recomputation"
              (get c :survivors-in-common) common)
       (check-true "compare: survivors-in-common in [0, 16]"
-                  (and (>= common 0) (<= common 16)))))
+                  (and (>= common 0) (<= common 16))))
+    # Finding 7: the comparison compares four rankings and
+    # discovers nothing; every sub-result carries its mode
+    # and every survivor is a known candidate.
+    (check "compare: mode is :ranking-comparison"
+           (get c :mode) :ranking-comparison)
+    (check "compare: sub-result modes are ranking modes"
+           [(get (get c :zeta) :mode)
+            (get (get c :sobol) :mode)
+            (get (get c :random) :mode)
+            (get (get c :unperturbed) :mode)]
+           [:perturbation-ranking :perturbation-ranking
+            :perturbation-ranking :unperturbed-ranking])
+    (check-true "compare: all survivors are known candidates"
+                (all (fn [k]
+                       (all (fn [v] (and (>= v 0) (< v 16)))
+                            (get (get c k) :survivors)))
+                     [:zeta :sobol :random :unperturbed])))
   # --- baseline-report ---
   (let [report (sb/baseline-report 12)]
     (check-true "report: contains zeta"
@@ -142,7 +170,13 @@
     (check-true "report: contains ZM-01"
                 (string/find "ZM-01" report))
     (check-true "report: contains ZM-06"
-                (string/find "ZM-06" report)))
+                (string/find "ZM-06" report))
+    # Finding 7: the report states its mode up front and
+    # never claims discovery.
+    (check-true "report: states ranking only, no discovery"
+                (string/find "no new candidates discovered" report))
+    (check-true "report: never says discovered as a result"
+                (nil? (string/find "discovered " report))))
   (print (string/format "CHECKS %d/%d FAILURES %d"
                         passed (+ passed failed) failed))
   (os/exit (if (= failed 0) 0 1)))

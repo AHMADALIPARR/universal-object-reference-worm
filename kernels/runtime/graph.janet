@@ -302,6 +302,14 @@
    (/ (u32->double (s :x2)) u32-two32)])
 
 # --- the spectral search ---
+# PERTURBATION-PENALIZED RANKING, NOT DISCOVERY. This
+# search re-ranks the FIXED set of 16 OWL candidates
+# (candidate-ids ZM-01..ZM-16) by a perturbation-penalized
+# score. It generates no new candidates and discovers
+# nothing: every survivor is one of the 16 known
+# candidates, and the only thing that changes across
+# epochs is the ranking. Any log, metric, or report that
+# describes this search as candidate discovery is wrong.
 # The OLSL search procedure (defined in olsl/graph.ts):
 #   state: each candidate has fitness F and a spectral coordinate
 #     (gamma, phase) starting at its seed.
@@ -326,8 +334,12 @@
 # Run the search for `epochs` epochs from the named seed.
 # seed "zeta" draws perturbation offsets from the zeta zeros;
 # seed "sobol" draws them from the 2-D Sobol sequence.
-# Returns {:seed :epochs [{:epoch :alive :best :best-score} ...]
+# Returns {:seed :mode :epochs [{:epoch :alive :best :best-score} ...]
 #          :survivors [...] :best <index> :best-score <double>}.
+# :mode is :perturbation-ranking: the result re-ranks the
+# fixed 16-candidate set by perturbation-penalized score.
+# No new candidate is generated or discovered; every
+# survivor is one of the 16 known candidate IDs.
 (defn search [seed epochs]
   (let [sobol (make-sobol)
         gamma (array/new-filled n-cand 0.0)
@@ -402,6 +414,7 @@
         (when (get alive i)
           (array/push survivors i)))
       {:seed seed
+       :mode :perturbation-ranking
        :epochs (tuple ;epoch-records)
        :survivors (tuple ;survivors)
        :best best

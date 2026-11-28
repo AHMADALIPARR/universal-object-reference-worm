@@ -51,4 +51,5 @@
                                        (buffer/new-filled 32 0)
                                        (buffer/new-filled 32 0))))
   (print (string "CHAIN TESTS " passed "/" (+ passed failed) " PASS"))
+  (print (string "CHECKS " passed "/" (+ passed failed) " FAILURES " failed))
   (os/exit (if (= failed 0) 0 1)))

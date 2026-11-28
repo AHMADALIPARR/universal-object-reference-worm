@@ -1,0 +1,8 @@
+# Copyright (C) 2026 AHMADALIPARR
+# SPDX-License-Identifier: AGPL-3.0-only
+# Standalone Coq project for proofs/formal/coq/.
+# The four .v files are self-contained (stdlib only) and independent of
+# each other and of the original coq/ tree, so any compile order works.
+# Files: TheoremsFixed.v, SpectralOracle.v, ZMCandidates.v, UORWMachine.v.
+# Status: UNVERIFIED-BY-KERNEL (no coqc on this host; see KERNEL_CHECKS.md).
+-R . Formal

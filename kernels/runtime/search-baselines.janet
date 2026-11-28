@@ -5,6 +5,18 @@
 # the spectral search: random and unperturbed controls, plus a
 # four-way comparison against the zeta and Sobol seeds.
 #
+# PERTURBATION-PENALIZED RANKING, NOT DISCOVERY. Every
+# function here re-ranks the FIXED set of 16 OWL candidates
+# by a perturbation-penalized score (or, for the
+# unperturbed control, by unperturbed score). Nothing here
+# generates a new candidate or discovers one: every
+# survivor is one of the 16 known candidate IDs, and every
+# result table carries a :mode field saying exactly which
+# ranking it is (:perturbation-ranking or
+# :unperturbed-ranking; compare-all carries
+# :ranking-comparison). Any log, metric, or report that
+# describes these baselines as candidate discovery is wrong.
+#
 # The search procedure is the graph/search procedure from
 # kernels/runtime/graph.janet (lines 331-409), replicated here
 # with the perturbation source parameterized. The gradient step,
@@ -28,8 +40,12 @@
 #     (length >> 1), drop survivors strictly below it.
 #   - record {:epoch :alive :best :best-score}; stop when
 #     alive-count <= 1.
-#   - return {:seed :epochs [...] :survivors [...] :best <index>
-#     :best-score <double>}.
+#   - return {:seed :mode :epochs [...] :survivors [...] :best <index>
+#     :best-score <double>}. :mode is :perturbation-ranking
+#     for the zeta, sobol, and random runs and
+#     :unperturbed-ranking for the unperturbed control: the
+#     result re-ranks the fixed 16-candidate set. No new
+#     candidate is generated or discovered.
 #
 # Perturbation sources:
 #   zeta:       og = (gamma_k - 14.1347251417)*0.01*step,
@@ -142,6 +158,9 @@
         (when (get alive i)
           (array/push survivors i)))
       {:seed seed-name
+       :mode (if (= seed-name "unperturbed")
+               :unperturbed-ranking
+               :perturbation-ranking)
        :epochs (tuple ;epoch-records)
        :survivors (tuple ;survivors)
        :best best
@@ -183,6 +202,13 @@
                     (range graph/n-cand)))))
 
 (defn compare-all [epochs]
+  "Run all four ranking baselines (zeta, sobol, random,
+  unperturbed) for `epochs` epochs and compare them.
+  Returns {:zeta :sobol :random :unperturbed
+  :best-overall :best-score :survivors-in-common
+  :mode :ranking-comparison}. This compares four rankings
+  of the fixed 16-candidate set; it discovers nothing and
+  generates no new candidate."
   (let [zeta (graph/search "zeta" epochs)
         sobol (graph/search "sobol" epochs)
         random (search-random epochs)
@@ -198,11 +224,15 @@
      :unperturbed unperturbed
      :best-overall (get best-r :seed)
      :best-score (get best-r :best-score)
-     :survivors-in-common (survivors-in-common all)}))
+     :survivors-in-common (survivors-in-common all)
+     :mode :ranking-comparison}))
 
 (defn baseline-report [epochs]
+  "Printable four-way ranking comparison. The report is a
+  ranking of the fixed 16-candidate set; it states its
+  mode up front and discovers nothing."
   (let [c (compare-all epochs)
-        lines @[]]
+        lines @["ranking only: the 16 known candidates re-ranked; no new candidates discovered"]]
     (each [seed key] [["zeta" :zeta] ["sobol" :sobol]
                       ["random" :random] ["unperturbed" :unperturbed]]
       (let [r (get c key)]

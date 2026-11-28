@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2026 AHMADALIPARR -->
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
 # Integration acceptance — consolidation + GRH oracle + UORW v1
 
 Measured results from the final verification run (`./verify.sh`,

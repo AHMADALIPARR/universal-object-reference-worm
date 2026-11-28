@@ -173,7 +173,17 @@
     (check "zeta-deterministic" (= (r1 :survivors) (r2 :survivors)) true)
     (check "zeta-deterministic-score" (= (r1 :best-score) (r2 :best-score)) true)
     (check "zeta-contracts" (< (length (r1 :survivors)) 16) true)
-    (check "zeta-has-survivor" (> (length (r1 :survivors)) 0) true))
+    (check "zeta-has-survivor" (> (length (r1 :survivors)) 0) true)
+    # Finding 7: the search is perturbation-penalized
+    # RANKING, not discovery. The mode says so, and every
+    # survivor is one of the 16 known candidate indices.
+    (check "zeta-mode-is-perturbation-ranking"
+           (r1 :mode) :perturbation-ranking)
+    (check "zeta-survivors-subset-of-known-candidates"
+           (all (fn [v] (and (>= v 0) (< v 16))) (r1 :survivors)) true)
+    (check "zeta-survivor-ids-are-known"
+           (tuple ;(map (fn [v] (get g/candidate-ids v)) (r1 :survivors)))
+           ["ZM-01"]))
   # --- spectral search, sobol seed (R2) ---
   (let [r1 (g/search "sobol" 12)
         r2 (g/search "sobol" 12)]
@@ -196,6 +206,14 @@
     (check "sobol-deterministic-score" (= (r1 :best-score) (r2 :best-score)) true)
     (check "sobol-contracts" (< (length (r1 :survivors)) 16) true)
     (check "sobol-has-survivor" (> (length (r1 :survivors)) 0) true)
+    # Finding 7: same ranking discipline for the sobol seed.
+    (check "sobol-mode-is-perturbation-ranking"
+           (r1 :mode) :perturbation-ranking)
+    (check "sobol-survivors-subset-of-known-candidates"
+           (all (fn [v] (and (>= v 0) (< v 16))) (r1 :survivors)) true)
+    (check "sobol-survivor-ids-are-known"
+           (tuple ;(map (fn [v] (get g/candidate-ids v)) (r1 :survivors)))
+           ["ZM-06"])
     # 0 survivors in common between the two seeds (R2: compare).
     (let [zs (g/search "zeta" 12)]
       (check "search-no-common-survivors"

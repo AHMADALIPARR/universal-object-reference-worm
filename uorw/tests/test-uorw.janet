@@ -107,7 +107,12 @@
   (let [search-payload {:candidate "ZM-14" :epoch 12 :seed-index 4
                         :objective "spectral-fitness"
                         :tensor-hash nil :corpus-hash nil
-                        :oracle-state :unresolved}
+                        :oracle-state :unresolved
+                        :seed "zeta" :epochs 12
+                        :candidate-set-digest (crypto/sha256 (can/canonical-bytes ["ZM-14"]))
+                        :mode "perturbation-ranking"
+                        :best-score 0.96
+                        :survivors ["ZM-14"]}
         rec (u/make-record 7 5 (string/repeat "0" 64) search-payload)]
     (check "make-record sequence" (get rec :sequence) 7)
     (check "make-record kind name" (get rec :kind) "search")
@@ -163,11 +168,18 @@
           srch (led/append-record tmp 5 {:candidate "ZM-14" :epoch 12
                                          :seed-index 4 :objective "spectral-fitness"
                                          :tensor-hash nil :corpus-hash nil
-                                         :oracle-state :unresolved})
+                                         :oracle-state :unresolved
+                                         :seed "zeta" :epochs 12
+                                         :candidate-set-digest (crypto/sha256 (can/canonical-bytes ["ZM-14"]))
+                                         :mode "perturbation-ranking"
+                                         :best-score 0.96
+                                         :survivors ["ZM-14"]})
           orc (led/append-record tmp 6 {:proposition "riemannHypothesis"
                                         :proof-term "New.zeta_zeros_on_line New.grh"
                                         :verdict :unresolved
-                                        :receipt-hash (string "sha256:" (crypto/sha256 "riemannHypothesis:New.zeta_zeros_on_line New.grh:unresolved"))})]
+                                        :receipt-hash (string "sha256:" (crypto/sha256 "riemannHypothesis:New.zeta_zeros_on_line New.grh:unresolved"))
+                                        :method "source-index-lookup"
+                                        :scope "source-level"})]
       (check "append artifact sequence" (get art :sequence) 1)
       (check "append search sequence" (get srch :sequence) 2)
       (check "append oracle sequence" (get orc :sequence) 3)
@@ -224,7 +236,11 @@
       (let [dbl (led/append-record tmp 5 {:candidate "ZM-06" :epoch 12
                                           :seed-index 6 :objective "spectral-fitness"
                                           :oracle-state :unresolved
-                                          :best-score 0.9484129583333292})
+                                          :seed "sobol" :epochs 12
+                                          :candidate-set-digest (crypto/sha256 (can/canonical-bytes ["ZM-06"]))
+                                          :mode "perturbation-ranking"
+                                          :best-score 0.9484129583333292
+                                          :survivors ["ZM-06"]})
             back (get (get (led/read-chain tmp) 5) :payload)]
         (check "double append sequence" (get dbl :sequence) 5)
         (check "double survives read-back exactly"
@@ -252,6 +268,63 @@
         (let [r (rep/replay tamdir)]
           (check "replay not identical after tamper" (get r :identical) false)
           (check "replay lists a mismatch" (> (length (get r :mismatches)) 0) true)))))
+  # --- append-only enforcement ---
+  # A second append of the same (kind, payload-hash) is a
+  # no-op; a deleted chain cannot be silently rebuilt;
+  # appending to a tampered chain is refused; the new
+  # schema fields are required.
+  (let [tmp2 (string (or (os/getenv "TMPDIR") "/tmp") "/uorw-test-append-" (os/getpid))
+        _ (led/init-ledger tmp2)
+        art-payload {:ref "audit/grh-corpus-receipt.md"
+                     :oid (string "sha256:" (crypto/sha256 "receipt bytes"))
+                     :bytes 13}
+        first (led/append-record-if-new tmp2 1 art-payload)
+        second (led/append-record-if-new tmp2 1 art-payload)]
+    (check "append-record-if-new appends a new payload" (get first :appended) true)
+    (check "append-record-if-new dedupes a repeated payload" (get second :appended) false)
+    (check "dedupe leaves the chain length unchanged"
+           (length (led/read-chain tmp2)) 2)
+    (check "record-present? finds the appended payload"
+           (not (nil? (led/record-present? tmp2 1 art-payload))) true)
+    (check "record-present? misses a different payload"
+           (led/record-present? tmp2 1 {:ref "other.md" :oid "sha256:00" :bytes 1}) nil))
+  (let [gone (string (or (os/getenv "TMPDIR") "/tmp") "/uorw-test-gone-" (os/getpid))
+        _ (os/mkdir gone)
+        out (file/open (string gone "/stray.txt") :wb)]
+    (file/write out "not a chain")
+    (file/close out)
+    (check-err "init-ledger refuses a non-empty dir without chain.bin"
+               (fn [] (led/init-ledger gone)) "refusing to rebuild"))
+  (let [tmp3 (string (or (os/getenv "TMPDIR") "/tmp") "/uorw-test-tamper2-" (os/getpid))
+        _ (led/init-ledger tmp3)
+        _ (led/append-record tmp3 1 {:ref "a.md" :oid (string "sha256:" (crypto/sha256 "a")) :bytes 1})
+        raw (slurp (string tmp3 "/chain.bin"))
+        lines (string/split "\n" (string/trim raw))
+        bad-line (let [rec (parse (get lines 1))]
+                   (string/format "%q" (merge rec {:entry-hash (string/repeat "0" 64)})))
+        _ (put lines 1 bad-line)
+        out (file/open (string tmp3 "/chain.bin") :wb)]
+    (file/write out (string/join lines "\n"))
+    (file/write out "\n")
+    (file/close out)
+    (check-err "append-record refuses a tampered chain"
+               (fn [] (led/append-record tmp3 1 {:ref "b.md" :oid (string "sha256:" (crypto/sha256 "b")) :bytes 1}))
+               "chain verification failed"))
+  (check-err "validate-payload rejects an oracle payload without :method"
+             (fn [] (can/validate-payload :oracle {:proposition "p" :proof-term "t"
+                                                   :verdict :unresolved :receipt-hash "sha256:00"}))
+             "missing required key")
+  (check-err "validate-payload rejects a lisp-eval oracle payload without :form"
+             (fn [] (can/validate-payload :oracle {:proposition "p" :proof-term "t"
+                                                   :verdict :source-indexed :receipt-hash "sha256:00"
+                                                   :method "lisp-eval" :scope "source-level"}))
+             "missing required key")
+  (check-err "validate-payload rejects a search payload without :candidate-set-digest"
+             (fn [] (can/validate-payload :search {:candidate "ZM-01" :epoch 12 :seed-index 1
+                                                   :objective "spectral-fitness" :oracle-state :unresolved
+                                                   :seed "zeta" :epochs 12 :mode "perturbation-ranking"
+                                                   :best-score 0.96 :survivors ["ZM-01"]}))
+             "missing required key")
   (print (string "chain-id: " (u/chain-id-hex)))
   (print (string/format "CHECKS %d/%d FAILURES %d" passed (+ passed failed) failed))
   (os/exit (if (= failed 0) 0 1)))

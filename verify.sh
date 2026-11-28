@@ -8,19 +8,40 @@
 # This is the ONLY maintained verification entry point. It
 # invokes the Janet runtime directly -- no AssemblyScript,
 # no Clojure, no foreign runtime in the ordinary path.
-# The historical AS/Clojure implementation (olsl.sh) is a
-# reference oracle only; it is not required here.
+# The historical AS/Clojure/TypeScript implementation
+# (olsl.sh, olsl/*.ts, olsl/build.mjs, olsl/verify.wasm)
+# and the Rust crates (backend/lisp-rs/, native/) were
+# retired from the active tree; the originals are preserved
+# byte-identical on the preserved/original-bridge branch
+# and verified by hash. They are not required here.
 #
 # Stages (every stage must pass; any failure exits nonzero):
-#   1. Janet runtime verification (main.janet verify):
-#      the authoritative baseline, computed directly
-#      through the kernels (CRT, SCC, search, lowering,
-#      WASM, Lisp machine).
-#   2. Structure gate: preservation 999/999, AGPL headers,
-#      real paren counts, inventory, UORW chain, and the
-#      Janet test suites (348 checks at last count).
-#   3. Negative gate tests: deliberately malformed input
+#   1. Janet runtime verification (main.janet verify).
+#   2. Structure gate: preservation 999/999 (Git reference),
+#      AGPL headers, real paren counts, key-file inventory,
+#      UORW chain, deterministic Janet test discovery
+#      (every test-*.janet plus janet/test.janet in the tree
+#      -- no hardcoded list, no allowlist), kernel inventory
+#      derived from the discovered tests, and G01
+#      dependency closure (no executable reference to
+#      retired files).
+#   3. Integrated pipeline (CORPUS -> INDEX -> OWL -> LISP ->
+#      WASM -> ORACLE -> UORW -> REPLAY).
+#   4. Negative gate tests: deliberately malformed input
 #      must produce nonzero exit.
+#   5. Isabelle2026 formal gate: the UORW session
+#      (isabelle/UORW.thy) must be checked by the Isabelle
+#      kernel. Fail-closed: if `isabelle` is not on PATH,
+#      the gate fails -- formal verification is never
+#      claimed without the kernel check.
+#
+# Usage: ./verify.sh [--gate-only]
+#   --gate-only runs only stage 2 (the structure gate).
+#   It exists so the negative-test harness can exercise
+#   the gate in isolation: the harness must not run the
+#   full verify.sh, because stage 4 would recurse into
+#   the harness itself. A full run (no arguments) always
+#   runs all four stages.
 #
 # Exit 0 only when every stage passes. No PASS is printed
 # before its condition has been evaluated successfully.
@@ -34,6 +55,14 @@ JANET="${JANET:-$HOME/workspace/.tools/janet-src/build/janet}"
 if [ ! -x "$JANET" ]; then
   echo "ERROR: janet not found at $JANET (set JANET to override)"
   exit 1
+fi
+
+GATE_ONLY=0
+if [ "${1:-}" = "--gate-only" ]; then
+  GATE_ONLY=1
+elif [ $# -gt 0 ]; then
+  echo "usage: $0 [--gate-only]" >&2
+  exit 2
 fi
 
 structure_gate() {
@@ -179,29 +208,35 @@ structure_gate() {
   else
     fail_count=$((fail_count + bad))
   fi
-  # 3. Inventory: the key files exist.
-  local want=(olsl.sh build.sh verify.sh olsl/engine.ts olsl/lisp.ts olsl/crt.ts olsl/graph.ts
-    olsl/wasi.ts olsl/zeta-zeros.lisp olsl/semantic-ir.lisp olsl/operator-registry.lisp
+  # 3. Inventory: the key files exist. This list holds entry
+  # points, data, manifests, docs, audit files, and C
+  # sources only. It deliberately does NOT list retired
+  # files (the old list required the deleted runtime to
+  # remain present -- that contradiction is fixed here)
+  # and it does NOT list Janet test files: those are
+  # covered by the deterministic discovery in step 5.
+  # Kernel Janet modules are covered by the derived
+  # inventory in step 5b (every module must be imported
+  # by at least one discovered test).
+  local want=(build.sh verify.sh
+    main.janet pipeline.janet dot.janet
+    olsl/zeta-zeros.lisp olsl/semantic-ir.lisp olsl/operator-registry.lisp
     olsl/type-checker.lisp olsl/oracle.lisp olsl/owl-reader.clj olsl/graph-normalizer.clj
     olsl/dag-scheduler.clj olsl/wasm-abi.clj olsl/writeback.clj olsl/verify.clj
-    olsl/integrate.clj olsl/graph.clj olsl/evidence-dot.clj olsl/build.mjs
-    olsl/zeta-zeros.wasm olsl/verify.wasm zeta-mirror.owl LICENSE ENGINE.md
+    olsl/integrate.clj olsl/graph.clj olsl/evidence-dot.clj
+    olsl/zeta-zeros.wasm olsl/zeta-zeros.wat
+    zeta-mirror.owl LICENSE ENGINE.md BUILD_SEQUENCE.md
     original-manifest.txt original-hashes.txt
-    kernels/arithmetic/crt.janet kernels/arithmetic/test-crt.janet
-    kernels/runtime/graph.janet kernels/runtime/test-graph.janet
-    kernels/runtime/search-baselines.janet kernels/runtime/test-search-baselines.janet
-    kernels/symbolic/oracle.janet kernels/symbolic/test-oracle.janet
-    kernels/lowering/xml.janet kernels/lowering/owl-lower.janet
-    kernels/lowering/wasm-build.janet kernels/lowering/test-lowering.janet
     kernels/data/graph-data.janet kernels/data/zeta-zeros.wasm
     kernels/data/grh-declarations.janet proofs/grh-oracle.owl
-    audit/grh-corpus-receipt.md
-    main.janet pipeline.janet dot.janet
-    uorw/canonical.janet uorw/uorw.janet uorw/ledger.janet uorw/replay.janet
-    uorw/tests/test-uorw.janet
-    uorw/c11/chain.h uorw/c11/chain.c uorw/c11/uorw_chain.c
-    tests/test-gate-negative.sh audit/migration-accounting.md
-    audit/baseline-reproduction.md)
+    proofs/grh-compact/src/Main.lean
+    audit/grh-corpus-receipt.md audit/migration-accounting.md
+    audit/baseline-reproduction.md audit/acceptance-constraints.md
+    audit/integration-acceptance.md audit/inventory.md
+    audit/kernels.md audit/counts.md audit/reconciliation-inventory.md
+    uorw/c11/chain.h uorw/c11/chain.c uorw/c11/uorw_chain.c uorw/c11/uorw_chain.so
+    worm/uorw.jdn worm/worm_sha256.so
+    tests/test-gate-negative.sh)
   local miss=0
   for f in "${want[@]}"; do
     [ -f "$ROOT/$f" ] || { echo "FAIL structure: missing $f"; miss=$((miss + 1)); }
@@ -232,60 +267,161 @@ structure_gate() {
     fail_count=$((fail_count + 1))
   fi
 
-  # 5. Janet synthesis: the native Janet equivalence tests (K1
-  # Lisp machine, 37 checks; K2 resonance, 36 checks; K3
-  # chunking, 13 checks; K4 dedup, 17 checks; K5 SHA-1/uuid,
-  # 16 checks; K6 SHA-256, 10 checks; K7 embedding, 19
-  # checks; K8 ONNX embedding, 13 checks; K9 Qdrant search,
-  # 25 checks) plus the kernels/ native Janet tests (CRT
-  # oracle, 35 checks; graph/SCC/topo/search, 87 checks;
-  # lowering/XML/WASM, 40 checks; GRH oracle, 53 checks;
-  # search baselines, 34 checks) plus the UORW v1 chain
-  # tests (92 checks) must pass. A failing test fails
-  # the gate.
-  if [ -f "$ROOT/janet/test.janet" ] && [ -f "$ROOT/janet/test-resonance.janet" ] && [ -f "$ROOT/janet/test-chunking.janet" ] && [ -f "$ROOT/janet/test-dedup.janet" ] && [ -f "$ROOT/janet/test-sha1.janet" ] && [ -f "$ROOT/janet/test-sha256.janet" ] && [ -f "$ROOT/janet/test-embedding.janet" ] && [ -f "$ROOT/janet/test-onnx-embedding.janet" ] && [ -f "$ROOT/janet/test-qdrant-search.janet" ] && [ -f "$ROOT/kernels/arithmetic/test-crt.janet" ] && [ -f "$ROOT/kernels/runtime/test-graph.janet" ] && [ -f "$ROOT/kernels/lowering/test-lowering.janet" ] && [ -f "$ROOT/kernels/symbolic/test-oracle.janet" ] && [ -f "$ROOT/kernels/runtime/test-search-baselines.janet" ] && [ -f "$ROOT/uorw/tests/test-uorw.janet" ]; then
-    local janet_out janet_out2 janet_out3 janet_out4 janet_out5 janet_out6 janet_out7 janet_out8 janet_out9 kern_out kern_out2 kern_out3 kern_out4 kern_out5 uorw_out
-    if janet_out=$(cd "$ROOT/janet" && "$JANET" test.janet 2>&1) \
-       && janet_out2=$(cd "$ROOT/janet" && "$JANET" test-resonance.janet 2>&1) \
-       && janet_out3=$(cd "$ROOT/janet" && "$JANET" test-chunking.janet 2>&1) \
-       && janet_out4=$(cd "$ROOT/janet" && "$JANET" test-dedup.janet 2>&1) \
-       && janet_out5=$(cd "$ROOT/janet" && "$JANET" test-sha1.janet 2>&1) \
-       && janet_out6=$(cd "$ROOT/janet" && "$JANET" test-sha256.janet 2>&1) \
-       && janet_out7=$(cd "$ROOT/janet" && "$JANET" test-embedding.janet 2>&1) \
-       && janet_out8=$(cd "$ROOT/janet" && "$JANET" test-onnx-embedding.janet 2>&1) \
-       && janet_out9=$(cd "$ROOT/janet" && "$JANET" test-qdrant-search.janet 2>&1) \
-       && kern_out=$(cd "$ROOT/kernels/arithmetic" && "$JANET" test-crt.janet 2>&1) \
-       && kern_out2=$(cd "$ROOT/kernels/runtime" && "$JANET" test-graph.janet 2>&1) \
-       && kern_out3=$(cd "$ROOT/kernels/lowering" && "$JANET" test-lowering.janet 2>&1) \
-       && kern_out4=$(cd "$ROOT/kernels/symbolic" && "$JANET" test-oracle.janet 2>&1) \
-       && kern_out5=$(cd "$ROOT/kernels/runtime" && "$JANET" test-search-baselines.janet 2>&1) \
-       && uorw_out=$(cd "$ROOT/uorw/tests" && "$JANET" test-uorw.janet 2>&1); then
-      echo "PASS structure: Janet synthesis tests green ($(echo "$janet_out" | tail -1); $(echo "$janet_out2" | tail -1); $(echo "$janet_out3" | tail -1); $(echo "$janet_out4" | tail -1); $(echo "$janet_out5" | tail -1); $(echo "$janet_out6" | tail -1); $(echo "$janet_out7" | tail -1); $(echo "$janet_out8" | tail -1); $(echo "$janet_out9" | tail -1); kernels: $(echo "$kern_out" | tail -1); $(echo "$kern_out2" | tail -1); $(echo "$kern_out3" | tail -1); $(echo "$kern_out4" | tail -1); $(echo "$kern_out5" | tail -1); uorw: $(echo "$uorw_out" | tail -1))"
-    else
-      echo "FAIL structure: Janet synthesis tests failed:"
-      echo "$janet_out" | sed 's/^/  /'
-      echo "$janet_out2" | sed 's/^/  /'
-      echo "$janet_out3" | sed 's/^/  /'
-      echo "$janet_out4" | sed 's/^/  /'
-      echo "$janet_out5" | sed 's/^/  /'
-      echo "$janet_out6" | sed 's/^/  /'
-      echo "$janet_out7" | sed 's/^/  /'
-      echo "$janet_out8" | sed 's/^/  /'
-      echo "$janet_out9" | sed 's/^/  /'
-      echo "$kern_out" | sed 's/^/  /'
-      echo "$kern_out2" | sed 's/^/  /'
-      echo "$kern_out3" | sed 's/^/  /'
-      echo "$kern_out4" | sed 's/^/  /'
-      echo "$kern_out5" | sed 's/^/  /'
-      echo "$uorw_out" | sed 's/^/  /'
-      fail_count=$((fail_count + 1))
-    fi
-  else
-    echo "FAIL structure: Janet synthesis tests missing (janet/test*.janet or kernels/*/test-*.janet)"
+  # 5. Janet tests: deterministic discovery. Every test file
+  # in the tree is found at run time -- no hardcoded list, no
+  # allowlist, no stale inventory. A test file is a file
+  # named test-*.janet or janet/test.janet (the K1 Lisp
+  # machine test keeps its short name). Each file is run
+  # with the Janet binary from its own directory (tests
+  # import sibling modules by relative path), under a
+  # 300-second timeout so a hung test fails instead of
+  # hanging the gate. A file that exits nonzero, or prints
+  # no CHECKS line, is a FAILURE, not a skip. Only executed
+  # checks count toward the totals; a test that was not run
+  # contributes nothing.
+  local test_files=()
+  while IFS= read -r -d '' tf; do test_files+=("$tf"); done < <(cd "$ROOT" && find . \( -name 'test-*.janet' -o -name 'test.janet' \) -not -path './.git/*' -print0 | sort -z)
+  local nfiles=${#test_files[@]}
+  local total_pass=0
+  local failed_tests=()
+  local tmpout
+  tmpout=$(mktemp)
+  if [ "$nfiles" -eq 0 ]; then
+    echo "FAIL structure: no Janet test files discovered"
     fail_count=$((fail_count + 1))
+  else
+    for rel in "${test_files[@]}"; do
+      # rel is repo-relative with a leading ./ (find ran from $ROOT).
+      local rrel="${rel#./}"
+      local tf="$ROOT/$rrel"
+      local tdir tbase trc checks_line
+      tdir="$(dirname "$tf")"; tbase="$(basename "$tf")"
+      trc=0
+      (cd "$tdir" && timeout 300 "$JANET" "$tbase" >"$tmpout" 2>&1) || trc=$?
+      checks_line=$(grep -E '^CHECKS [0-9]+/[0-9]+ FAILURES [0-9]+$' "$tmpout" | tail -1 || true)
+      if [ "$trc" -ne 0 ]; then
+        echo "FAIL structure: Janet test FAILED: $rrel (exit $trc)"
+        tail -5 "$tmpout" | sed 's/^/  /'
+        failed_tests+=("$rrel")
+      elif [ -z "$checks_line" ]; then
+        echo "FAIL structure: Janet test printed no CHECKS line: $rrel"
+        tail -5 "$tmpout" | sed 's/^/  /'
+        failed_tests+=("$rrel")
+      else
+        local p tot fc
+        p="${checks_line#CHECKS }"; p="${p%%/*}"
+        tot="${checks_line#*/}"; tot="${tot%% *}"
+        fc="${checks_line##*FAILURES }"
+        if ! [[ "$p" =~ ^[0-9]+$ ]] || ! [[ "$tot" =~ ^[0-9]+$ ]] || ! [[ "$fc" =~ ^[0-9]+$ ]]; then
+          echo "FAIL structure: malformed CHECKS line in $rrel ('$checks_line')"
+          failed_tests+=("$rrel")
+        elif [ "$fc" != "0" ] || [ "$p" != "$tot" ]; then
+          echo "FAIL structure: Janet test FAILED: $rrel ($checks_line)"
+          tail -5 "$tmpout" | sed 's/^/  /'
+          failed_tests+=("$rrel")
+        else
+          total_pass=$((total_pass + p))
+        fi
+      fi
+    done
+  fi
+  rm -f "$tmpout"
+  # 5b. Kernel inventory (derived from the discovered
+  # tests): every admitted non-test Janet module under
+  # kernels/, janet/, uorw/ (excluding data/) must be
+  # imported by at least one discovered test file. This
+  # replaces the old hardcoded test list: the inventory
+  # is the set of modules the tests actually exercise.
+  # (Data files under */data/ are listed in the key-file
+  # inventory above, not here. A module deleted together
+  # with every test that imports it is invisible to this
+  # check; the Git history and the Phase 1 inventory are
+  # the backstop for that case.)
+  local uncovered=()
+  if [ "$nfiles" -gt 0 ]; then
+    local testcat
+    testcat=$(mktemp)
+    for rel in "${test_files[@]}"; do cat "$ROOT/${rel#./}" >> "$testcat" 2>/dev/null; done
+    while IFS= read -r -d '' mod; do
+      local base
+      base=$(basename "$mod" .janet)
+      if ! grep -q "import[^)]*$base" "$testcat" 2>/dev/null; then
+        uncovered+=("${mod#$ROOT/}")
+      fi
+    done < <(find "$ROOT/kernels" "$ROOT/janet" "$ROOT/uorw" -name '*.janet' -not -name 'test-*.janet' -not -name 'test.janet' -not -path '*/data/*' -print0 | sort -z)
+    rm -f "$testcat"
+  fi
+  if [ "${#failed_tests[@]}" -gt 0 ]; then
+    echo "FAIL structure: Janet tests: ${#failed_tests[@]} file(s) failed of $nfiles discovered"
+    fail_count=$((fail_count + ${#failed_tests[@]}))
+  elif [ "${#uncovered[@]}" -gt 0 ]; then
+    echo "FAIL structure: ${#uncovered[@]} kernel module(s) with no importing test:"
+    printf '  %s\n' "${uncovered[@]}"
+    fail_count=$((fail_count + ${#uncovered[@]}))
+  else
+    echo "PASS structure: Janet tests green ($nfiles files, $total_pass checks passed, 0 failures; all kernel modules covered by tests)"
+  fi
+
+  # 6. G01 dependency closure: no executable reference to
+  # retired files. Retired paths: the old runtime's
+  # TypeScript sources, its JS build entry point, its
+  # compiled WASM/WAT, its shell entry point, the Rust
+  # Lisp-machine crate, and the native binding tree
+  # (including its nested build scripts).
+  # Scope: *.janet, *.sh, *.lisp, *.clj under the active
+  # tree, excluding .git. Comment-only lines are not
+  # executable references and are stripped before matching.
+  # Files listed in original-manifest.txt are preserved
+  # originals (historical references verified by hash,
+  # never executed by this build) and are excluded.
+  # Audit prose (audit/*.md) and the preservation
+  # manifests are not code and are out of scope by design;
+  # doc files that mention retired paths as historical
+  # record (ENGINE.md, BUILD_SEQUENCE.md) are likewise
+  # out of scope -- this check covers executable references
+  # only. A match is a FAIL.
+  local g01_bad=0
+  local pats_G01_PATTERN='olsl\.sh|olsl/[^ "]*\.ts|olsl/build\.mjs|olsl/verify\.wasm|olsl/verify\.wat|backend/lisp-rs|native/'
+  declare -A orig_manifest=()
+  while IFS= read -r mline; do
+    [ -n "$mline" ] && orig_manifest["$mline"]=1
+  done < "$ROOT/original-manifest.txt"
+  while IFS= read -r -d '' cf; do
+    local crel="${cf#$ROOT/}"
+    if [[ -n "${orig_manifest[$crel]:-}" ]]; then continue; fi
+    local stripped hits
+    case "$cf" in
+      *.janet|*.sh) stripped=$(sed 's/#.*//' "$cf" 2>/dev/null || true) ;;
+      *.lisp|*.clj) stripped=$(sed 's/;.*//' "$cf" 2>/dev/null || true) ;;
+      *) continue ;;
+    esac
+    hits=$(printf '%s\n' "$stripped" | grep -n -E "$pats_G01_PATTERN" | grep -v 'G01_PATTERN' || true)
+    if [ -n "$hits" ]; then
+      echo "FAIL structure: G01 retired-path reference in $crel:"
+      printf '%s\n' "$hits" | sed 's/^/  /'
+      g01_bad=$((g01_bad + 1))
+    fi
+  done < <(find "$ROOT" \( -name '*.janet' -o -name '*.sh' -o -name '*.lisp' -o -name '*.clj' \) -not -path '*/.git/*' -not -path "$STATE/*" -not -path "$GRAPHS/*" -print0 | sort -z)
+  if [ "$g01_bad" -eq 0 ]; then
+    echo "PASS structure: G01 dependency closure (no executable reference to retired files)"
+  else
+    echo "FAIL structure: G01 found $g01_bad file(s) referencing retired paths"
+    fail_count=$((fail_count + g01_bad))
   fi
   return "$fail_count"
 }
+
+if [ "$GATE_ONLY" -eq 1 ]; then
+  echo "== stage 2 only (--gate-only): structure gate =="
+  rc=0
+  structure_gate || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    echo "VERIFY (gate-only): all green"
+  else
+    echo "VERIFY (gate-only): FAILED ($rc)"
+  fi
+  exit "$rc"
+fi
 
 echo "== stage 1: Janet runtime verification (main.janet verify) =="
 "$JANET" "$ROOT/main.janet" verify
@@ -298,5 +434,16 @@ echo "== stage 3: integrated pipeline (CORPUS -> INDEX -> OWL -> LISP -> WASM ->
 
 echo "== stage 4: negative gate tests =="
 bash "$ROOT/tests/test-gate-negative.sh"
+
+echo "== stage 5: Isabelle2026 formal gate (UORW session) =="
+# Fail-closed: the .thy session build is required before
+# formal verification may be claimed. A missing Isabelle
+# is a failure, not a skip.
+if command -v isabelle >/dev/null 2>&1; then
+  bash "$ROOT/isabelle/build.sh"
+else
+  echo "FAIL formal: isabelle not on PATH (Isabelle2026 required) -- formal verification cannot be claimed"
+  exit 1
+fi
 
 echo "VERIFY: all green"

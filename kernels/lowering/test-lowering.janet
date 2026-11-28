@@ -10,14 +10,17 @@
 #       build.mjs, read in full. The Janet lowering must
 #       produce the same VALUES as lower.py and the same
 #       BYTES as build.mjs.
-#  R2 — the committed artifacts: olsl/graph-data.ts (the
-#       numbers lower.py emitted), olsl/zeta-zeros.wasm
-#       (215 bytes, sha256 79387f5e...), olsl/zeta-zeros.wat.
+#  R2 — the committed artifacts: kernels/data/graph-data.janet
+#       (the Janet data file the lowerer emits; same values
+#       element-for-element as the retired olsl/graph-data.ts),
+#       olsl/zeta-zeros.wasm (215 bytes, sha256 79387f5e...),
+#       olsl/zeta-zeros.wat.
 #
-# The test parses olsl/graph-data.ts and compares every
-# matrix element-for-element against the Janet lowering
-# (exact double equality, not approximate). The WASM output
-# is compared byte-for-byte against the committed module.
+# The test parses kernels/data/graph-data.janet (the committed
+# lowering output) and compares every value element-for-element
+# against a fresh lowering of the OWL (exact double equality,
+# not approximate). The WASM output is compared byte-for-byte
+# against the committed module.
 #
 # Run: janet test-lowering.janet   (from kernels/lowering/).
 # Exits 0 when all checks pass, 1 otherwise.
@@ -69,64 +72,8 @@
         (print "  got:  " got)
         (print "  want: " want))))
 
-# --- extracting values out of the committed graph-data.ts ---
-
-(def num-peg
-  # NOTE: in Janet PEG, * is sequence and + is choice;
-  # repetition is (some ...) / (any ...). (+ :d) matches
-  # exactly ONE digit — that bug over-counted numbers.
-  (peg/compile
-    ~{:num (* (? "-") (some :d) (? (* "." (some :d)))
-               (? (* (set "eE") (? (set "+-")) (some :d))))
-      :main (any (choice (capture :num) 1))}))
-
-(def str-peg
-  (peg/compile
-    ~{:main (any (choice (capture (* "\"" (any (if-not "\"" 1)) "\"")) 1))}))
-
-(defn- bracket-span [text start]
-  # The span from the '[' at start to its matching ']'.
-  (var depth 0)
-  (var i start)
-  (var done false)
-  (while (and (not done) (< i (length text)))
-    (let [b (get text i)]
-      (cond (= b 91) (++ depth)
-            (= b 93) (do (-- depth) (when (= depth 0) (set done true)))))
-    (++ i))
-  (when (not done)
-    (error (string "unbalanced brackets in graph-data.ts after " start)))
-  (string/slice text start i))
-
-(defn- const-span [text name]
-  (let [mi (string/find (string "export const " name) text)]
-    (when (nil? mi)
-      (error (string "constant " name " not found in graph-data.ts")))
-    (let [bi (string/find "[" text mi)]
-      (bracket-span text bi))))
-
-(defn- ts-numbers [text name]
-  (let [span (const-span text name)
-        caps (peg/match num-peg span)]
-    (map scan-number (or caps []))))
-
-(defn- ts-matrix [text name rows cols]
-  # A rows x cols matrix of numbers, row-major.
-  (let [flat (ts-numbers text name)]
-    (when (not= (length flat) (* rows cols))
-      (error (string name ": expected " (* rows cols)
-                     " numbers, got " (length flat))))
-    (map (fn [i] (array/slice flat (* i cols) (* (+ i 1) cols)))
-         (range rows))))
-
-(defn- ts-strings [text name]
-  (let [span (const-span text name)
-        caps (peg/match str-peg span)]
-    (map (fn [s] (string/slice s 1 (- (length s) 1))) (or caps []))))
-
 (defn main [& args]
   (let [owl-path "../../zeta-mirror.owl"
-        ts-path "../../olsl/graph-data.ts"
         wasm-path "../../olsl/zeta-zeros.wasm"
         wat-path "../../olsl/zeta-zeros.wat"
         lisp-path "../../olsl/zeta-zeros.lisp"]
@@ -147,45 +94,39 @@
                (string/find "<=" (or (xml/child-text zm05 "zm:formalExpression") ""))
                12)))
 
-    # --- 2. Lowering values match graph-data.ts exactly ---
+    # --- 2. Lowering values match the committed Janet data file exactly ---
+    # The file is (def name literal) forms; parse them and take
+    # the literal values directly (no dofile env juggling).
     (let [lowered (lower/lower-owl owl-path)
-          ts (slurp ts-path)]
+          forms (parse-all (slurp "../data/graph-data.janet"))
+          emitted (tabseq [f :in forms] (get f 1) (get f 2))]
       (check "lower-candidate-count" (length (get lowered :candidate-ids)) 16)
       (check "lower-edge-count" (get lowered :edges) 10)
       (check "lower-candidate-ids"
-             (get lowered :candidate-ids) (ts-strings ts "CANDIDATE_IDS"))
+             (get lowered :candidate-ids) (get emitted 'candidate-ids))
       (check "lower-reported-verdicts"
-             (get lowered :reported-verdicts) (ts-strings ts "REPORTED_VERDICTS"))
+             (get lowered :reported-verdicts) (get emitted 'reported-verdicts))
       (check "lower-independent-statuses"
-             (get lowered :independent-statuses) (ts-strings ts "INDEPENDENT_STATUSES"))
+             (get lowered :independent-statuses) (get emitted 'independent-statuses))
       (check-matrix "lower-adjacency"
-                    (get lowered :adjacency) (ts-matrix ts "ADJACENCY" 16 16))
+                    (get lowered :adjacency) (get emitted 'adjacency))
       (check-matrix "lower-fitness"
-                    (get lowered :fitness) (ts-matrix ts "FITNESS" 16 7))
+                    (get lowered :fitness) (get emitted 'fitness))
       (check "lower-recomputed-f"
-             (get lowered :recomputed-f) (ts-numbers ts "RECOMPUTED_F"))
+             (get lowered :recomputed-f) (get emitted 'recomputed-f))
       (check "lower-score-residual"
-             (get lowered :score-residual) (ts-numbers ts "SCORE_RESIDUAL"))
+             (get lowered :score-residual) (get emitted 'score-residual))
       (check-matrix "lower-seed-matrix"
-                    (get lowered :seed-matrix) (ts-matrix ts "SEED_MATRIX" 16 4))
+                    (get lowered :seed-matrix) (get emitted 'seed-matrix))
       (check-matrix "lower-seed-table"
-                    (get lowered :seed-table) (ts-matrix ts "SEED_TABLE" 10 3))
-      # Spot values from the OWL (independent of the TS file).
+                    (get lowered :seed-table) (get emitted 'seed-table))
+      # Spot values from the OWL (independent of the data file).
       (check "lower-zm02-fitness"
              (get (get (get lowered :fitness) 1) 6) 0.955491)
       (check "lower-zm02-seed-gamma"
              (get (get (get lowered :seed-matrix) 1) 0) 21.0220396388)
       (check "lower-seed-table-first"
-             (get (get (get lowered :seed-table) 0) 0) 14.1347251417)
-      # The emitted Janet data file parses and matches. The
-      # file is (def name literal) forms; parse them and take
-      # the literal values directly (no dofile env juggling).
-      (let [forms (parse-all (slurp "../data/graph-data.janet"))
-            emitted (tabseq [f :in forms] (get f 1) (get f 2))]
-        (check "emitted-candidate-ids" (get emitted 'candidate-ids) (get lowered :candidate-ids))
-        (check-matrix "emitted-adjacency" (get emitted 'adjacency) (get lowered :adjacency))
-        (check-matrix "emitted-fitness" (get emitted 'fitness) (get lowered :fitness))
-        (check-matrix "emitted-seed-table" (get emitted 'seed-table) (get lowered :seed-table))))
+             (get (get (get lowered :seed-table) 0) 0) 14.1347251417))
 
     # --- 3. f64 encoding is bit-exact ---
     (check "f64-zero-0" (wb/f64-le-bytes 14.1347251417)

@@ -1,0 +1,11 @@
+(* Copyright (C) 2026 AHMADALIPARR *)
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+
+session UORW = HOL +
+  theories
+    UORW_Chain
+    UORW_Quarantine
+    UORW_Machine
+    UORW_Pipeline
+    UORW_Oracle
+    UORW

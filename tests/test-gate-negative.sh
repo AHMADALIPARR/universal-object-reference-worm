@@ -11,15 +11,19 @@
 # copy and assert the gate fails.
 #
 # Each test:
-#   1. copies the repo (excluding .git) to a scratch dir,
+#   1. copies the repo (INCLUDING .git -- the Git-based
+#      preservation check needs the preserved/original-bridge
+#      branch) to a scratch dir,
 #   2. introduces one fault,
-#   3. runs ./olsl.sh verify --all in the scratch dir,
+#   3. runs ./verify.sh --gate-only in the scratch dir
+#      (gate-only, not the full verify: stage 4 would
+#      recurse into this harness itself, and every fault
+#      here is a structure-gate fault),
 #   4. asserts the exit status is nonzero AND the output
 #      names the fault (not a silent pass).
 #
 # Run: bash tests/test-gate-negative.sh
-# Requires: the repo tools (wasmtime, java, clojure, janet,
-# graphviz) already resolved by olsl.sh.
+# Requires: janet and git.
 
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,19 +33,20 @@ FAIL=0
 
 note() { echo "== $1 =="; }
 
-# Copy the repo (no .git) to a scratch dir and run verify there.
-# Prints the verify output to stdout; returns verify's exit code.
+# Copy the repo (with .git) to a scratch dir and run the gate there.
+# Prints the gate output to stdout; returns the gate's exit code.
 run_verify() {
   local dir="$1"
-  (cd "$dir" && ./olsl.sh verify --all 2>&1)
+  (cd "$dir" && ./verify.sh --gate-only 2>&1)
   return $?
 }
 
 setup() {
   rm -rf "$SCRATCH"
   mkdir -p "$SCRATCH"
-  # Copy everything except .git (the gate does not need history).
-  (cd "$ROOT" && tar --exclude=.git -cf - .) | (cd "$SCRATCH" && tar -xf -)
+  # Copy everything including .git (the preservation check
+  # checks out preserved/original-bridge from it).
+  (cd "$ROOT" && tar -cf - .) | (cd "$SCRATCH" && tar -xf -)
 }
 
 check_fails() {
@@ -49,7 +54,7 @@ check_fails() {
   local name="$1" want="$2" out rc
   out=$(run_verify "$SCRATCH"); rc=$?
   if [ "$rc" -eq 0 ]; then
-    echo "FAIL $name — verify exited 0 (expected nonzero)"
+    echo "FAIL $name — gate exited 0 (expected nonzero)"
     echo "$out" | tail -5
     FAIL=$((FAIL + 1))
   elif ! echo "$out" | grep -q "$want"; then
@@ -90,11 +95,43 @@ setup
 sed -i '1,2d' "$SCRATCH/janet/dedup.janet"
 check_fails "missing-header" "AGPL header missing"
 
-# --- Test 5: a deleted original file must fail the gate ---
-note "test 5: deleted original file"
+# --- Test 5: a corrupted original file must fail the gate ---
+note "test 5: corrupted original file"
 setup
-rm "$SCRATCH/backend/lisp-rs/parser.rs"
-check_fails "deleted-original" "preservation broken"
+# Flip the first character of a manifest-listed original that
+# is still present in the working tree. The Git-based
+# preservation check compares every present original against
+# its recorded hash, so this must fail with a preservation
+# error. (Deleting the file would not fail the check: the
+# reference branch still holds it, and absence from the
+# working tree is permitted by design.)
+sed -i '1s/./X/' "$SCRATCH/clojure/ahmad_lisp_machine.clj"
+check_fails "corrupted-original" "preservation broken"
+
+# --- Test 6: a failing Janet test file must fail the gate ---
+note "test 6: failing Janet test file"
+setup
+# Drop a minimal failing test into the scratch tree. Discovery
+# must find it, run it, and fail the gate on its nonzero exit.
+# (It carries the AGPL header so the failure is the test
+# itself, not a missing header.)
+cat > "$SCRATCH/kernels/runtime/test-deliberate-failure.janet" <<'EOF'
+# Copyright (C) 2026 AHMADALIPARR
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Negative-test fixture: this test deliberately fails.
+# It exists only in the scratch copy, never in the repo.
+(var passed 0)
+(var failed 0)
+(defn check [name got want]
+  (if (= got want)
+    (do (++ passed) (print "PASS " name))
+    (do (++ failed) (print "FAIL " name))))
+(check "deliberate-failure" 1 2)
+(print (string "CHECKS " passed "/" (+ passed failed) " FAILURES " failed))
+(os/exit (if (= failed 0) 0 1))
+EOF
+check_fails "failing-test-file" "test-deliberate-failure"
 
 rm -rf "$SCRATCH"
 echo "NEGATIVE GATE TESTS: $PASS passed, $FAIL failed"

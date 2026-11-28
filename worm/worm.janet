@@ -61,7 +61,6 @@
 
 (def quarantined-prefixes
   ["orchestrator/shadow/worm/" "backend/bob/"
-   "native/target/" "native/build/"
    "docs/" ".github/" "target/" "build/" "dist/" ".git/"])
 
 (defn quarantined? [rel-path]

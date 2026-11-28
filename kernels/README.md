@@ -113,6 +113,52 @@ mathematical answers — results are computed, then asserted.
 | K73 — Machine-client handshake / seal chain | `backend/ahmad-docking/machine-client.mjs` | `memory/machine-handshake.janet` | 30/30 |
 | K74 — Semantic passes router | `backend/semantic-passes.mjs` | `runtime/semantic-passes.janet` | 34/34 |
 | K75 — Claim guard / SGML + hedge check | `backend/snap-os-bridge/claimguard.mjs` | `transforms/claimguard.janet` | 33/33 |
+| K76 — Bifrost policy decision | `Bifrost/Policy.lean` + `Bifrost/State.lean` + `Bifrost/Attestation.lean`; `bifrost-policy/src/lib.rs`; `policy/*.pl` | `constraints/bifrost-policy.janet` | 89/89 |
+| K77 — Bifrost audit chain: CID / seal / DAG / WORM / verify | `backend/snap-os/bifrost/src/event.rs`, `dag.rs`, `worm.rs`, `seal.rs`, `verify.rs`, `append.rs`, `bin/bifrost.rs` | `constraints/bifrost-audit.janet` | 86/86 |
+| K78 — JIT compile policy: opt level + gas budget | `backend/snap-os/bifrost/policy/jit_compile.pl`; `soulvm/src/bridge.rs`; `soulvm/src/jit/compiler.rs` | `constraints/jit-compile-policy.janet` | 43/43 |
+| K79 — Context hydrator | `backend/snap-os/context-hydrator/src/lib.rs` | `runtime/context-hydrator.janet` | 27/27 |
+| K80 — Dialect compilers: EmojiScript / PoetCode / Scratch → SoulFunc | `backend/snap-os/craft-crypto/src/emoji.rs`, `poet.rs`, `scratch.rs`, `lib.rs` | `runtime/dialect-compilers.janet` | 78/78 |
+| K81 — LispMachine composition | `backend/lisp-rs/machine.rs` | `symbolic/lisp-machine-compose.janet` | 44/44 |
+| K82 — Buddy allocator | `backend/snap-os/silverback/src/memory/buddy.rs` | `memory/buddy-alloc.janet` | 46/46 |
+| K83 — Soul agent + bus | `backend/snap-os/soul-agent/src/agent.rs`, `handle.rs`, `error.rs`; `soul-bus/src/bus.rs`, `error.rs` | `runtime/soul-agent.janet` | 34/34 |
+| K84 — Soul narrator | `backend/snap-os/soul-narrator/src/lib.rs` | `runtime/soul-narrator.janet` | 19/19 |
+| K85 — SoulVM runtime + Cranelift JIT + bridge + genesis | `backend/snap-os/soulvm/src/runtime.rs`, `jit/compiler.rs`, `bridge.rs`, `genesis.rs`, `bytecode.rs` | `runtime/soulvm-runtime.janet` | 70/70 |
+| K86 — Immix GC heap | `backend/snap-os/soulvm/src/gc/immix.rs` | `memory/immix-gc.janet` | 33/33 |
+| K87 — Silverback capability system | `backend/snap-os/silverback/src/capability/cnode.rs`, `mint.rs`, `rights.rs` | `memory/capability-system.janet` | 51/51 |
+| K103 — SGML grove parser | `dsssl-synthesis/dsssl-kernel.mjs` (`parseGrove`); `dsssl-synthesis-fixed.mjs` (`parseSGML`); `dsssl-synthesis.mjs` (`SGMLGrove`) | `symbolic/sgml-grove.janet` | 39/39 |
+| K104 — miniKanren unification core | `dsssl-synthesis/dsssl-synthesis-fixed.mjs`; `dsssl-synthesis.mjs` (`SExprMiniKanren`); `refine-eval-append.mjs` (`MiniKanren`); `demo-self-modifying-lisp.mjs` | `symbolic/minikanren-unify.janet` | 51/51 |
+| K105 — DSSSL synthesis kernel | `dsssl-synthesis/sovereign-dsssl.dsl`; `dsssl-kernel.mjs`; `test-dsssl.mjs` | `transforms/dsssl-synthesis.janet` | 39/39 |
+| K106 — DSSSL rule evaluator | `dsssl-synthesis/dsssl-synthesis.mjs` (`DSSSLEvaluator`); `dsssl-synthesis-fixed.mjs` (Phase 2) | `transforms/dsssl-rules.janet` | 31/31 |
+| K107 — Append synthesis + pseudo-Z3 validation | `dsssl-synthesis/refine-eval-append.mjs`; `demo-self-modifying-lisp.mjs` | `transforms/append-synthesis.janet` | 39/39 |
+| K108 — Receipt signing + Lean certificate generation | `dsssl-synthesis/refine-eval-append.mjs`; `verify_receipt.mjs`; `lean/append_certificate.lean` | `lowering/receipt-signing.janet` | 33/33 |
+| K109 — Receipt verification | `dsssl-synthesis/verify_receipt.mjs` | `lowering/receipt-verification.janet` | 15/15 |
+| K110 — Partition-number ASP recurrence (Euler pentagonal) | `skclisp-formal/partition_proof.lp`; `SELF_MODIFYING_PROOF.md` | `arithmetic/partition-numbers.janet` | 29/29 |
+| K111 — Lean proof synthesizer (ASP trace → Lean 4 sketch) | `skclisp-formal/synthesize_lean.py`; `run_partition_proof.sh` | `lowering/lean-synthesizer.janet` | 24/24 |
+| K88 — BLAKE3 hash (pure Janet) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/blake3.janet` | 26/26 |
+| K89 — BLAKE3 verify (WASM wrapper) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/blake3-verify.janet` | 11/11 |
+| K90 — BLAKE3 verify (NASM stub, real verification) | `native/digest-verifier.asm` | `arithmetic/blake3-verify-stub.janet` | 13/13 |
+| K91 — BLAKE3 verify (NASM production) | `native/digest-verifier-prod.asm` | `arithmetic/blake3-verify-prod.janet` | 14/14 |
+| K92 — Ed25519 verify (pure Janet) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/ed25519-verify.janet` | 21/21 |
+| K93 — Ed25519 verify (NASM stub, real verification) | `native/digest-verifier.asm` | `arithmetic/ed25519-verify-stub.janet` | 13/13 |
+| K94 — Ed25519 verify (NASM production) | `native/digest-verifier-prod.asm` | `arithmetic/ed25519-verify-prod.janet` | 14/14 |
+| K95 — Mutation validation gate (8-point, WASM) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/validate-mutation.janet` | 20/20 |
+| K96 — Mutation validation gate (NASM, 8-point) | `native/mutation-validator.asm` | `memory/mutation-validate-gate.janet` | 18/18 |
+| K97 — Generation monotonicity helper | `native/mutation-validator.asm` | `memory/generation-monotonic.janet` | 10/10 |
+| K98 — Proof certificate validation (WASM) | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/proof-cert-wasm.janet` | 28/28 |
+| K99 — EmojiScript parse + compile to IR | `native/cranelift-backend.rs` | `arithmetic/emojiscript-ir.janet` | 29/29 |
+| K100 — EmojiScript native codegen | `native/cranelift-backend.rs` | `arithmetic/emojiscript-codegen.janet` | 15/15 (EXCLUDED-STUB) |
+| K101 — WASM module initialization | `native/src/lib.rs`, `native/crypto-wasm.rs` | `arithmetic/init-wasm.janet` | 6/6 |
+| K102 — Node.js binding wrappers | `native/binding.cc` | `arithmetic/binding-wrappers.janet` | 32/32 |
+| K112 — Lisp machine step dispatch + run loop | `skclisp-formal/runtime/machine-architecture.lisp`; `skclisp-formal/runtime/world-reconstruction.lisp` | `symbolic/lisp-step-dispatch.janet` | 117/117 |
+| K113 — Mutation gate + journal + rollback/replay | `skclisp-formal/runtime/mutation-model.lisp`; `skclisp-formal/runtime/world-reconstruction.lisp` | `memory/mutation-gate-journal.janet` | 107/107 |
+| K114 — World construction, validation, allocation | `skclisp-formal/runtime/world-reconstruction.lisp` | `memory/world-construction.janet` | 92/92 |
+| K115 — Canonical dump encoding + defensive restore | `skclisp-formal/runtime/dump-restore.lisp` | `memory/dump-restore.janet` | 161/161 |
+| K118 — Lean proof-certificate codec (157-byte) | `lean-formalization/skclisp/Skclisp/ProofCertificate.lean`; `docs/SOULVM_JIT.md` | `constraints/proof-cert-codec.janet` | 114/114 |
+| K119 — PL/I primitive-type validators + invariant checkers | `pli-formalization/src/M01_PrimitiveTypes.pli`; `pli-formalization/checkers/CHECK01_Invariants.pli`; `pli-formalization/tests/T01_PrimitiveTypes_Tests.pli` | `constraints/pli-validators.janet` | 172/172 |
+| K120 — Clojure → EmojiScript compiler | `docs/js/clojure-to-emojiscript.mjs`; `bin/clojure-to-bytecode.mjs` | `transforms/clojure-emojiscript.janet` | 84/84 |
+| K121 — SoulVM / sovereign-runtime evaluator | `docs/js/sovereign-runtime.mjs` | `symbolic/soulvm-evaluator.janet` | 142/142 |
+| K122 — ONNX embedding bridge | `docs/js/onnx-bridge.mjs` | `arithmetic/onnx-bridge.janet` | 55/55 |
+| K124 — Remaining runtime kernels | `native/crypto-wasm.rs`; `demo-self-modifying-lisp.mjs`; `docs/js/fontana-decoder.mjs`, `fontana-ffi-sim.mjs`, `sexpr-parser.mjs`, `lisp-machine-legacy.mjs`; `docs/assets/skclisp_crypto_wasm.js` | `runtime/remaining-runtime.janet` | 135/135 |
 | K68–K70 | injected worm runtime | EXCLUDED from port — inventoried, never translated | — |
 | K116, K117, K123 | Lean / Coq formal artifacts | KEEP INTACT — not translated | — |
 
@@ -436,3 +482,222 @@ array vs tuple in expectations); `string/replace` takes
 (pattern, replacement, string); structs drop nil-valued keys
 (matching JS `undefined`, not `null`, in JSON); `slice` on an
 array returns a tuple, `array/slice` returns an array.
+
+## K76–K87 — Bifrost policy, SoulVM, and Silverback memory
+
+Twelve kernels closing the Bifrost/SoulVM/Silverback arc. K76
+translates the Bifrost policy three times (Lean `decide` as
+canonical, the Rust stub as a separate `rust-decide` adapter,
+Prolog trust/gas/INV-1..INV-5 as predicates) and proves the three
+agree on shared vectors — including proving where the Rust stub
+diverges from Lean. K77 rebuilds the audit chain (SHA-256 CIDs via
+the repo's own `worm_sha256`, Ed25519 as an injected signer,
+in-memory DAG/WORM stores, all four verify layers with the Rust
+error strings). K78 reproduces the JIT compile policy failing
+closed on missing trust (no 128 default) with the real 1,000,000
+gas default. K79 hydrates context with injected time and the exact
+non-object `:custom` freshen rule. K80 compiles EmojiScript/
+PoetCode/Scratch to a shared SoulFunc model, proves K19 agreement,
+and proves the 🤝 divergence (AND here, MODULO in K60). K81
+composes K51–K58 into one LispMachine (eval, checkpoint, restore,
+GC) with the forge and HolyC subsystems attached and exercised
+end-to-end. K82/K86 model the buddy allocator and Immix heap over
+Janet byte arrays, proving split/coalesce and live-survival. K83
+runs soul agents and the message bus synchronously with the
+Sprint-3 arity gate and proper `[:err …]` broadcast values. K84
+narrates with the seven exact format strings. K85 is a full
+40-variant SoulVM interpreter (the correctness reference), a
+native-interface JIT with the translator's exact error surface,
+bridge derivations (SoulIR CID, `:native` wasm proxy, 10/
+instruction gas, 17-byte cap encoding), and genesis sealing
+`[:genesis :jit-compile :cap-transfer]` with chain-height 2. K87
+is the capability system (rights ints, CNode/CSpace, exact Rust
+error strings).
+
+Run each test from its own directory, e.g.
+`cd kernels/constraints && janet test-bifrost-policy.janet`.
+Total for this batch: 620 checks, all green.
+
+## K103–K111 — DSSSL synthesis, receipts, partition numbers
+
+K103 is the SGML grove parser: a single recursive-descent parser
+replacing the three originals. Nodes are tables `{:gi :data
+:children :attrs}`; GI uppercased, text concatenated/trimmed into
+`:data`, self-closing tags handled, HOLE is EMPTY. Fixes vs
+originals: closing-tag names validated, missing `>` errors (no
+`pos=0` non-termination risk), EOF-inside-element errors,
+1,000,000-char input cap.
+
+K104 is the miniKanren unification core. One `_`-prefix variable
+convention; immutable struct env (functional copy-on-bind, no stray
+bindings across conde branches); `deref` with explicit visited
+set; occurs check PRESENT — the real difference from K59 (which
+has none as written): K59 `unify("_.1", ["_.1"])` binds cyclically,
+K104 returns nil. `reify` added; `:append-rec` goals handled via
+`append-goal` with a shared fresh-var counter.
+
+K105 is the DSSSL synthesis kernel. UNBOUND is nil (never a
+sentinel); evaluates the root EXPR, not the GROVE node (fixed.dsl
+divergence); hole-var/target parameterised (defaults `?x`,
+`[1 2 3 4 5]`, 20); unknown op → 0, div-by-zero → nil; worm seal
+is full 64-hex SHA-256. Verified exact output SGML for the shipped
+input (`(?x + 4) * 4 = 20`, `?x=1`).
+
+K106 is the DSSSL rule evaluator. `eval-rule` over S-exprs with
+explicit env table; `process-children` returns children only (JS
+leaks `:attr` pairs); `let*` truly sequential; Janet truthiness
+for `if` (0 truthy); Phase 2 mapping follows the FIXED variant.
+Phase 2→3 flow tested end-to-end (K103 parse →
+process-refinement-tree → K104 unify).
+
+K107 is append synthesis + structural validation. The "pseudo-Z3"
+is NOT Z3: the original checks only a hardcoded flag plus one
+structural peek and never executes candidate code. Ported the
+intended kernel: real recursive `append-lists` + example-based
+structural validator. Finding: candidate_2 ("Correct Append",
+recorded as successful/SAT in the repo's receipt) does NOT
+implement append when executed — under the only consistent
+relational reading of 4-arg cons it holds only when y is empty.
+The driver therefore finds no success with the two shipped
+candidates; a corrected candidate fixture (in the test file, not
+the module) validates and is selected.
+
+K108 is receipt signing + Lean certificate generation. Hashes are
+SHA-256 via the repo's own `worm_sha256`, correctly labelled (the
+original's `blake3Hash` is SHA3-256 mislabelled as BLAKE3);
+Ed25519 is an injected native interface (test uses a deterministic
+stub signer, labelled as a test double); timestamp excluded from
+hashed receipt content; Lean certificate template byte-faithful to
+the source generator including its defects (ill-typed theorem
+statement, "Z3" labels kept). `generate-lean4-certificate` with
+the source's claimed inputs is byte-identical to committed
+`dsssl-synthesis/lean/append_certificate.lean` (1374 bytes).
+
+K109 is receipt verification. Independent checker returning
+per-check results instead of exiting; verifies signature,
+receipt-content hash, Lean certificate hash, plus ast-hash and
+code-hash recomputation from candidate sources (new checks the
+original never did); missing inputs are error values, not throws;
+signature check requires the signed message to equal the claimed
+receipt-content hash.
+
+K110 is the partition-number ASP recurrence. Euler pentagonal
+recurrence by dynamic programming (int/s64). Finding: the `.lp`'s
+negative-k sign rule is inverted — under it p(2)=0, p(3)=−1; the
+module uses the correct signs and keeps the `.lp` rule only to
+demonstrate the defect. Computed: p(0..10)=1,1,2,3,5,7,11,15,22,30,
+42; p(50)=204226; p(100)=190569292. Verification enforced against
+the known table (no vacuous pass).
+
+K111 is the Lean proof synthesizer. Generates Lean 4 sketch TEXT
+from a K110 trace (no Clingo JSON input; `parse-atom` splits on the
+first `(`). Audit correction: the audit's claim that `atom[18:-1]`
+drops all `term_contribution` atoms is wrong — the prefix is 18
+chars and the slice is correct; the real drops are
+`derivation_step` and invalid-JSON-continue. Fixes: recurrence
+statement keeps the sign as ℤ (no `.natAbs`), guards the sum to
+g_k ≤ n; `derivation_step` atoms emitted as trace comments. Every
+non-base step is `sorry` — a sketch, never presented as verified
+proof; output asserted byte-exact for n=0..3.
+
+## K88–K102 — Native crypto: BLAKE3, Ed25519, mutation gates, proof certs, EmojiScript, bindings
+
+K88 is a full pure-Janet BLAKE3 verified against the official test
+vectors (the coordinator's brief supplied a wrong "abc" vector in
+bytes 16–31; the repo's own WASM artifact run under node confirms
+the true value `6437b3ac…c6cd5bd9d85`, which the tests assert). K92
+is pure-Janet Ed25519 (radix-2²⁶ field, extended twisted-Edwards
+points, SHA-512) verified against RFC 8032 vectors 2–3 plus an
+openssl vector; the original rejects empty messages, so RFC test 1
+returns error 2. K90/K93 keep the NASM stubs only as documented
+models and verify really; K91/K94 keep the prod shapes and prove
+input immutability (K94's `crypto_sign_open` overwrites the
+caller's buffer in the original). K95 implements the lib.rs shape
+(message discarded) including the gate-7/8 gaps; K96 marks checks
+4–7 UNIMPLEMENTED-IN-ORIGINAL; K98 records the exact message-text
+difference between the two Rust files. K99 translates the real IR
+(including the `iconst 42` placeholder and the silent no-op arms);
+K100 is EXCLUDED-STUB — all three codegen entry points return
+`Ok(vec![])` (verified in source: `cranelift-backend.rs:224-228`,
+`:239-243`, `:254-258`). K101 models the once-only panic-hook
+install; K102 keeps the real load/dispatch logic and dispatches to
+K88/K92/K96, with the constant-1 stub bodies isolated as loadable
+stub symbols.
+
+## K112–K115, K118–K122, K124 — Final batch: step dispatch, worlds, proof certs, SoulVM, ONNX, remaining runtime
+
+K112 is the step dispatch + run loop; equivalence vs K1/K51/K81 on
+shared cons/car/cdr vectors (values 101/102/103 avoid the oid/int
+collision); `(+ 1 2)` = 3 in K1/K51/K81 vs no arithmetic opcode here.
+D17: return/restore resumes the caller's code via K114's optional
+`:code` slot (a real bug found by the tests). K113 is the mutation
+gate + journal; equivalence vs K24 (events pass its
+gate/journal-append) and K26 (3-event journal replays to gen 3;
+rollback to 2 keeps only the gen-1 event). K114 builds, validates,
+and allocates worlds (25 value kinds, 31 opcodes); its relationship
+to K23 (fresh state not well-formed until pc moves or status halts)
+and K55 (generation/tick agreement) is demonstrated. K115 is the
+canonical 10-section dump (64-byte header + 80-byte section table)
+with defensive restore and real SHA-256 digests; equivalence vs
+K21/K22 proven on shared sections, differences asserted not hidden
+(10 vs 9 sections, bytes vs struct value, real S3/S5 vs K21's
+passthroughs, digests over different encodings). K118 is the
+157-byte Lean proof-cert codec, LE u32s, exact layout + round-trip,
+pure-Janet base64, real Ed25519 via K92 (RFC 8032 vector 2);
+theorem-ID masks overlap (covering T01 also "covers" T03/T05/T09/T11
+by the mask test); differences vs K98 demonstrated (wasm32 allowed
+by K98, not by Lean; theorem-id 999 valid per Lean, invalid per
+K98). K119 is the PL/I validators + invariant checkers: 25 tests
+(the file claims 23), 17 checkers (the file claims 20; 14 return
+`:deferred`, only I01/I06/I12 really pass); kind 17 is neither
+primitive nor composite; `MAX_OBJECT_ID + 1` is an overflow literal.
+K121 is the SoulVM / sovereign-runtime evaluator: full 15-opcode
+SoulVM (the original implements 9; JUMP/JIF/CAP/CALL/ALLOC/LOAD
+throw "Unknown opcode", STORE has no emoji mapping), traps instead
+of throws/silent-NaN, SP = stack length (the original leaves SP at
+0), real K88 BLAKE3 + K92 Ed25519 (no NOT_READY — the WASM path
+`../wasm/skclisp_crypto_wasm.js` does not exist in the repo), 12
+builtins with `if` NOT special (throws "Unknown function: if"),
+10-entry expand table (not 9). Equivalence vs K19 measured
+(correcting the audit): arithmetic agrees; K19's JumpIf jumps for
+every plain-int condition while K121's JIF only fires when
+false-ish (condition 5: K19 → 7, K121 → 99; agreement on 0); K19
+Call/Alloc error, K121 implements them. K120 is the Clojure →
+EmojiScript compiler (`bin/clojure-to-bytecode.mjs` verified by diff
+to carry the identical compiler); labels resolved to indices in a
+second pass (the original leaves `__label_N` strings and never
+returns the labels map); `(/ 8 2)` fails in the original
+("Unexpected character: /") and `(- 10 3)` compiles to three PUSHes
+with a NaN constant and no SUB — both verified by running the
+original under node; only `+ * and or if` are reachable specials;
+maps compile to nothing; the CLI is folded in as `cli-run` over
+injected read/write fns. K122 is the ONNX bridge composing K7/K8/K9:
+real mean-pool (the original's `meanPool` takes the first 384
+values — a misnomer); token-level session (K8's is text-level);
+18-entry vocabulary (not 19); the `hashCode` + LCG fallback ported
+exactly, first-5 LCG values and PRECOMPUTED vectors checked against
+values measured from the original under node; `generate-embedding`
+returns `{:vector :provider}` so the silent fallback is observable.
+K124 is the remaining runtime: WASM crypto glue dispatching to
+K88/K92/K98 plus the 8-gate mutation validator (a fresh port — K96
+is a different gate; gate 7 does not check source==native, gate 8
+checks only source for all-zeros); the demo driver branching on the
+oracle — executed finding: the demo's own machinery rejects its own
+answer (fill-hole on `["?body"]` returns nil; z3-check rejects all
+three synth candidates), so the default sequence ends
+`:oracle-rejected`; the sealed path runs via an injected stub
+z3-check (seal = SHA-256 of the claim JSON, deterministic — no
+`Date.now()`; the demo's "blake3" is SHA-256 mislabelled). Fontana:
+16-entry dictionary + 8 FFI rules as data, decode/render ported
+exactly. The S-expr parser is ported exactly (space-only skipping,
+unbalanced `(` returns items-so-far, bare `)` parses as `""`,
+`Number()` coercion). The legacy evaluator is DELETED per audit
+point 13 — not implemented; evidence in `legacy-evaluator-note`
+(pure ops duplicate K121's builtins; `trust-score`/
+`woz-vault-count`/`seal-state` call undefined
+`WozVault.readAuditLog()`).
+
+Sources for K120/K121/K122/K124 were read from
+`preserved/original-bridge` (the working-tree `docs/js/` and
+`native/` were removed by the parent mid-batch); nothing was
+re-created outside `kernels/`.

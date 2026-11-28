@@ -1,0 +1,264 @@
+(* Copyright (C) 2026 AHMADALIPARR *)
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+
+theory UORW_Pipeline
+  imports UORW_Chain
+begin
+
+text \<open>
+Pipeline stage dataflow and computational replay.
+
+This theory formalizes the reconstruction in
+@{file "uorw/replay.janet"} (computational replay, G03) and the ledger
+operations in @{file "uorw/ledger.janet"}:
+
+  \<^item> The computational state has seven components --- Lisp, WASM,
+    tensors, graph, oracle, search, CRT --- each produced by a pipeline
+    stage and recomputed by the reconstruction (\<^text>\<open>make-state\<close>).
+    Its digest is SHA-256 over the canonical bytes of the state.
+  \<^item> Reconstruction follows exactly: empty workspace, resolve genesis
+    objects, restore Lisp machine, restore graph + tensor state, reproduce
+    recorded transitions, recompute oracle results, compare final state
+    digest, ADMIT or REJECT. Each step consumes the previous step's output.
+  \<^item> ADMIT only when the independently computed final state digest
+    equals the committed state digest (the latest checkpoint record's
+    @{text ":state-digest"}). A valid hash chain is necessary but
+    insufficient --- the digest comparison is a separate, additional
+    requirement.
+  \<^item> G05, append-only persistence: a second production run extends the
+    chain without modifying previous records.
+
+The state components are abstracted to their digests (natural numbers).
+The state digest function is a parameter; the theorems that need it to
+distinguish states assume it is injective, stated explicitly as
+@{term inj_sdigest}. That injectivity is the formal shadow of the
+canonical-serialization determinism plus SHA-256 collision resistance,
+and is an external assumption.
+\<close>
+
+section \<open>Computational state\<close>
+
+record cstate =
+  clisp :: nat
+  cwasm :: nat
+  ctensors :: nat
+  cgraph :: nat
+  coracle :: nat
+  csearch :: nat
+  ccrt :: nat
+
+definition inj_sdigest :: "(cstate \<Rightarrow> hash) \<Rightarrow> bool" where
+  "inj_sdigest d \<equiv> \<forall>s s'. d s = d s' \<longrightarrow> s = s'"
+
+text \<open>Two different states have different digests (given an injective
+digest function). In particular, changing any single component --- Lisp,
+WASM, tensors, graph, oracle, search or CRT --- changes the digest, so a
+reconstruction that differs anywhere cannot ADMIT against the committed
+digest.\<close>
+
+lemma state_digest_differs:
+  assumes "inj_sdigest d" "s \<noteq> s'"
+  shows "d s \<noteq> d s'"
+  using assms by (simp add: inj_sdigest_def)
+
+lemma state_digest_lisp_differs:
+  assumes "inj_sdigest d" "clisp s \<noteq> clisp s'"
+  shows "d s \<noteq> d s'"
+proof -
+  have "s \<noteq> s'" using assms by simp
+  then show ?thesis using assms(1) by (simp add: state_digest_differs)
+qed
+
+lemma state_digest_crt_differs:
+  assumes "inj_sdigest d" "ccrt s \<noteq> ccrt s'"
+  shows "d s \<noteq> d s'"
+proof -
+  have "s \<noteq> s'" using assms by simp
+  then show ?thesis using assms(1) by (simp add: state_digest_differs)
+qed
+
+section \<open>Reconstruction steps and verdict\<close>
+
+text \<open>A reconstruction step is a (name, succeeded) pair. The six step
+names are exactly the steps of @{text "computational-replay"} in
+@{file "uorw/replay.janet"}.\<close>
+
+type_synonym rstep = "string \<times> bool"
+
+definition recon_steps :: "string list" where
+  "recon_steps = [''resolve-genesis-objects'', ''restore-lisp-machine'',
+    ''restore-graph-tensor-state'', ''reproduce-recorded-transitions'',
+    ''recompute-oracle-results'', ''compare-state-digest'']"
+
+definition all_steps_ok :: "rstep list \<Rightarrow> bool" where
+  "all_steps_ok steps \<equiv> \<forall>(name, ok) \<in> set steps. ok"
+
+definition failing_step :: "rstep list \<Rightarrow> string option" where
+  "failing_step steps \<equiv>
+     (case filter (\<lambda>(_, ok). \<not> ok) steps of
+        [] \<Rightarrow> None
+      | (name, _) # _ \<Rightarrow> Some name)"
+
+datatype replay_verdict = Admit | Reject string
+
+definition replay_verdict_of :: "rstep list \<Rightarrow> hash \<Rightarrow> hash \<Rightarrow> replay_verdict" where
+  "replay_verdict_of steps computed committed \<equiv>
+     (case failing_step steps of
+        Some name \<Rightarrow> Reject name
+      | None \<Rightarrow> if computed = committed then Admit else Reject ''state digest differs'')"
+
+lemma failing_step_None:
+  "failing_step steps = None \<longleftrightarrow> all_steps_ok steps"
+proof (induction steps)
+  case Nil
+  then show ?case by (simp add: failing_step_def all_steps_ok_def)
+next
+  case (Cons s steps)
+  obtain nm ok where seq: "s = (nm, ok)" by (cases s) auto
+  show ?case
+  proof (cases ok)
+    case True
+    then have "failing_step (s # steps) = failing_step steps"
+      by (simp add: failing_step_def seq)
+    then show ?thesis using Cons.IH by (simp add: all_steps_ok_def seq True)
+  next
+    case False
+    then have "failing_step (s # steps) = Some nm"
+      by (simp add: failing_step_def seq)
+    then show ?thesis using False by (simp add: all_steps_ok_def seq)
+  qed
+qed
+
+text \<open>ADMIT exactly when every reconstruction step succeeded AND the
+independently computed state digest equals the committed digest. Hash
+integrity alone (all steps ok) is not enough; the digest comparison is
+required. This is G04.\<close>
+
+lemma admit_iff:
+  "replay_verdict_of steps computed committed = Admit \<longleftrightarrow>
+     all_steps_ok steps \<and> computed = committed"
+  by (simp add: replay_verdict_of_def failing_step_None split: option.splits)
+
+text \<open>A named failure is always one of the steps that ran, and it is a
+step that failed.\<close>
+
+lemma failing_step_in_list:
+  "failing_step steps = Some name \<Longrightarrow> \<exists>ok. (name, ok) \<in> set steps \<and> \<not> ok"
+proof (induction steps)
+  case Nil
+  then show ?case by (simp add: failing_step_def)
+next
+  case (Cons s steps)
+  obtain nm ok where seq: "s = (nm, ok)" by (cases s) auto
+  show ?case
+  proof (cases ok)
+    case True
+    then have "failing_step (s # steps) = failing_step steps"
+      by (simp add: failing_step_def seq)
+    then show ?thesis using Cons.IH by (simp add: seq)
+  next
+    case False
+    then have "failing_step (s # steps) = Some nm"
+      by (simp add: failing_step_def seq)
+    then show ?thesis using seq False by simp
+  qed
+qed
+
+section \<open>Append-only persistence (G05)\<close>
+
+text \<open>UORW-APPEND-001: a second production run extends the chain: the new
+chain contains the old chain as an unmodified prefix, and that prefix is
+still valid. Nothing in the earlier history is rewritten, truncated or
+deleted. This is the formal content of G05, and it is what the destructive
+@{text "chain.bin"} deletion in @{file "kernels/runtime/pipeline.janet"}
+violated: deleting the previous chain before rebuilding breaks exactly
+this prefix property.\<close>
+
+lemma run_extends_valid_prefix:
+  assumes "valid_chain env (cs @ extra)"
+  shows "valid_chain env (take (length cs) (cs @ extra)) \<and>
+         take (length cs) (cs @ extra) = cs"
+  using assms by (simp add: valid_chain_prefix)
+
+section \<open>Stage-to-stage artifact lineage\<close>
+
+text \<open>UORW-LINEAGE-001: a pipeline stage record carries the digest of its
+inputs and the digest of its outputs. A stage may consume the previous
+stage's output only when its input digest equals the previous stage's
+output digest. A lineage mismatch makes the corresponding reconstruction
+step fail, so the verdict is REJECT, never ADMIT.\<close>
+
+record stage_rec =
+  sname :: string
+  sinputs :: hash
+  soutputs :: hash
+  sdigest :: hash
+
+definition stage_link_ok :: "stage_rec \<Rightarrow> stage_rec \<Rightarrow> bool" where
+  "stage_link_ok a b \<equiv> sinputs b = soutputs a"
+
+definition lineage_ok :: "stage_rec list \<Rightarrow> bool" where
+  "lineage_ok stages \<equiv> \<forall>i. i + 1 < length stages \<longrightarrow>
+     stage_link_ok (stages ! i) (stages ! (i + 1))"
+
+definition stage_steps :: "stage_rec list \<Rightarrow> rstep list" where
+  "stage_steps stages \<equiv>
+     map (\<lambda>(a, b). (sname b, stage_link_ok a b)) (zip stages (tl stages))"
+
+lemma lineage_failure_blocks_admit:
+  assumes "\<not> lineage_ok stages"
+  shows "replay_verdict_of (stage_steps stages) computed committed \<noteq> Admit"
+proof -
+  obtain i where hi: "i + 1 < length stages"
+      and bad: "\<not> stage_link_ok (stages ! i) (stages ! (i + 1))"
+    using assms by (auto simp add: lineage_ok_def)
+  have zlen: "length (zip stages (tl stages)) = length stages - 1"
+    by (simp add: length_zip min_absorb2)
+  have hi2: "i < length (zip stages (tl stages))" using hi zlen by simp
+  have tl_lt: "i < length (tl stages)" using hi by simp
+  have zp: "zip stages (tl stages) ! i = (stages ! i, stages ! (i + 1))"
+  proof -
+    have "zip stages (tl stages) ! i = (stages ! i, tl stages ! i)"
+      by (simp add: zip_nth hi2)
+    also have "tl stages ! i = stages ! (i + 1)"
+      by (simp add: nth_tl tl_lt)
+    finally show ?thesis by simp
+  qed
+  have pair_mem: "(stages ! i, stages ! (i + 1)) \<in> set (zip stages (tl stages))"
+    using zp hi2 by (simp add: nth_mem)
+  have step_eq: "(\<lambda>(a, b). (sname b, stage_link_ok a b)) (stages ! i, stages ! (i + 1)) =
+                (sname (stages ! (i + 1)), False)"
+    using bad by (simp add: stage_link_ok_def)
+  have mem: "(sname (stages ! (i + 1)), False) \<in> set (stage_steps stages)"
+    using pair_mem step_eq by (simp add: stage_steps_def)
+  have not_ok: "\<not> all_steps_ok (stage_steps stages)"
+    using mem by (auto simp add: all_steps_ok_def)
+  then show ?thesis by (simp add: admit_iff)
+qed
+
+section \<open>Hash-chain replay versus computational replay\<close>
+
+text \<open>Hash-chain replay recomputes the stored record hashes in order;
+it establishes record integrity only.\<close>
+
+definition hash_replay_ok :: "env \<Rightarrow> urecord list \<Rightarrow> bool" where
+  "hash_replay_ok env cs \<equiv> valid_chain env cs"
+
+text \<open>UORW-REPLAY-002: hash-chain replay is not computational replay.
+The two checks are distinct functions with distinct labels. Here is a
+concrete separation: the empty chain hash-replays fine, but a
+computational replay whose independently computed digest differs from
+the committed digest still REJECTs. A hash-only replay never implies
+ADMIT.\<close>
+
+lemma hash_replay_not_computational:
+  "\<exists>steps computed committed env cs.
+     hash_replay_ok env cs \<and>
+     replay_verdict_of steps computed committed \<noteq> Admit"
+proof -
+  have h: "hash_replay_ok (\<lambda>s k p q. 0) [] \<and> replay_verdict_of [] 0 1 \<noteq> Admit"
+    by (simp add: hash_replay_ok_def valid_chain_nil replay_verdict_of_def failing_step_def)
+  then show ?thesis by blast
+qed
+
+end

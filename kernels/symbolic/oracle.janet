@@ -3,6 +3,21 @@
 
 # kernels/symbolic/oracle.janet — the Lisp oracle interface.
 #
+# SOURCE-LEVEL SYMBOLIC INDEX ONLY. This module indexes
+# Lean source text and records what the corpus claims. It
+# does NOT prove anything. It does not run Lean's kernel,
+# does not discharge proof obligations, does not check
+# elaborated proof terms, and must never be described as
+# a theorem prover, a formal verifier, or proof
+# verification. Every verdict it returns is a statement
+# about the source index (what is recorded, what was
+# computed numerically on this host, what is unknown),
+# never a claim that a proposition is formally proved.
+# A caller that needs a kernel-verified proof artifact
+# must call require-kernel-proof!, which FAILS: no such
+# artifact can exist on this host. There is no code path
+# in this module that returns :kernel-verified, by design.
+#
 # Native Janet synthesis of the Formal Spectral Oracle:
 # a symbolic oracle over the compact GRH Lean archive
 # (proofs/grh-compact/, commit
@@ -39,6 +54,19 @@
 #  L5. oracle-seal binds a receipt's content to a SHA-256
 #      hash. The seal does not prove the proposition and
 #      does not upgrade the verdict it seals.
+#  L6. :kernel-verified is defined but unreachable BY
+#      DESIGN. No oracle function returns it, and
+#      require-kernel-proof! errors whenever a caller
+#      demands a kernel-verified artifact: a missing
+#      kernel proof is a hard failure, never a soft
+#      verdict and never an excuse to treat a
+#      source-indexed result as proof.
+#
+# Every oracle return payload carries :source :source-text
+# (or :source :seed when the five seed theorems are the
+# fallback): the provenance of the answer is part of the
+# answer. A payload without a :source field is not an
+# oracle result.
 #
 # Verdict states (exactly seven; do not invent others,
 # do not collapse them):
@@ -389,6 +417,7 @@
                      :file (d :file) :line (d :line)
                      :score n :nmatch nmatch
                      :match :symbolic :verdict :symbolic-match
+                     :source :source-text
                      :exact exact}))
                 decls))
             ranked (sorted-by
@@ -397,7 +426,7 @@
         (map (fn [r] {:name (r :name) :kind (r :kind) :type (r :type)
                       :file (r :file) :line (r :line)
                       :score (r :score) :match (r :match)
-                      :verdict (r :verdict)})
+                      :verdict (r :verdict) :source :source-text})
              (slice ranked 0 (min k (length ranked))))))))
 
 # --- dependencies ------------------------------------------------------
@@ -420,6 +449,7 @@
     (if (nil? d)
       {:theorem id :found false :verdict :unresolved
        :dependencies :unknown :axioms :unknown
+       :source :source-text
        :reason "no such declaration in the loaded index"}
       (let [deps (d :dependencies)]
         {:theorem id
@@ -431,6 +461,7 @@
          :dependencies (or deps :unknown)
          :axioms axiom-closure
          :verdict :source-indexed
+         :source :source-text
          :note (if deps
                  nil
                  "full proof-term dependency extraction requires the elaborated Lean environment; recorded dependencies only")}))))
@@ -477,10 +508,12 @@
       (empty? (string/trim expr))
       {:well-formed false :reason "empty expression"
        :verdict :unresolved
+       :source :source-text
        :unknown-identifiers []}
       (not= (paren-balance expr) :balanced)
       {:well-formed false :reason "unbalanced parentheses"
        :verdict :unresolved
+       :source :source-text
        :unknown-identifiers []}
       (let [tokens (or (peg/match expr-token-peg expr) @[])
             unknown (filter
@@ -491,10 +524,12 @@
           {:well-formed true
            :reason "balanced parentheses; all declaration references known"
            :verdict :symbolic-match
+           :source :source-text
            :unknown-identifiers []}
           {:well-formed false
            :reason "unknown identifiers"
            :verdict :unresolved
+           :source :source-text
            :unknown-identifiers (tuple ;unknown)})))))
 
 # --- recorded-closure verification ------------------------------------
@@ -516,11 +551,13 @@
     (if (and (= res crt/zm02-expected) (= direct crt/zm02-expected))
       {:proposition prop :proof-term pt :verdict :numerically-verified
        :basis :computed-on-host
+       :source :source-text
        :computed {:reconstruction res :direct-mod direct
                   :expected crt/zm02-expected}
        :note "CRT reconstruction computed by kernels/arithmetic/crt.janet on this host; the value was checked, not asserted"}
       {:proposition prop :proof-term pt :verdict :rejected
        :reason "computed reconstruction does not match the claimed value"
+       :source :source-text
        :computed {:reconstruction res :direct-mod direct
                   :expected crt/zm02-expected}})))
 
@@ -558,12 +595,14 @@
       # A kernel re-verification request needs the kernel.
       (or (= pt "kernel") (= pt "kernel-reverify") (= pt "kernel-verify"))
       {:proposition prop :proof-term pt :verdict :backend-unavailable
+       :source :source-text
        :reason "kernel re-verification requires Lean's kernel, which is unavailable on this host"}
       # Numerically verifiable: compute it on this host.
       (get numerical-propositions sprop)
       (if (= pt (get (get numerical-propositions sprop) :proof-term))
         (verify-numerical prop pt)
         {:proposition prop :proof-term pt :verdict :unresolved
+         :source :source-text
          :reason "proof-term does not name the recorded numerical computation for this proposition"
          :recorded-proof-term (get (get numerical-propositions sprop) :proof-term)})
       # Known refuted proposition: the recorded
@@ -571,6 +610,7 @@
       (get rejected-propositions sprop)
       (let [r (get rejected-propositions sprop)]
         {:proposition prop :proof-term pt :verdict :rejected
+         :source :source-text
          :reason (r :reason)
          :counterexample (r :counterexample)})
       # One of the five recorded GRH theorems.
@@ -579,12 +619,15 @@
         {:proposition prop :proof-term pt :verdict :source-indexed
          :basis :recorded-axiom-closure
          :axioms axiom-closure
+         :source :source-text
          :note "indexed from source with its recorded proof term; NOT Lean kernel verification"}
         {:proposition prop :proof-term pt :verdict :unresolved
+         :source :source-text
          :reason "proof-term does not match the recorded proof reference for this proposition"
          :recorded-proof-term (get seed-proof-terms sprop)})
       # Anything else: no matching recorded proof.
       {:proposition prop :proof-term pt :verdict :unresolved
+       :source :source-text
        :reason "proposition is not one of the recorded main theorems or a numerically verifiable proposition"})))
 
 # --- axiom closure -----------------------------------------------------
@@ -603,10 +646,12 @@
       {:theorem id
        :axioms ["propext" "Classical.choice" "Quot.sound"]
        :verdict :source-indexed
+       :source :source-text
        :note "recorded closure from the corpus README; not re-verified on this host"}
       {:theorem id
        :axioms :unknown
        :verdict :backend-unavailable
+       :source :source-text
        :reason "axiom closure recorded only for the five main theorems; full closure requires the elaborated environment"})))
 
 # --- receipt sealing ---------------------------------------------------
@@ -628,7 +673,25 @@
                       "|verdict=" verdict)
         hash (crypto/sha256 canon)]
     {:proposition prop :proof-term pt :verdict verdict
+     :source :source-text
      :receipt-hash (string "sha256:" hash) :sealed true}))
+
+# --- kernel-proof guard ------------------------------------------------
+# A caller that NEEDS a kernel-verified proof artifact must
+# call this instead of treating a :source-indexed or
+# :symbolic-match result as proof. The Lean kernel is
+# unavailable on this host, so no kernel-verified artifact
+# can exist here: this function ALWAYS errors. There is no
+# soft fallback, no :unresolved verdict, and no path that
+# returns a proof claim. A missing kernel proof is a hard
+# failure by design (see L6). Do not catch this error and
+# continue as if a proof existed.
+(defn require-kernel-proof! [proposition]
+  (error (string "kernel proof required but unavailable: "
+                 (string proposition)
+                 " — Lean's kernel is not installed on this host; "
+                 "no :kernel-verified artifact exists; "
+                 "source-level index results are not proof")))
 
 # --- Lisp oracle interface ---------------------------------------------
 
@@ -665,7 +728,12 @@
     (oracle-typecheck expression)
     (oracle-verify proposition proof-term)
     (oracle-axioms theorem-id)
-    (oracle-seal proposition proof-term verdict)"
+    (oracle-seal proposition proof-term verdict)
+    (oracle-require-kernel-proof proposition)
+      — always fails with an error string: the kernel is
+      unavailable, so no kernel-verified artifact exists.
+      Callers that need proof must use this form and treat
+      its error as a hard failure, never as a soft verdict."
   (default machine (lm/make-machine))
   (let [[ok word] (protect (lm/parse (lm/tokenize (string form-string)) (machine :symtab)))]
     (if (not ok)
@@ -697,5 +765,10 @@
                   (oracle-seal {:proposition (arg0)
                                 :proof-term (get args 1 "")
                                 :verdict (keyword (get args 2 "unresolved"))})
+                  "oracle-require-kernel-proof"
+                  (let [[ok res] (protect (require-kernel-proof! (arg0)))]
+                    (if ok
+                      res
+                      (string "error: " res)))
                   (string "error: unknown oracle operation " op))]
             (string/format "%j" result)))))))
