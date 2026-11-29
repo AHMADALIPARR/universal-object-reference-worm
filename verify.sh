@@ -284,7 +284,7 @@ structure_gate() {
     olsl/dag-scheduler.clj olsl/wasm-abi.clj olsl/writeback.clj olsl/verify.clj
     olsl/integrate.clj olsl/graph.clj olsl/evidence-dot.clj
     olsl/zeta-zeros.wasm olsl/zeta-zeros.wat
-    zeta-mirror.owl LICENSE ENGINE.md BUILD_SEQUENCE.md
+    zeta-mirror.owl LICENSE NOTICE.md SECURITY.md ENGINE.md BUILD_SEQUENCE.md
     original-manifest.txt original-hashes.txt
     kernels/data/graph-data.janet kernels/data/zeta-zeros.wasm
     kernels/data/grh-declarations.janet proofs/grh-oracle.owl
@@ -293,6 +293,9 @@ structure_gate() {
     audit/baseline-reproduction.md audit/acceptance-constraints.md
     audit/integration-acceptance.md audit/inventory.md
     audit/kernels.md audit/counts.md audit/reconciliation-inventory.md
+    audit/lexlean-benchmark.md audit/bench_compare.sh
+    retrieval/intent-manifest.json retrieval/lookup.php
+    retrieval/test-lookup.php retrieval/retrieve.php
     uorw/c11/chain.h uorw/c11/chain.c uorw/c11/uorw_chain.c uorw/c11/uorw_chain.so
     worm/uorw.jdn worm/worm_sha256.so
     tests/test-gate-negative.sh)
@@ -481,6 +484,78 @@ structure_gate() {
   else
     echo "FAIL structure: G01 found $g01_bad file(s) referencing retired paths"
     fail_count=$((fail_count + g01_bad))
+  fi
+  # 7. Unquarantined sorry/admit gate: no real `sorry` or `admit`
+  # term in any .lean file except the two quarantined open
+  # obligations -- proofs/grh-compact/Challenge.lean (5 deliberate
+  # sorrys; its header states they stand in place of proofs "for
+  # the tool", and nothing imports it) and
+  # backend/snap-os/bifrost-policy/lean/Bifrost/Policy.lean:91 (a
+  # tracked proof obligation with a Week-3 TODO). A bare grep
+  # would false-positive on prose and comments ("no sorry", doc
+  # text, string literals), so each .lean file is stripped of
+  # `--` line comments before matching, and the pinned GRH corpus
+  # under proofs/grh-compact/src/ is excluded (it is preserved
+  # byte-for-byte and guarded by the preservation gate; its
+  # mathematical English prose uses "admit" as a verb, e.g.
+  # ConnectedComponents.lean:66). A real sorry/admit term anywhere
+  # else fails the gate: prose alone never counts as a proof, and
+  # an unverified claim is never counted as "proven".
+  local sorry_bad=0
+  while IFS= read -r -d '' lf; do
+    local lrel="${lf#$ROOT/}"
+    case "$lrel" in
+      proofs/grh-compact/Challenge.lean|backend/snap-os/bifrost-policy/lean/Bifrost/Policy.lean)
+        continue ;;
+    esac
+    local hits
+    hits=$(sed 's/--.*//' "$lf" | grep -nE '\b(sorry|admit)\b' || true)
+    if [ -n "$hits" ]; then
+      echo "FAIL structure: unquarantined sorry/admit in $lrel:"
+      printf '%s\n' "$hits" | sed 's/^/  /'
+      sorry_bad=$((sorry_bad + 1))
+    fi
+  done < <(find "$ROOT" -name '*.lean' -not -path '*/.git/*' -not -path "$ROOT/proofs/grh-compact/src/*" -print0 | sort -z)
+  if [ "$sorry_bad" -eq 0 ]; then
+    echo "PASS structure: no unquarantined sorry/admit in .lean files (2 quarantined open obligations: Challenge.lean, Policy.lean)"
+  else
+    fail_count=$((fail_count + sorry_bad))
+  fi
+  # 8. Retrieval gate (3aad0ac artifacts): the lookup table and
+  # intent manifest are the deterministic dispatch core. The
+  # manifest must carry its AGPL-3.0-only license field (JSON
+  # takes no comment header), and the lookup test must pass
+  # 99/99 with exit 0. Fail-closed: PHP missing, or a test
+  # failure, fails the gate -- the retrieval layer is never
+  # claimed green without its own test run.
+  local retr_bad=0
+  if ! grep -q '"license": "AGPL-3.0-only"' "$ROOT/retrieval/intent-manifest.json" 2>/dev/null; then
+    echo "FAIL structure: retrieval/intent-manifest.json missing AGPL-3.0-only license field"
+    retr_bad=$((retr_bad + 1))
+  fi
+  if command -v php >/dev/null 2>&1; then
+    local retr_out
+    if retr_out=$(cd "$ROOT/retrieval" && php test-lookup.php 2>&1); then
+      local retr_line
+      retr_line=$(printf '%s\n' "$retr_out" | grep -E '^[0-9]+ passed, 0 failed$' | tail -1 || true)
+      if [ -z "$retr_line" ]; then
+        echo "FAIL structure: retrieval lookup test did not report a clean pass:"
+        printf '%s\n' "$retr_out" | tail -5 | sed 's/^/  /'
+        retr_bad=$((retr_bad + 1))
+      else
+        echo "PASS structure: retrieval lookup test ($retr_line)"
+      fi
+    else
+      echo "FAIL structure: retrieval lookup test failed:"
+      printf '%s\n' "$retr_out" | tail -5 | sed 's/^/  /'
+      retr_bad=$((retr_bad + 1))
+    fi
+  else
+    echo "FAIL structure: php not on PATH (retrieval lookup test cannot run) -- retrieval cannot be claimed green"
+    retr_bad=$((retr_bad + 1))
+  fi
+  if [ "$retr_bad" -gt 0 ]; then
+    fail_count=$((fail_count + retr_bad))
   fi
   return "$fail_count"
 }

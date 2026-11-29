@@ -1246,6 +1246,30 @@ Every number below is a measured result from an executed run, with its source. E
 
 No external published benchmark is reproduced in this repository. The tensor benchmark numbers cited in the compiler manifest's source records (Hologram, UOR-Matmul, UOR-R4) are documented claims from claimed sources, not locally measured results: no Hologram, UOR-Matmul, or UOR-R4 source exists on this host, and no `just bench` or `cargo bench` run has been performed here. The manifest (`lattice/compiler_manifest.rkt`) is the authoritative spec; the repos are claims. When source locations are provided, the benchmarks will be run for real and reported as locally reproduced measurements.
 
+### 18.9 LexLean comparison (measured)
+
+A measured comparison against `R4-Laboratories/lexlean` (formerly
+`UOR-Foundation/LexLean`; principal author Alex Flom; Apache-2.0), at main
+`8d3ab0a5`, versus this repo at main `3aad0ac`. Every number is a
+recomputation from the GitHub API and the git histories — a full recount
+over the 1,714 non-merge commits for LexLean (629 merges counted as 0),
+not a cached stats endpoint. Full table: `audit/lexlean-benchmark.md`.
+
+| repo | commits | additions | deletions | net kept | churn |
+|---|---:|---:|---:|---:|---:|
+| LexLean | 1,714 non-merge* | 152,268,634 | 143,386,403 | 8,882,231 | **33.29** |
+| this repo | 55 | 645,951 | 162,616 | 483,335 | **1.67** |
+
+\* 1,714 non-merge commits; 2,343 total including 629 merges counted as 0.
+LexLean deletes 94.17 of every 100 lines it adds; this repo deletes 25.18.
+Of LexLean's additions, 90.2% are doc/fixture/CI and 2.4% are source/proof
+(7.3% unbucketed, 162 commits past the 3,000-file pagination ceiling); of
+this repo's, 88.4% are source/proof. LexLean's most-touched file is
+`SPEC.md` at 513 touches (top five are all Markdown, 1,878 touches);
+this repo's is `isabelle/UORW_Canon.thy` at 9. LexLean has 3 of 60
+extracted invariants kernel-verified; this repo's freeze seal is 5,774
+checks, 0 failures.
+
 ---
 
 ## 19. Verification status and research boundaries
