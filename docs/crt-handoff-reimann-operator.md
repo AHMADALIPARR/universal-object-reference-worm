@@ -7,10 +7,8 @@ Version: Phase III, 2026-11-29. Source repository: UORW
 (`github.com/AHMADALIPARR/universal-object-reference-worm`).
 Sealed baseline: commit `2658957a` (Phase I + II, Modula-2 CRT backend +
 idempotents + operators, 4706 tests, 31 Janet checks, five-stage pipeline
-green). Phase III commit: PENDING — the Phase III files listed below are
-in the UORW working tree and are NOT yet pushed; the commit hash will be
-recorded here once Ahmad approves the push. Do not consume this handoff
-as a released version until that hash is filled in.
+green). Phase III commit: `8de8d2d93604e14161e1bfd97030c77d1933709d`
+(pushed 2026-11-29, parent `2658957a`).
 
 This document is delivered IN UORW. It is not written into the
 Reimann-Operator repository (that is the main chat's lane). The receiving
@@ -117,8 +115,9 @@ these. The receiving repository must not cite them as theorems.
 
 ## 6. Evidence manifest (artifact hashes)
 
-Hashes below are SHA-256 of the files as of this handoff (working tree,
-unpushed; recompute after the push and record the commit hash).
+Hashes below are SHA-256 of the files as pushed in commit
+`8de8d2d93604e14161e1bfd97030c77d1933709d` (verified byte-identical
+against the remote tree).
 
 | Artifact | SHA-256 |
 |---|---|
