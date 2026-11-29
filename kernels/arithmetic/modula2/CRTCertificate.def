@@ -1,0 +1,89 @@
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+(* Copyright (C) 2026 AHMADALIPARR *)
+DEFINITION MODULE CRTCertificate;
+(* ZM-02 certificate: the reference fixture constants and the
+   validation that the Modula-2 computed values match them
+   (kernels/arithmetic/modula2/).
+
+   The fixture constants are ASSERTION TARGETS, not computation
+   inputs. Every value in a certificate is computed by the CRT
+   module from the operands a, b and the moduli; validation
+   compares the computed values to these fixtures field by field.
+   No computed value is ever taken from a fixture, and no fixture
+   value is ever returned as a computation result.
+
+   Fixture provenance (the same values established independently
+   by the Janet oracle, the Coq theorems, the Isabelle oracle
+   and the Lean theorems):
+     Janet  kernels/arithmetic/crt.janet (zm02-a/b/m/expected,
+            crt-check, direct-mod) and test-crt.janet.
+     Coq    proofs/formal/coq/KernelCheckNew.v (zm02_crt_sum_Z,
+            zm02_M_value_Z, zm02_moduli_coprime_Z,
+            zm02_inverses_Z, zm02_residues_Z,
+            zm02_crt_reconstruction_Z).
+     Isabelle isabelle/UORW_Oracle.thy (ORACLE-001: direct
+            modular computation by kernel evaluation).
+     Lean   proofs/formal/lean/ZMCandidates.lean (zm02_M,
+            zm02_pairwise_coprime, zm02_reconstruction,
+            zm02_congruences).
+   The validation verdict is evidence-backed: the report carries
+   one flag per compared field, and the certificate carries the
+   actual computed values. A bare BOOLEAN is never presented as
+   a proof; the formal obligations CRT-M2-001..009 are registered
+   separately as runtime-tested, not proved. *)
+
+FROM ModularArithmetic IMPORT ModulusArray;
+
+CONST
+  NModuli = 4;
+  FixtureA = 123456789;
+  FixtureB = 987654321;
+  FixtureM = 948892238557;
+  FixtureExpected = 1111111110;
+
+TYPE
+  Certificate = RECORD
+    a, b: LONGCARD;
+    n: CARDINAL;
+    moduli: ModulusArray;
+    product: LONGCARD;
+    residues: ModulusArray;
+    partials: ModulusArray;
+    inverses: ModulusArray;
+    classical: LONGCARD;
+    incremental: LONGCARD;
+    direct: LONGCARD;
+  END;
+  CertificateReport = RECORD
+    productOk: BOOLEAN;
+    residuesOk: BOOLEAN;
+    partialsOk: BOOLEAN;
+    inversesOk: BOOLEAN;
+    classicalOk: BOOLEAN;
+    incrementalOk: BOOLEAN;
+    agreementOk: BOOLEAN;
+    directOk: BOOLEAN;
+    overallOk: BOOLEAN;
+  END;
+
+PROCEDURE BuildCertificate (a, b: LONGCARD; n: CARDINAL; VAR moduli: ModulusArray; VAR cert: Certificate) : BOOLEAN;
+  (* Compute every certificate field from a, b and the moduli
+     (product, residues, partial products, inverses, classical
+     reconstruction, incremental reconstruction, direct modular
+     sum). FALSE if any step fails; the certificate is then
+     undefined. *)
+PROCEDURE ValidateCertificate (VAR cert: Certificate; VAR report: CertificateReport) : BOOLEAN;
+  (* Compare every computed field against the fixture, field by
+     field. Sets one flag per field and overallOk (TRUE only if
+     every field matches). Returns overallOk. A corrupted field
+     can never produce overallOk = TRUE. *)
+PROCEDURE FixtureModuli (VAR moduli: ModulusArray);
+  (* moduli = [977, 983, 991, 997]. *)
+PROCEDURE FixtureResidues (VAR residues: ModulusArray);
+  (* residues = [274, 652, 919, 472]. *)
+PROCEDURE FixturePartials (VAR partials: ModulusArray);
+  (* partials = [971230541, 965302379, 957509827, 951747481]. *)
+PROCEDURE FixtureInverses (VAR inverses: ModulusArray);
+  (* inverses = [353, 806, 379, 435]. *)
+
+END CRTCertificate.

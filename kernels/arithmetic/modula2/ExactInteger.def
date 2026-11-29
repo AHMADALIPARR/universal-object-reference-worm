@@ -1,0 +1,55 @@
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+(* Copyright (C) 2026 AHMADALIPARR *)
+DEFINITION MODULE ExactInteger;
+(* Bounded checked 64-bit integer arithmetic for the CRT verification
+   backend (kernels/arithmetic/modula2/).
+
+   Integer-width guarantees (GNU Modula-2, gm2 13.3.0, ISO dialect):
+     LONGCARD is an unsigned 64-bit integer, range [0, 2^64 - 1].
+     LONGINT  is a signed 64-bit integer, range [-2^63, 2^63 - 1].
+   No REAL or LONGREAL arithmetic is used anywhere in this backend.
+   No floating-point conversion occurs. All arithmetic that can
+   overflow returns FALSE and leaves its result undefined; it never
+   wraps silently. No division by zero occurs: every division is
+   guarded by an explicit non-zero check on the divisor.
+
+   Supported ranges for the CRT backend (documented bounds):
+     Each modulus m_i: 1 <= m_i <= MaxSingleModulus (2^32 - 1).
+       Two coprime moduli of at most 2^32 - 1 have a least common
+       multiple below 2^64, so every pairwise combination in the
+       incremental CRT is representable in LONGCARD.
+     Modulus product M: built only by CheckedMul, so M < 2^64 by
+       construction; a product that would reach or exceed 2^64 is
+       rejected (FALSE), never wrapped.
+     The ZM-02 instance is far inside these bounds:
+       M = 948892238557 < 2^40, each m_i < 2^10, and every classical
+       CRT intermediate is reduced modulo M at each step, so no
+       intermediate exceeds M (the modular operations below never
+       form a product above the modulus).
+
+   The overflow detection itself delegates to NatArith (the existing,
+   tested checked arithmetic in m2lib); this module is the CRT
+   backend's documented arithmetic contract and range validation,
+   not a second implementation of the overflow checks. *)
+
+CONST
+  MaxCard = MAX(LONGCARD);        (* 2^64 - 1 *)
+  MaxInt  = MAX(LONGINT);         (* 2^63 - 1 *)
+  MinInt  = MIN(LONGINT);         (* -2^63 *)
+  MaxSingleModulus = 4294967295;  (* 2^32 - 1 *)
+
+PROCEDURE CheckedAdd (a, b: LONGCARD; VAR r: LONGCARD) : BOOLEAN;
+  (* r = a + b; FALSE (r undefined) on overflow. Never wraps. *)
+PROCEDURE CheckedSub (a, b: LONGCARD; VAR r: LONGCARD) : BOOLEAN;
+  (* r = a - b; FALSE (r undefined) if b > a (the result would be
+     negative, unrepresentable in LONGCARD). Non-negative
+     subtraction only. *)
+PROCEDURE CheckedMul (a, b: LONGCARD; VAR r: LONGCARD) : BOOLEAN;
+  (* r = a * b; FALSE (r undefined) on overflow. Never wraps. *)
+
+PROCEDURE InModulusRange (m: LONGCARD) : BOOLEAN;
+  (* TRUE iff 1 <= m <= MaxSingleModulus. Rejects 0 and oversize
+     moduli. A modulus of 0 is never accepted; a modulus of 1 is
+     accepted (ZMod 1 has the single element 0). *)
+
+END ExactInteger.

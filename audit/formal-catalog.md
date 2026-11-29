@@ -815,3 +815,45 @@ and the kernel-check engineer's Coq 8.18.0 run producing
   `proofs/formal/RECEIPT.md`).
 - **Isabelle2026:** owned by the main chat. No `.thy` files in the
   tree, no Isabelle on this host, no Isabelle results claimed here.
+- **CRT-M2-001..009 (Modula-2 CRT backend, `kernels/arithmetic/
+  modula2/`): runtime-tested, NOT formally proved.** The native
+  Modula-2 backend (gm2 13.3.0) independently reconstructs the
+  ZM-02 CRT identity by two algorithms (classical partial-product
+  + incremental pairwise-CRT), cross-checked against the Janet
+  oracle, the Coq theorems, the Isabelle oracle and the Lean
+  theorems. `make verify` in that directory is green (classical
+  1111111110, incremental 1111111110, Janet agreement PASS,
+  4706 negative/boundary tests, 0 failures). The obligations
+  below are discharged by runtime evidence only; no formal proof
+  exists for any of them, and none is marked proved:
+  - CRT-M2-001 Pairwise coprimality (all 6 GCDs = 1) — runtime.
+  - CRT-M2-002 Modular inverse correctness (4 inverses) — runtime.
+  - CRT-M2-003 Reconstruction existence (both algorithms) — runtime.
+  - CRT-M2-004 Reconstruction uniqueness (canonical [0, M)) — runtime.
+  - CRT-M2-005 Canonical representative bounds (0, M-1, round-trip) — runtime.
+  - CRT-M2-006 Modular addition preservation ((a+b) mod M) — runtime.
+  - CRT-M2-007 Overflow safety (checked ops, MulMod never exceeds m) — runtime.
+  - CRT-M2-008 Classical/incremental equivalence (both 1111111110) — runtime.
+  - CRT-M2-009 Cross-language certificate agreement (Janet/Coq/Isabelle/Lean) — runtime.
+- **CRT-M2-010..014 (Modula-2 CRT idempotents + residue-ring
+  operators, `kernels/arithmetic/modula2/`): runtime-tested, NOT
+  formally proved.** Phase II operator lifting. The idempotents
+  e_i = M_i * u_i mod M are computed from the moduli
+  (ZM-02: [342844380973, 778033717474, 362896224433, 414010154235])
+  and the operators P_i(x) = e_i * x mod M are verified at runtime
+  (4706 tests, 0 failures, incl. 1155 exhaustive idempotent +
+  1155 exhaustive operator checks on moduli [3, 5, 7, 11]).
+  General mathematical theorems for these identities (for
+  arbitrary pairwise-coprime moduli, not only the ZM-02 fixture)
+  do NOT yet exist in the Lean/Coq/Isabelle infrastructure:
+  coqc is not installed locally (Coq is CI-verified only) and
+  the Lean formalization is core + Std only (no Mathlib CRT).
+  The general-theorem discharge is open work, recorded here so
+  it is not mistaken for done. The obligations below are
+  discharged by runtime evidence only; no formal proof exists
+  for any of them, and none is marked proved:
+  - CRT-M2-010 Idempotent existence (e_i = M_i * u_i mod M, computed) — runtime.
+  - CRT-M2-011 Idempotence + orthogonality (e_i^2 = e_i, e_i*e_j = 0) — runtime.
+  - CRT-M2-012 Partition of unity + component selection (sum e_i = 1, e_i mod m_j = delta_ij) — runtime.
+  - CRT-M2-013 Operator idempotence + orthogonality (P_i∘P_i = P_i, P_i∘P_j = 0) — runtime.
+  - CRT-M2-014 Operator identity + selection (sum P_i = id, P_i(x) = r_i*e_i) — runtime.

@@ -1,0 +1,62 @@
+(* Copyright (C) 2026 AHMADALIPARR *)
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+
+(* kernels/arithmetic/modula2/CRTIdempotents.def -- canonical CRT idempotents.
+ *
+ * For pairwise coprime moduli m_i with product M, partial products
+ * M_i = M / m_i and modular inverses u_i = inverse(M_i, m_i), the
+ * canonical CRT idempotents are
+ *
+ *   e_i = M_i * u_i mod M.
+ *
+ * They are the component selectors of the CRT decomposition:
+ *   e_i = 1 mod m_i,  e_i = 0 mod m_j (j /= i),
+ *   e_i^2 = e_i mod M (idempotence),
+ *   e_i * e_j = 0 mod M (i /= j, orthogonality),
+ *   sum_i e_i = 1 mod M (partition of unity),
+ *   x = sum_i (x mod m_i) * e_i mod M (reconstruction).
+ *
+ * All products are formed with the overflow-safe MulMod (binary
+ * modular multiplication, never forms the full product). This is
+ * essential: e_i is of order M, so e_i * e_i overflows a 64-bit
+ * signed integer (e_0 ~ 3.4e11, e_0^2 ~ 1.2e23 > 2^63). Direct
+ * multiplication is never used on idempotent products.
+ *
+ * The idempotents are COMPUTED from the moduli, never hardcoded.
+ * The ZM-02 fixture values are assertion targets only.
+ *)
+
+DEFINITION MODULE CRTIdempotents;
+
+FROM ModularArithmetic IMPORT ModulusArray;
+
+(* Compute the idempotents e_i = M_i * u_i mod M.
+ * m: the moduli (pairwise coprime, each 1..2^32-1); n: count (1..8);
+ * M: the product (must equal the product of the moduli).
+ * Fills e[0..n-1]. Returns FALSE on invalid input (zero/out-of-range
+ * modulus, non-coprime moduli, missing inverse, product mismatch). *)
+PROCEDURE Idempotents (VAR e: ModulusArray;
+                       m: ModulusArray; n: CARDINAL; M: LONGCARD): BOOLEAN;
+
+(* Verify e_i^2 = e_i mod M for every i (overflow-safe MulMod). *)
+PROCEDURE CheckIdempotence (e: ModulusArray; n: CARDINAL;
+                            M: LONGCARD): BOOLEAN;
+
+(* Verify e_i * e_j = 0 mod M for every i /= j. *)
+PROCEDURE CheckOrthogonality (e: ModulusArray; n: CARDINAL;
+                              M: LONGCARD): BOOLEAN;
+
+(* Verify sum_i e_i = 1 mod M. *)
+PROCEDURE CheckPartitionOfUnity (e: ModulusArray; n: CARDINAL;
+                                 M: LONGCARD): BOOLEAN;
+
+(* Verify e_i mod m_j = 1 if i = j, 0 otherwise (Kronecker delta). *)
+PROCEDURE CheckComponentSelection (e, m: ModulusArray; n: CARDINAL): BOOLEAN;
+
+(* Reconstruct x = sum_i r_i * e_i mod M (overflow-safe per step).
+ * Returns FALSE on invalid input. *)
+PROCEDURE ReconstructViaIdempotents (r, e: ModulusArray; n: CARDINAL;
+                                     M: LONGCARD;
+                                     VAR x: LONGCARD): BOOLEAN;
+
+END CRTIdempotents.

@@ -1,0 +1,53 @@
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+(* Copyright (C) 2026 AHMADALIPARR *)
+DEFINITION MODULE ModularArithmetic;
+(* Modular arithmetic for the CRT verification backend
+   (kernels/arithmetic/modula2/).
+
+   All primitive operations are reused from the existing m2lib
+   (NumberTheory, ModArith); this module is the CRT backend's
+   interface to them plus the CRT-specific pairwise-coprimality
+   and modulus-product helpers. No arithmetic algorithm is
+   reimplemented here:
+     Gcd, AddMod, MulMod, Coprime  -- NumberTheory (MulMod is
+       overflow-safe: binary multiplication with modular
+       additions, never forms a product above the modulus).
+     ExtGcd, ModInverse            -- ModArith (ModInverse is
+       Euclid-based and overflow-safe; it uses MulMod).
+   The two helpers below (PairwiseCoprime, ModulusProduct) are
+   new: they are the CRT-specific checks, built from the reused
+   primitives. *)
+
+CONST
+  MaxModuli = 8;
+
+TYPE
+  ModulusArray = ARRAY [0..MaxModuli-1] OF LONGCARD;
+
+PROCEDURE Gcd (a, b: LONGCARD) : LONGCARD;
+  (* Nat.gcd; gcd 0 0 = 0. *)
+PROCEDURE ExtGcd (a, b: LONGINT; VAR x, y: LONGINT) : LONGINT;
+  (* g = gcd(|a|, |b|) >= 0 with Bezout x, y, a*x + b*y = g.
+     Requires |a|, |b| < 2^62 so the coefficients stay
+     representable. *)
+PROCEDURE ModInverse (a, m: LONGCARD; VAR r: LONGCARD) : BOOLEAN;
+  (* r = a^-1 mod m; FALSE if m = 0 or gcd(a, m) # 1.
+     m = 1 gives r = 0. Never returns a hardcoded inverse. *)
+PROCEDURE AddMod (a, b, m: LONGCARD) : LONGCARD;
+  (* (a + b) mod m, m > 0. Overflow-safe. *)
+PROCEDURE MulMod (a, b, m: LONGCARD) : LONGCARD;
+  (* (a * b) mod m, m > 0. Overflow-safe (never forms a product
+     above m). *)
+PROCEDURE Coprime (a, b: LONGCARD) : BOOLEAN;
+  (* gcd(a, b) = 1. *)
+
+PROCEDURE PairwiseCoprime (n: CARDINAL; VAR moduli: ModulusArray) : BOOLEAN;
+  (* TRUE iff every pair of the first n moduli is coprime.
+     FALSE if n < 1, if any modulus is 0, or if any pair shares
+     a factor > 1. A modulus of 1 is coprime to everything. *)
+PROCEDURE ModulusProduct (n: CARDINAL; VAR moduli: ModulusArray; VAR product: LONGCARD) : BOOLEAN;
+  (* product = m_0 * ... * m_{n-1}, built by checked multiply.
+     FALSE (product undefined) if n < 1, if any modulus is 0,
+     or if the product would overflow 64 bits. Never wraps. *)
+
+END ModularArithmetic.

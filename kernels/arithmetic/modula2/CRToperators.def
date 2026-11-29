@@ -1,0 +1,52 @@
+(* Copyright (C) 2026 AHMADALIPARR *)
+(* SPDX-License-Identifier: AGPL-3.0-only *)
+
+(* kernels/arithmetic/modula2/CRToperators.def -- residue-ring operators.
+ *
+ * For the canonical CRT idempotents e_i (see CRTIdempotents), the
+ * component-selection endomorphisms are
+ *
+ *   P_i(x) = e_i * x mod M.
+ *
+ * They satisfy:
+ *   P_i(P_i(x)) = P_i(x)        (idempotent operator),
+ *   P_i(P_j(x)) = 0   (i /= j)  (orthogonal operators),
+ *   sum_i P_i(x) = x            (partition of unity / identity),
+ *   P_i(x) = (x mod m_i) * e_i  (component selection),
+ * and every residue x has the unique component decomposition
+ *   x = sum_i P_i(x) mod M,  P_i(x) = r_i * e_i.
+ *
+ * All products use the overflow-safe MulMod (binary modular
+ * multiplication). The operators are computed from the idempotents,
+ * which are computed from the moduli; nothing is hardcoded.
+ *)
+
+DEFINITION MODULE CRToperators;
+
+FROM ModularArithmetic IMPORT ModulusArray;
+
+(* Apply P_i: P_i(x) = e_i * x mod M. M must be > 0. *)
+PROCEDURE ApplyOperator (e_i, x, M: LONGCARD) : LONGCARD;
+
+(* Verify P_i(P_i(x)) = P_i(x) for the given x. *)
+PROCEDURE CheckOperatorIdempotence (e: ModulusArray; n: CARDINAL;
+                                    M: LONGCARD; x: LONGCARD): BOOLEAN;
+
+(* Verify P_i(P_j(x)) = 0 for every i /= j, for the given x. *)
+PROCEDURE CheckOperatorOrthogonality (e: ModulusArray; n: CARDINAL;
+                                      M: LONGCARD; x: LONGCARD): BOOLEAN;
+
+(* Verify sum_i P_i(x) = x mod M, for the given x. *)
+PROCEDURE CheckOperatorIdentity (e: ModulusArray; n: CARDINAL;
+                                 M: LONGCARD; x: LONGCARD): BOOLEAN;
+
+(* Verify P_i(x) = (x mod m_i) * e_i mod M for every i, for the
+ * given x (component selection). *)
+PROCEDURE CheckOperatorSelection (e, m: ModulusArray; n: CARDINAL;
+                                  M: LONGCARD; x: LONGCARD): BOOLEAN;
+
+(* Verify all four operator properties for the given x. *)
+PROCEDURE CheckOperatorProperties (e, m: ModulusArray; n: CARDINAL;
+                                   M: LONGCARD; x: LONGCARD): BOOLEAN;
+
+END CRToperators.

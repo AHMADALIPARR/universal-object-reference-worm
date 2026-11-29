@@ -4,3 +4,4 @@ out/
 .cpcache/
 .nrepl-port
 *.js.map
+kernels/arithmetic/modula2/build/
