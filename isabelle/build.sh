@@ -68,7 +68,7 @@ BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 # Per-theory SHA-256 digests, in ROOT order.
 theories_json=""
-for t in UORW_Chain UORW_Quarantine UORW_Machine UORW_Pipeline UORW_Oracle UORW_Canon UORW_Search UORW; do
+for t in UORW_Chain UORW_Quarantine UORW_Machine UORW_Pipeline UORW_Oracle UORW_CRT UORW_Canon UORW_Search UORW; do
   f="$DIR/$t.thy"
   h=$(sha256sum "$f" | cut -d' ' -f1)
   theories_json="$theories_json    {\"name\": \"$t\", \"file\": \"isabelle/$t.thy\", \"sha256\": \"$h\"},
@@ -104,7 +104,10 @@ $theories_json
     {"spec_id": "UORW-SPECTRAL-003", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "score definition and gradient-step distance bound"},
     {"spec_id": "UORW-SPECTRAL-004", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the 12-epoch search is a bounded recursion and always returns a result"},
     {"spec_id": "UORW-ORACLE-001", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "ZM-02 numerical content computed by the kernel"},
-    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_receipt_check", "theory": "UORW", "statement": "KernelVerified exactly when all six receipt binding checks pass (digest, toolchain, verified+exit 0, standard axioms, proposition, receipt-hash)"}
+    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_receipt_check", "theory": "UORW", "statement": "KernelVerified exactly when all six receipt binding checks pass (digest, toolchain, verified+exit 0, standard axioms, proposition, receipt-hash)"},
+    {"spec_id": "CRT-M2-001", "theorem": "crt_two", "theory": "UORW_CRT", "statement": "two-modulus CRT existence with canonical bounds (general, arbitrary coprime moduli)"},
+    {"spec_id": "CRT-M2-002", "theorem": "crt_two_unique", "theory": "UORW_CRT", "statement": "two-modulus CRT uniqueness in [0, m1*m2)"},
+    {"spec_id": "CRT-M2-003", "theorem": "zm02_crt_two", "theory": "UORW_CRT", "statement": "ZM-02 congruences: 1111111110 mod 977=274, mod 983=652, mod 991=919, mod 997=472"}
   ],
   "axioms": "standard Isabelle/HOL axioms only (verified by grep: zero axiomatization/axiom/sorry/oops commands in the session, see isabelle/AUDIT.md; print_axioms is not a command in this Isabelle2026 installation; any machine-specific correctness axiom invalidates this receipt)",
   "exit_code": 0

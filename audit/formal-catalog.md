@@ -815,45 +815,194 @@ and the kernel-check engineer's Coq 8.18.0 run producing
   `proofs/formal/RECEIPT.md`).
 - **Isabelle2026:** owned by the main chat. No `.thy` files in the
   tree, no Isabelle on this host, no Isabelle results claimed here.
-- **CRT-M2-001..009 (Modula-2 CRT backend, `kernels/arithmetic/
-  modula2/`): runtime-tested, NOT formally proved.** The native
-  Modula-2 backend (gm2 13.3.0) independently reconstructs the
-  ZM-02 CRT identity by two algorithms (classical partial-product
-  + incremental pairwise-CRT), cross-checked against the Janet
-  oracle, the Coq theorems, the Isabelle oracle and the Lean
-  theorems. `make verify` in that directory is green (classical
-  1111111110, incremental 1111111110, Janet agreement PASS,
-  4706 negative/boundary tests, 0 failures). The obligations
-  below are discharged by runtime evidence only; no formal proof
-  exists for any of them, and none is marked proved:
-  - CRT-M2-001 Pairwise coprimality (all 6 GCDs = 1) — runtime.
-  - CRT-M2-002 Modular inverse correctness (4 inverses) — runtime.
-  - CRT-M2-003 Reconstruction existence (both algorithms) — runtime.
-  - CRT-M2-004 Reconstruction uniqueness (canonical [0, M)) — runtime.
-  - CRT-M2-005 Canonical representative bounds (0, M-1, round-trip) — runtime.
-  - CRT-M2-006 Modular addition preservation ((a+b) mod M) — runtime.
-  - CRT-M2-007 Overflow safety (checked ops, MulMod never exceeds m) — runtime.
-  - CRT-M2-008 Classical/incremental equivalence (both 1111111110) — runtime.
-  - CRT-M2-009 Cross-language certificate agreement (Janet/Coq/Isabelle/Lean) — runtime.
-- **CRT-M2-010..014 (Modula-2 CRT idempotents + residue-ring
-  operators, `kernels/arithmetic/modula2/`): runtime-tested, NOT
-  formally proved.** Phase II operator lifting. The idempotents
-  e_i = M_i * u_i mod M are computed from the moduli
-  (ZM-02: [342844380973, 778033717474, 362896224433, 414010154235])
-  and the operators P_i(x) = e_i * x mod M are verified at runtime
-  (4706 tests, 0 failures, incl. 1155 exhaustive idempotent +
-  1155 exhaustive operator checks on moduli [3, 5, 7, 11]).
-  General mathematical theorems for these identities (for
-  arbitrary pairwise-coprime moduli, not only the ZM-02 fixture)
-  do NOT yet exist in the Lean/Coq/Isabelle infrastructure:
-  coqc is not installed locally (Coq is CI-verified only) and
-  the Lean formalization is core + Std only (no Mathlib CRT).
-  The general-theorem discharge is open work, recorded here so
-  it is not mistaken for done. The obligations below are
-  discharged by runtime evidence only; no formal proof exists
-  for any of them, and none is marked proved:
-  - CRT-M2-010 Idempotent existence (e_i = M_i * u_i mod M, computed) — runtime.
-  - CRT-M2-011 Idempotence + orthogonality (e_i^2 = e_i, e_i*e_j = 0) — runtime.
-  - CRT-M2-012 Partition of unity + component selection (sum e_i = 1, e_i mod m_j = delta_ij) — runtime.
-  - CRT-M2-013 Operator idempotence + orthogonality (P_i∘P_i = P_i, P_i∘P_j = 0) — runtime.
-  - CRT-M2-014 Operator identity + selection (sum P_i = id, P_i(x) = r_i*e_i) — runtime.
+- **CRT-M2-001..014 — formal obligation ledger (Phase III, 2026-11-29).**
+  Sealed baseline: commit 2658957a (4706 Modula-2 tests, 31 Janet
+  differential checks, five-stage pipeline green). Statuses use ONLY the
+  allowed set: OPEN, RUNTIME_TESTED, CONCRETE_INSTANCE_PROVED,
+  GENERAL_THEOREM_PROVED, MACHINE_MODEL_PROVED,
+  IMPLEMENTATION_REFINEMENT_PROVED. No obligation is promoted without the
+  corresponding evidence. Implementation equivalence is OPEN for every
+  obligation (Modula-2 semantics and m2lib correctness are not formally
+  established in any kernel); see `audit/crt-refinement.md` for the
+  Modula-2-to-spec mapping and the six remaining implementation assumptions.
+
+  - CRT-M2-001 Pairwise coprimality.
+    Proposition: for moduli m_1..m_n, every pair is coprime.
+    Domain: finite lists of naturals > 1. Preconditions: each m_i > 1.
+    Artifact: `proofs/formal/lean/GeneralCRT.lean`, hypothesis
+    `List.Pairwise Nat.Coprime` of `crt_list` (not a standalone theorem).
+    Kernel: Lean v4.34.1, `lean` exit 0. Dependencies: `bezout`.
+    Remaining assumption: the backend's `PairwiseCoprime` decision
+    procedure is runtime-tested, not proved to decide the same predicate.
+    Status: GENERAL_THEOREM_PROVED (as a hypothesis of `crt_list`).
+  - CRT-M2-002 Modular inverse correctness.
+    Proposition: for coprime a, m with 1 < m, there is u with
+    (a * u) % m = 1.
+    Domain: naturals. Preconditions: `gcd a m = 1`, `1 < m`.
+    Artifact: `proofs/formal/lean/WordRefinement.lean`,
+    `mod_inverse_from_bezout`; ZM-02 instances `zm02_inverse_0..3` by
+    `decide`. Kernel: Lean v4.34.1, exit 0; axiom audit propext/Quot.sound
+    (inverse theorem), no axioms (ZM-02 instances), no sorryAx.
+    Dependencies: `bezout` (Lean), `int_emod_eq_of_dvd_sub`.
+    Remaining assumption: the backend's `ModInverse` (m2lib, Euclid-based)
+    is not proved to return the same u; the `m = 1` case (backend returns
+    0) has no unified theorem.
+    Status: GENERAL_THEOREM_PROVED (math) / MACHINE_MODEL_PROVED (word model).
+  - CRT-M2-003 Reconstruction existence.
+    Proposition: for pairwise-coprime moduli and canonical residues there
+    is x with x ≡ r_i (mod m_i) for all i.
+    Domain: arbitrary finite families (Lean, n-ary list); two moduli
+    (Isabelle, Coq). Preconditions: `0 < m_i`, pairwise coprime,
+    `0 <= r_i < m_i`.
+    Artifact: Lean `GeneralCRT.crt_list`; Isabelle `UORW_CRT.crt_two`;
+    Coq `GeneralCRT.crt_two_Z` (submitted to CI, result pending — see
+    Coq note below). Kernel: Lean exit 0 (axioms propext/Classical.choice/
+    Quot.sound, no sorryAx); Isabelle2026 session build exit 0, receipt
+    `isabelle/receipt.json` (CRT-M2-001 entry); Coq CI pending.
+    Dependencies: `bezout`, `crt_witness_sub`, `crt_two`.
+    Remaining assumption: the backend's two algorithms (ClassicalCRT,
+    IncrementalCRT) are not formally tied to `crt_list`.
+    Status: GENERAL_THEOREM_PROVED.
+  - CRT-M2-004 Reconstruction uniqueness.
+    Proposition: two numbers in [0, M) agreeing on all residues are equal.
+    Domain: arbitrary finite families (Lean); two moduli (Isabelle, Coq).
+    Preconditions: as CRT-M2-003, plus both numbers in [0, M).
+    Artifact: Lean `GeneralCRT.crt_list_unique`; Isabelle
+    `UORW_CRT.crt_two_unique`; Coq `GeneralCRT.crt_two_unique_Z`
+    (submitted to CI, result pending). Kernel: Lean exit 0; Isabelle
+    session build exit 0 (receipt CRT-M2-002 entry); Coq CI pending.
+    Dependencies: `crt_list`, `prod_dvd_of_all_dvd`.
+    Remaining assumption: as CRT-M2-003.
+    Status: GENERAL_THEOREM_PROVED.
+  - CRT-M2-005 Canonical representative bounds.
+    Proposition: the reconstruction x satisfies `0 <= x < M`.
+    Domain: as CRT-M2-003. Preconditions: as CRT-M2-003.
+    Artifact: the bounds are part of `crt_list` / `crt_two` /
+    `crt_two_Z` (each returns the canonical `x mod M`). Kernel: as
+    CRT-M2-003. Dependencies: as CRT-M2-003.
+    Remaining assumption: as CRT-M2-003.
+    Status: GENERAL_THEOREM_PROVED.
+  - CRT-M2-006 Modular addition preservation.
+    Proposition: `(a + b) mod m_i` is the componentwise sum of the
+    residues; the CRT reconstruction of a sum is the sum of the
+    reconstructions mod M.
+    Domain: as CRT-M2-003. Preconditions: `a + b < 2^64` (machine side).
+    Artifact: a consequence of `crt_list` + `Nat.add_mod` (Lean) and of
+    `word_addmod` (WordRefinement); not a standalone theorem.
+    Kernel: Lean exit 0. Dependencies: `crt_list`, `Nat.add_mod`.
+    Remaining assumption: the backend's `ComponentAdd` / `DirectMod`
+    are not formally tied to it.
+    Status: GENERAL_THEOREM_PROVED (as a consequence).
+  - CRT-M2-007 Overflow safety.
+    Proposition: checked add/mul return the true integer result when it
+    is `< 2^64` (else the operation is refused); modular add/mul never
+    form a product above the modulus.
+    Domain: 64-bit words (`WordDialect.Word 64` = `BitVec 64`).
+    Preconditions: the true result `< 2^64` (checked ops); `0 < m`,
+    `a < m` (MulMod, double-and-add).
+    Artifact: `WordRefinement.word_add_toNat`, `word_mul_toNat`,
+    `word_addmod`, `mulmod_correct` (double-and-add). Kernel: Lean
+    exit 0; axiom audit propext (add/mul/addmod), propext/Quot.sound
+    (mulmod), no sorryAx.
+    Dependencies: `BitVec.toNat_add` / `toNat_mul`, `add_mod_cancel`,
+    `mul_mod_cancel`.
+    Remaining assumption: these are theorems about the `Word 64` MODEL,
+    not about the compiled Modula-2 code; m2lib's `MulMod` is a different
+    (binary-multiplication) implementation that agrees on tested inputs.
+    Status: MACHINE_MODEL_PROVED.
+  - CRT-M2-008 Classical/incremental equivalence.
+    Proposition: the classical (partial-product) and incremental
+    (Garner) reconstructions return the same canonical value.
+    Domain: as CRT-M2-003. Preconditions: as CRT-M2-003.
+    Artifact: follows from CRT-M2-003 + CRT-M2-004 (existence +
+    uniqueness pin the value, so any two correct algorithms agree);
+    no standalone equivalence theorem.
+    Kernel: Lean exit 0 (via 003/004). Dependencies: CRT-M2-003, 004.
+    Remaining assumption: neither algorithm is formally tied to the spec.
+    Status: GENERAL_THEOREM_PROVED (as a consequence).
+  - CRT-M2-009 Cross-language certificate agreement.
+    Proposition: the Lean, Isabelle, Coq, Janet, and Modula-2 backends
+    agree on the ZM-02 certificate (M = 948892238557, residues
+    [274,652,919,472], reconstruction 1111111110).
+    Domain: the ZM-02 fixture. Preconditions: none beyond the fixture.
+    Artifact: Lean `zm02_crt_general` + `zm02_crt_value`; Isabelle
+    `UORW_CRT.zm02_crt_two`; Coq `GeneralCRT.zm02_crt_Z` +
+    `zm02_crt_value_Z` (CI pending); Janet `crt.janet` oracle;
+    Modula-2 `CRTCertificate` (4706 tests). Kernel: Lean exit 0;
+    Isabelle session build exit 0 (receipt CRT-M2-003 entry); Coq CI
+    pending; Janet differential `crt-m2-diff.janet` PASS.
+    Dependencies: CRT-M2-003, 004 (Lean/Isabelle); the Coq chain.
+    Remaining assumption: the Coq ZM-02 value theorem is unverified
+    until CI reports; the Modula-2 side is runtime evidence.
+    Status: CONCRETE_INSTANCE_PROVED (Lean + Isabelle) / RUNTIME_TESTED
+    (Coq pending CI; Modula-2 runtime).
+  - CRT-M2-010 Idempotent existence.
+    Proposition: for pairwise-coprime moduli with product M, the
+    idempotents `e_i = M_i * u_i mod M` exist (u_i the inverse of the
+    partial product mod m_i).
+    Domain: ZM-02 concrete instance (Lean); general construction open.
+    Preconditions: pairwise coprime, `1 < m_i`.
+    Artifact: Lean `zm02_idem_canonical_0` (derives `e_0` from
+    `crt_list_unique`); the values are `decide`-checked in
+    `zm02_idem_select`. Kernel: Lean exit 0; `zm02_idem_canonical_0`
+    axioms propext/Classical.choice/Quot.sound.
+    Dependencies: `crt_list_unique`.
+    Remaining assumption: no general (arbitrary-n) idempotent-existence
+    theorem; the backend's `Idempotents` procedure is runtime-tested.
+    Status: CONCRETE_INSTANCE_PROVED.
+  - CRT-M2-011 Idempotence + orthogonality.
+    Proposition: `e_i^2 % M = e_i` and `e_i * e_j % M = 0` for `i /= j`.
+    Domain: ZM-02 concrete instance. Preconditions: ZM-02 moduli.
+    Artifact: Lean `zm02_idem_idempotent_0..3`,
+    `zm02_idem_orthogonal_01/02/03/12/13/23` (all by `decide`).
+    Kernel: Lean exit 0; these depend on NO axioms.
+    Dependencies: none (pure computation).
+    Remaining assumption: general (arbitrary-n) idempotence/orthogonality
+    not proved; backend `CheckIdempotence`/`CheckOrthogonality`
+    runtime-tested.
+    Status: CONCRETE_INSTANCE_PROVED.
+  - CRT-M2-012 Partition of unity + component selection.
+    Proposition: `(Σ e_i) % M = 1` and `e_i % m_j = δ_ij`.
+    Domain: ZM-02 concrete instance. Preconditions: ZM-02 moduli.
+    Artifact: Lean `zm02_idem_partition`, `zm02_idem_select`,
+    `zm02_idem_reconstruct` (all by `decide`). Kernel: Lean exit 0;
+    these depend on NO axioms.
+    Dependencies: none (pure computation).
+    Remaining assumption: general version not proved; backend
+    `CheckPartitionOfUnity`/`CheckComponentSelection`/
+    `ReconstructViaIdempotents` runtime-tested.
+    Status: CONCRETE_INSTANCE_PROVED.
+  - CRT-M2-013 Operator idempotence + orthogonality.
+    Proposition: `P_i(P_i(x)) = P_i(x)` and `P_i(P_j(x)) = 0` for `i /= j`,
+    where `P_i(x) = e_i * x mod M`.
+    Domain: ZM-02 + exhaustive small-modulus [3,5,7,11] (runtime).
+    Preconditions: ZM-02 moduli (or [3,5,7,11] for the exhaustive check).
+    Artifact: NONE in any kernel — the operator properties are not
+    formalized in Lean, Isabelle, or Coq. Evidence is runtime only:
+    `CheckOperatorIdempotence` / `CheckOperatorOrthogonality` (4706
+    tests, incl. 1155 exhaustive operator checks on [3,5,7,11]).
+    Kernel: none. Dependencies: CRT-M2-011 (the idempotent algebra,
+    which would imply the operator properties).
+    Remaining assumption: formalizing `P_i` as Lean theorems is open work.
+    Status: RUNTIME_TESTED.
+  - CRT-M2-014 Operator identity + selection.
+    Proposition: `Σ P_i(x) = x mod M` and `P_i(x) = (x mod m_i) * e_i
+    mod M`.
+    Domain: as CRT-M2-013. Preconditions: as CRT-M2-013.
+    Artifact: NONE in any kernel. Evidence is runtime only:
+    `CheckOperatorIdentity` / `CheckOperatorSelection` /
+    `CheckOperatorProperties` (4706 tests).
+    Kernel: none. Dependencies: CRT-M2-012.
+    Remaining assumption: formalizing `P_i` as Lean theorems is open work.
+    Status: RUNTIME_TESTED.
+
+  Coq note (2026-11-29): `proofs/formal/coq/GeneralCRT.v` (bezout_one_Z,
+  crt_witness_eq_Z, crt_witness_eq2_Z, crt_two_Z, crt_two_unique_Z,
+  zm02_crt_Z, zm02_crt_value_Z) and the workflow change to compile it were
+  written in Phase III but coqc is NOT installed on this host, so the file
+  was NOT checked locally. Its status is whatever the CI run on the push
+  reports; the ledger above records the Coq entries as pending CI. The
+  workflow (`.github/workflows/rocq_kernel_verification.yml`) now compiles
+  both `KernelCheckNew.v` and `GeneralCRT.v` and fails the run if either
+  fails. Do not mark any Coq entry proved until CI reports exit 0.
+

@@ -45,16 +45,20 @@ jobs:
         coqc --version
         which coqc
 
-    - name: Kernel-check KernelCheckNew.v
+    - name: Kernel-check Coq files
       run: |
         set -euo pipefail
-        # Compile the one kernel-checkable Coq file. The other four
+        # Compile the kernel-checkable Coq files: KernelCheckNew.v and
+        # GeneralCRT.v (general CRT over Z, Phase III). The other four
         # files under proofs/formal/coq/ (TheoremsFixed, SpectralOracle,
         # UORWMachine, ZMCandidates) do not compile as written (type
         # errors / OOM); they are added to this step only after their
         # repairs land. Never represent an uncompiled theorem as verified.
+        # GeneralCRT.v is NOT checked locally (coqc is not installed on
+        # the build host); its status is whatever this CI run reports.
         ec=0
         coqc proofs/formal/coq/KernelCheckNew.v 2>&1 | tee coq-build.log || ec=$?
+        coqc proofs/formal/coq/GeneralCRT.v 2>&1 | tee -a coq-build.log || ec=$?
         echo "COMPILE_EXIT=$ec" >> $GITHUB_ENV
         echo "coq exit: $ec"
         exit $ec
@@ -89,6 +93,8 @@ jobs:
           printf '  "generated_at": "%s",\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
           printf '  "file": "%s",\n' "proofs/formal/coq/KernelCheckNew.v"
           printf '  "sha256": "%s",\n' "$(sha256sum proofs/formal/coq/KernelCheckNew.v | cut -d' ' -f1)"
+          printf '  "file2": "%s",\n' "proofs/formal/coq/GeneralCRT.v"
+          printf '  "sha256_2": "%s",\n' "$(sha256sum proofs/formal/coq/GeneralCRT.v | cut -d' ' -f1)"
           printf '  "exit_code": %s\n' "$COMPILE_EXIT"
           echo '}'
         } > coq-evidence.json
@@ -102,9 +108,9 @@ jobs:
           echo ""
           echo "### Compilation Result"
           if [ "$COMPILE_EXIT" -eq 0 ]; then
-            echo "COQ_KERNEL_VERIFIED (KernelCheckNew.v, exit 0)"
+            echo "COQ_KERNEL_VERIFIED (KernelCheckNew.v + GeneralCRT.v, exit 0)"
           else
-            echo "KERNEL_VERIFICATION_FAILED (KernelCheckNew.v, exit $COMPILE_EXIT)"
+            echo "KERNEL_VERIFICATION_FAILED (KernelCheckNew.v + GeneralCRT.v, exit $COMPILE_EXIT)"
           fi
         } > coq_summary.md
         cat coq_summary.md
@@ -130,6 +136,7 @@ jobs:
         name: coq_proofs
         path: |
           proofs/formal/coq/KernelCheckNew.vo
+          proofs/formal/coq/GeneralCRT.vo
           proofs/formal/receipts/
         retention-days: 30
 

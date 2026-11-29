@@ -3,13 +3,14 @@
   "status": "ok",
   "toolchain": "Isabelle2026",
   "build_command": "isabelle build -d isabelle -j1 -o threads=1 -o parallel_proofs=0 UORW",
-  "built_at": "2026-11-29T19:04:44Z",
+  "built_at": "2026-11-29T23:21:09Z",
   "theories": [
     {"name": "UORW_Chain", "file": "isabelle/UORW_Chain.thy", "sha256": "22a7369e596b56aca5353e2196d7164e9ede21ecaa7cc690a23a94121c56c5cc"},
     {"name": "UORW_Quarantine", "file": "isabelle/UORW_Quarantine.thy", "sha256": "0740553dbd3cb96940af0c1109145ab48261ea184c8f1389f8116ce6ff085a57"},
     {"name": "UORW_Machine", "file": "isabelle/UORW_Machine.thy", "sha256": "f6a57626be6d66ee1d6db7eb3f468ae1dd437c1dd5ce8a985387ae7e3246763d"},
     {"name": "UORW_Pipeline", "file": "isabelle/UORW_Pipeline.thy", "sha256": "fffcdb64bd49252acc7b9c52d948e19aee4b09c87c7a34989a06d833d2cfefde"},
     {"name": "UORW_Oracle", "file": "isabelle/UORW_Oracle.thy", "sha256": "f1880dc4fa0e05609389010f788ca6b57f13b001663b7dfcc346c155b20a7423"},
+    {"name": "UORW_CRT", "file": "isabelle/UORW_CRT.thy", "sha256": "18a22f8c0ca20faa7648ba5a7c68894f85aecd9fc832911e5ac46c69ec9a1d15"},
     {"name": "UORW_Canon", "file": "isabelle/UORW_Canon.thy", "sha256": "21121a4ed594325d5b79f4e3a339bf3a0d151b6870f1111f1150047aa6832b32"},
     {"name": "UORW_Search", "file": "isabelle/UORW_Search.thy", "sha256": "781b51cb9506928851a4486706769474c1e18e4320da047e5bbb9328270a5cb1"},
     {"name": "UORW", "file": "isabelle/UORW.thy", "sha256": "9a2132b05306d71ff2489315e8e30e02633c57526f260a5e3488c7a286fbe578"}
@@ -28,7 +29,10 @@
     {"spec_id": "UORW-SPECTRAL-003", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "score definition and gradient-step distance bound"},
     {"spec_id": "UORW-SPECTRAL-004", "theorem": "uorw_canon_search", "theory": "UORW", "statement": "the 12-epoch search is a bounded recursion and always returns a result"},
     {"spec_id": "UORW-ORACLE-001", "theorem": "uorw_oracle_interface", "theory": "UORW", "statement": "ZM-02 numerical content computed by the kernel"},
-    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_receipt_check", "theory": "UORW", "statement": "KernelVerified exactly when all six receipt binding checks pass (digest, toolchain, verified+exit 0, standard axioms, proposition, receipt-hash)"}
+    {"spec_id": "UORW-ORACLE-002", "theorem": "uorw_receipt_check", "theory": "UORW", "statement": "KernelVerified exactly when all six receipt binding checks pass (digest, toolchain, verified+exit 0, standard axioms, proposition, receipt-hash)"},
+    {"spec_id": "CRT-M2-001", "theorem": "crt_two", "theory": "UORW_CRT", "statement": "two-modulus CRT existence with canonical bounds (general, arbitrary coprime moduli)"},
+    {"spec_id": "CRT-M2-002", "theorem": "crt_two_unique", "theory": "UORW_CRT", "statement": "two-modulus CRT uniqueness in [0, m1*m2)"},
+    {"spec_id": "CRT-M2-003", "theorem": "zm02_crt_two", "theory": "UORW_CRT", "statement": "ZM-02 congruences: 1111111110 mod 977=274, mod 983=652, mod 991=919, mod 997=472"}
   ],
   "axioms": "standard Isabelle/HOL axioms only (verified by grep: zero axiomatization/axiom/sorry/oops commands in the session, see isabelle/AUDIT.md; print_axioms is not a command in this Isabelle2026 installation; any machine-specific correctness axiom invalidates this receipt)",
   "exit_code": 0
