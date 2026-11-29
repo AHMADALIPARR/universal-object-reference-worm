@@ -28,9 +28,13 @@ def initialState : MachineState where
 
 -- State validity invariant
 def isValidState (s : MachineState) : Prop :=
-  s.stack.size ≤ 256 &&
-  s.heap.size ≤ 4096 &&
+  s.stack.size ≤ 256 ∧
+  s.heap.size ≤ 4096 ∧
   s.generation < 2^32
+
+instance : DecidablePred isValidState := fun s => by
+  unfold isValidState
+  infer_instance
 
 -- ============================================================================
 -- Instruction Set (mirrors Coq Instruction.v + Instructions.v)
@@ -52,18 +56,18 @@ inductive Instruction where
   deriving Repr, DecidableEq
 
 def instructionSize : Instruction → Nat
-  | push _ => 2
-  | add | sub | mul | div => 1
-  | and | or | xor => 1
-  | capGate _ _ => 3
-  | call _ => 2
-  | alloc _ _ => 3
-  | load _ => 2
-  | store _ => 2
-  | jump _ => 2
-  | jumpIf _ => 2
-  | ret => 1
-  | stream | policyCheck | seal | readOnly => 1
+  | Instruction.push _ => 2
+  | Instruction.add | Instruction.sub | Instruction.mul | Instruction.div => 1
+  | Instruction.and | Instruction.or | Instruction.xor => 1
+  | Instruction.capGate _ _ => 3
+  | Instruction.call _ => 2
+  | Instruction.alloc _ _ => 3
+  | Instruction.load _ => 2
+  | Instruction.store _ => 2
+  | Instruction.jump _ => 2
+  | Instruction.jumpIf _ => 2
+  | Instruction.ret => 1
+  | Instruction.stream | Instruction.policyCheck | Instruction.seal | Instruction.readOnly => 1
 
 -- ============================================================================
 -- Step Function (mirrors Coq StepFunction.v)

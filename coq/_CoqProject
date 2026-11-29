@@ -3,6 +3,7 @@
 -R Mutation Mutation
 -R Dump Dump
 -R Proofs Proofs
+-R Qlam Qlam
 -arg -w -arg -notation-overridden
 -arg -w -arg -redundant-pattern-matching
 
@@ -24,3 +25,4 @@ Dump/Validate.v
 Dump/RoundTrip.v
 Proofs/Theorems.v
 Proofs/Preservation.v
+Qlam/LinearLemmas.v

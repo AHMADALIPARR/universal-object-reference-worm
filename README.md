@@ -6,6 +6,7 @@
 ## Symbolic Mathematics, Proof-Directed Program Synthesis, Formal Concept Lattices and Quantum-Addressable Knowledge
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+[![License: Parr Source License](https://img.shields.io/badge/License-Parr--No%20AI%20Training-blue.svg)](LICENSE-PARR)
 [![Lean proofs](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/verify-lean-proofs.yml/badge.svg)](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/verify-lean-proofs.yml)
 [![Coq kernel verification](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/rocq_kernel_verification.yml/badge.svg)](https://github.com/AHMADALIPARR/universal-object-reference-worm/actions/workflows/rocq_kernel_verification.yml)
 
@@ -744,7 +745,7 @@ The theorem graph (`proofs/grh-graph/theorem-graph.pl`, 9,793,615 bytes) is the 
 
 The embeddings (`proofs/grh-graph/uorw-embeddings.pl`) are a deterministic sparse embedding over the same graph: lexical features 0..255, structural features 256..511, hash $h \leftarrow (131 \cdot h + \mathrm{code}) \bmod 65521$, seed 17 for coordinate, seed 37 for sign, input `"namespace:token"` with `u:`/`b:` prefixes, sparse signed vectors, cosine similarity, `ue_rank` over pools, and cycle-safe BFS closure that keeps cyclic nodes present. It embeds the 16 ZM candidates and keeps the original ZETA-MIRROR metadata separate from the lexical vectors.
 
-The embedding status is stated factually: `REFERENCE_COMPARE=FAIL` stands. The reference comparison mismatches on 5 of 16 candidates (ZM-01, ZM-05, ZM-06, ZM-11, ZM-13), each a pure sign flip on a single coordinate, with no identifiable trigger inside the settled sign rule. The sign rule (seeds 17 and 37, modulus 65521, even-positive/odd-negative parity) is settled and is not changed. A verified encoding fix (insert `:- encoding(utf8).` as line 4 of `proofs/grh-graph/uorw-embeddings.pl`) collapses ZM-06 from 7 diffs to 1; it has not been applied to the real file. The embeddings rank candidates; they never admit them.
+The embedding status is stated factually: `REFERENCE_COMPARE=PASS`. The reference comparison was failing on 5 of 16 candidates (ZM-01, ZM-05, ZM-06, ZM-11, ZM-13), each a pure sign flip on a single coordinate. Resolution (Option 1, generator authoritative, 2026-11-29): the reference violated the token-pure sign rule (seed-37 hash parity), proven by the witness `u:in` (+2 in 7 candidates, −2 in ZM-01); no rule inside the settled parameters could produce those flips. An independent Janet derivation from the frozen mathematical specification (`audit/embedding-generator-freeze.md`) reproduced the generator exactly on 1870/1870 coordinates across all 16 candidates, and the golden reference was regenerated (version 2, SHA-256 `bbd3f51f…`; the original is preserved unchanged as forensic evidence at `proofs/grh-graph/forensic/uorw-embeddings-reference.pl`). The sign rule (seeds 17 and 37, modulus 65521, even-positive/odd-negative parity) is settled and is not changed. The encoding fix (`:- encoding(utf8).` as line 4 of `proofs/grh-graph/uorw-embeddings.pl`) is applied. The embeddings rank candidates; they never admit them.
 
 ### 11.2 The composition engine
 
@@ -1035,6 +1036,7 @@ Every tracked file is accounted for by subsystem. Counts are from remote main `d
 universal-object-reference-worm/
 ├── README.md                     # this document
 ├── LICENSE                       # AGPL-3.0 (canonical, 661 lines)
+├── LICENSE-PARR                  # Parr Source License — No AI Training v1.0 (110 lines)
 ├── .gitignore                    # ignored paths
 ├── .gitattributes                # Git attributes
 ├── main.janet                    # Janet CLI: verify, crt, graph, compare, lower, wasm,
@@ -1104,7 +1106,7 @@ universal-object-reference-worm/
 | `tests/` | 2 | Gate negative test, pipeline replay test |
 | `dsssl-synthesis/` | 2 | DSSSL input, Lean append certificate |
 | `lisp/` | 1 | LCF kernel |
-| Root files | 15 | README, LICENSE, `.gitignore`, `.gitattributes`, `main.janet`, `build.sh`, `verify.sh`, `pipeline.janet`, `dot.janet`, `zeta-mirror.owl`, manifests, 3 additive docs |
+| Root files | 16 | README, LICENSE, LICENSE-PARR, `.gitignore`, `.gitattributes`, `main.janet`, `build.sh`, `verify.sh`, `pipeline.janet`, `dot.janet`, `zeta-mirror.owl`, manifests, 3 additive docs |
 
 ---
 
@@ -1291,10 +1293,10 @@ Current status at remote main `df2b7078`. No blanket production claim is made: t
 | GRH declaration index | Verified | 68/68 independent checks |
 | 34 formal receipts | Verified | ok=34, bad=0 |
 | Freeze seal | Sealed | Records 5,774 checks, 0 failures; ledger 58 records, head `026efe99…` |
-| Full `./verify.sh` | Failing | Last full run finished exit=8 (stage 2: AGPL header gate on 7 files; Z3 test exit 124) |
+| Full `./verify.sh` | Verified | Last full run finished exit=0 (all 5 stages green: Janet, structure gate, pipeline, negative gate 6/6, Isabelle2026 UORW session verified) |
 | Z3 checker | Open | 95 PASS / 2 FAIL, does not complete at CHAIN-02 (hangs); the 11 Q(√5) identities remain `:z3-pending` |
-| Embeddings | Open | `REFERENCE_COMPARE=FAIL` (5 of 16 candidates, single-coordinate sign flips) |
-| Coq CI | Open | Latest run 46130549751 FAILED — false positive: `LexleanLattice.v` line 21 is a header comment containing the word "Abort", matched by the workflow's unanchored grep |
+| Embeddings | Resolved | `REFERENCE_COMPARE=PASS` (0 of 16 candidates mismatch, 0 diff coords; golden reference v2, SHA-256 `bbd3f51f…`; independent Janet derivation 1870/1870) |
+| Coq CI | Fixed in workflow, CI re-run pending | The forbidden-term grep in `rocq_kernel_verification.yml` is anchored to line start; it no longer matches the `No Admitted, no admit, no Abort, no Axiom` header comments in `LexleanLattice.v` line 21 and four other files. Verified locally: grep exit 1 (no matches) over `proofs/formal/coq/`. The old unanchored grep matched 8 comment lines (the false positive in run 46130549751). CI has not re-run since the fix. |
 | Production chain computational ADMIT | Open | Does not computationally ADMIT (pre-existing step-6 digest mismatch `6dc6c486…` ≠ `ae8b797f…`); hash-chain verify passes |
 | Isabelle CANON-001/002/003, REF-001, REPLAY-001 | Unverified | Canonical half blocked on `decVal` unfolding; loop round-trips proved, composition not |
 | Grover success-probability bound | Conjecture | Labelled conjecture in Lean and Coq (needs real analysis, no Mathlib) |
@@ -1322,6 +1324,7 @@ Current status at remote main `df2b7078`. No blanket production claim is made: t
 | Migrated computational implementations | The Janet kernels (K1–K124), the Racket lattice, the LCF kernel, the OLSL lowering, the ledger | AGPL-3.0-only (root LICENSE + headers) |
 | Generated artifacts | `uorw-embeddings-out.pl`, `uc-trace-phi3.smt2`, the QASM circuits, the WASM module, DOT/SVG diagrams, `uorw/ledger/*` | Generated data; exempt from the header gate where applicable |
 | Imported mathematical corpora | `proofs/grh-compact/` (807 Lean files) | Apache 2.0, preserved as-is |
+| Imported library | `lean-formalization/lean2m2/` (UniversalWord, 201 Lean files) | Parr Source License — No AI Training v1.0, preserved as-is; its own `License` file stays intact |
 
 **Author attribution.** The repository is authored by AHMADALIPARR. The HolyC core in `vm-abi/` (in the sibling monorepo) and the HolyC mini-interpreter (K58, `kernels/symbolic/holyc-interp.janet`) are his code, written in HolyC, a programming language. The `uorw/ledger/*` generated data and the `proofs/grh-compact/` corpus are attributed to their respective sources as documented in Section 7 and above. No retired code is reintroduced to make historical documentation examples work.
 
@@ -1329,7 +1332,7 @@ Current status at remote main `df2b7078`. No blanket production claim is made: t
 
 ## 21. License and citation
 
-**License.** This repository is licensed under the GNU Affero General Public License v3.0 only. The canonical license text is at [LICENSE](LICENSE) (661 lines). Every file that can take one carries an AGPL-3.0-only header (`Copyright (C) 2026 AHMADALIPARR`, `SPDX-License-Identifier: AGPL-3.0-only`). The only exceptions are the preserved originals (no headers, exempt), the imported GRH corpus (Apache 2.0, preserved as-is), and generated data (`uorw/ledger/*`, exempt). No other license is named anywhere in the maintained tree.
+**License.** This repository is dual-licensed under the GNU Affero General Public License v3.0 only OR the Parr Source License — No AI Training, Version 1.0. The canonical AGPL-3.0-only text is at [LICENSE](LICENSE) (661 lines); the Parr license text is at [LICENSE-PARR](LICENSE-PARR) (110 lines). You may use, copy, modify, and redistribute the repository under either license. Every file that can take one carries an AGPL-3.0-only header (`Copyright (C) 2026 AHMADALIPARR`, `SPDX-License-Identifier: AGPL-3.0-only`). The only exceptions are the preserved originals (no headers, exempt), the imported GRH corpus (Apache 2.0, preserved as-is), the imported Lean2M2 library (`lean-formalization/lean2m2/`, Parr Source License, preserved as-is), and generated data (`uorw/ledger/*`, exempt).
 
 **Citation.** To cite this repository:
 

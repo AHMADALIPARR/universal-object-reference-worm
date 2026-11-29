@@ -4,3 +4,4 @@ import Skclisp.Basic
 import Skclisp.Machine
 import Skclisp.Mutation
 import Skclisp.Equivalence
+import Skclisp.WordDialectBridge

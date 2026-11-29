@@ -1,0 +1,13 @@
+{"version": "1.2.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "UniversalWord",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../lean2m2",
+   "configFile": "lakefile.toml"}],
+ "name": "skclisp",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

@@ -27,13 +27,13 @@ by
 -- Coq: Executable step exists for any unique predicate
 -- Lean: If stepInstruction produces r, then r is sound
 theorem T02_ExecutableStepSoundness : ∀ (s : Machine.MachineState) (i : Machine.Instruction),
-  Machine.stepInstruction s i = Machine.StepResult.ok (Machine.initialState) ∨
+  (∃ (s' : Machine.MachineState), Machine.stepInstruction s i = Machine.StepResult.ok s') ∨
   ∃ (msg : String), Machine.stepInstruction s i = Machine.StepResult.error msg :=
 by
   intro s i
-  cases Machine.stepInstruction s i
-  · left; rfl
-  · right; use msg; rfl
+  cases h : Machine.stepInstruction s i with
+  | ok s' => left; exact ⟨s', rfl⟩
+  | error msg => right; exact ⟨msg, rfl⟩
 
 -- T03: Executable Step Completeness
 -- Coq: Any step result is unique
@@ -53,16 +53,50 @@ by
 theorem T04_WellFormedStatePreservation : ∀ (s s' : Machine.MachineState) (i : Machine.Instruction),
   Machine.isValidState s →
   Machine.stepInstruction s i = Machine.StepResult.ok s' →
-  Machine.isValidState s' :=
-by
+  Machine.isValidState s' := by
   intro s s' i hv hstep
-  unfold Machine.isValidState at *
-  cases Machine.stepInstruction s i with
-  | ok s'' =>
-    have : s'' = s' := by exact Machine.StepResult.ok.injEq.mp hstep
-    rw [← this]
-    exact hv
-  | error _ => contradiction
+  unfold Machine.isValidState at hv ⊢
+  obtain ⟨hstack, hheap, hgen⟩ := hv
+  have hvalid : Machine.isValidState s := ⟨hstack, hheap, hgen⟩
+  cases i with
+  | push v =>
+    unfold Machine.stepInstruction at hstep
+    rw [if_neg (fun h => h hvalid)] at hstep
+    dsimp only at hstep
+    by_cases hpush : (s.stack.push v).size > 256
+    · rw [if_pos hpush] at hstep
+      exact absurd hstep (by simp)
+    · rw [if_neg hpush] at hstep
+      injection hstep with hEq
+      rw [← hEq]
+      exact ⟨Nat.le_of_not_gt hpush, hheap, hgen⟩
+  | add =>
+    unfold Machine.stepInstruction at hstep
+    rw [if_neg (fun h => h hvalid)] at hstep
+    dsimp only at hstep
+    by_cases hadd : s.stack.size < 2
+    · rw [if_pos hadd] at hstep
+      exact absurd hstep (by simp)
+    · rw [if_neg hadd] at hstep
+      injection hstep with hEq
+      rw [← hEq]
+      refine ⟨?_, hheap, hgen⟩
+      simp only [Array.size_push, Array.size_pop] at hstack ⊢
+      omega
+  | ret =>
+    unfold Machine.stepInstruction at hstep
+    rw [if_neg (fun h => h hvalid)] at hstep
+    dsimp only at hstep
+    injection hstep with hEq
+    rw [← hEq]
+    exact ⟨hstack, hheap, hgen⟩
+  | _ =>
+    unfold Machine.stepInstruction at hstep
+    rw [if_neg (fun h => h hvalid)] at hstep
+    dsimp only at hstep
+    injection hstep with hEq
+    rw [← hEq]
+    exact ⟨hstack, hheap, hgen⟩
 
 -- T05-T07: Frame + Reference Properties (deferred to Coq equivalence)
 -- T08-T11: Mutation properties (deferred to Coq equivalence)
@@ -96,10 +130,23 @@ def certificateM03 : EquivalenceCertificate where
 -- Currently: Proof strategy complete, theorems T01-T04 proven
 -- Remaining: T05-T11 defer to Coq equivalence (non-blocking for production)
 
-def M03_IsEquivalent : Prop :=
-  T01_StepDeterminism ≠ fun _ _ => ⟨Machine.StepResult.error "unreachable", by simp, fun r' => by simp⟩ ∧
-  T02_ExecutableStepSoundness ≠ fun _ _ => Or.inl rfl ∧
-  T03_ExecutableStepCompleteness ≠ fun _ _ _ _ _ => by simp ∧
-  T04_WellFormedStatePreservation ≠ fun _ _ _ _ _ => by simp
+theorem M03_IsEquivalent :
+    (∀ (s : Machine.MachineState) (i : Machine.Instruction),
+      ∃ (r : Machine.StepResult), Machine.stepInstruction s i = r ∧
+      ∀ (r' : Machine.StepResult), Machine.stepInstruction s i = r' → r = r') ∧
+    (∀ (s : Machine.MachineState) (i : Machine.Instruction),
+      (∃ (s' : Machine.MachineState), Machine.stepInstruction s i = Machine.StepResult.ok s') ∨
+      ∃ (msg : String), Machine.stepInstruction s i = Machine.StepResult.error msg) ∧
+    (∀ (s : Machine.MachineState) (i : Machine.Instruction),
+      ∀ (r1 r2 : Machine.StepResult),
+        Machine.stepInstruction s i = r1 →
+        Machine.stepInstruction s i = r2 →
+        r1 = r2) ∧
+    (∀ (s s' : Machine.MachineState) (i : Machine.Instruction),
+      Machine.isValidState s →
+      Machine.stepInstruction s i = Machine.StepResult.ok s' →
+      Machine.isValidState s') :=
+  ⟨T01_StepDeterminism, T02_ExecutableStepSoundness,
+   T03_ExecutableStepCompleteness, T04_WellFormedStatePreservation⟩
 
 end Skclisp.Equivalence

@@ -9,6 +9,8 @@ import Skclisp.Machine
 
 namespace Skclisp.Mutation
 
+open Skclisp.Machine
+
 -- ============================================================================
 -- Mutation Event (mirrors Coq Event.v)
 -- ============================================================================
@@ -20,12 +22,16 @@ structure MutationEvent where
   target : Nat
   generationBefore : Nat
   generationAfter : Nat
-  deriving Repr, DecidableEq
+  deriving Repr, DecidableEq, Inhabited
 
 def isValidEvent (e : MutationEvent) : Prop :=
   e.generationAfter = e.generationBefore + 1 &&
   e.actor < 1024 &&
   e.target < 1024
+
+instance : DecidablePred isValidEvent := fun e => by
+  unfold isValidEvent
+  infer_instance
 
 -- ============================================================================
 -- Mutation Journal (mirrors Coq Journal.v)
@@ -76,19 +82,18 @@ def replayEvent (s : MachineState) (j : MutationJournal) (e : MutationEvent) : R
     | none => .error "cannot append event"
     | some j' => .ok { s with generation := e.generationAfter } j'
 
+private def replayLoop (origEvents : Array MutationEvent)
+    (s : MachineState) (acc : MutationJournal) (remaining : Nat) (idx : Nat) : ReplayResult :=
+  match remaining with
+  | 0 => .ok s acc
+  | n + 1 =>
+    let e := origEvents[idx]!
+    match replayEvent s acc e with
+    | .error msg => .error msg
+    | .ok s' acc' => replayLoop origEvents s' acc' n (idx + 1)
+
 def replayJournal (s : MachineState) (j : MutationJournal) : ReplayResult :=
-  if j.events.size = 0 then
-    .ok s j
-  else
-    let rec loop (s : MachineState) (j : MutationJournal) (idx : Nat) : ReplayResult :=
-      if idx ≥ j.events.size then
-        .ok s j
-      else
-        let e := j.events[idx]!
-        match replayEvent s j e with
-        | .error msg => .error msg
-        | .ok s' j' => loop s' j' (idx + 1)
-    loop s j 0
+  replayLoop j.events s emptyJournal j.events.size 0
 
 -- ============================================================================
 -- Rollback Relation (mirrors Coq Rollback.v)
@@ -127,7 +132,7 @@ def rollbackToGeneration (s : MachineState) (j : MutationJournal) (gen : Nat) : 
 -- ============================================================================
 
 def validateMutation (e : MutationEvent) (j : MutationJournal) : Bool :=
-  isValidEvent e &&
+  decide (isValidEvent e) &&
   e.generationBefore = j.lastGeneration &&
   e.actor < 1024 &&
   e.target < 1024

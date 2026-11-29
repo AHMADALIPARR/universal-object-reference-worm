@@ -2,6 +2,10 @@ name = "skclisp"
 version = "0.1.0"
 defaultTargets = ["skclisp"]
 
+[[require]]
+name = "UniversalWord"
+path = "../lean2m2"
+
 [[lean_lib]]
 name = "Skclisp"
 

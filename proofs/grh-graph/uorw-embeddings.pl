@@ -1,6 +1,7 @@
 % Copyright (C) 2026 AHMADALIPARR
 % SPDX-License-Identifier: AGPL-3.0-only
 % UORW deterministic sparse embeddings, v1. ISO Prolog core.
+:- encoding(utf8).
 % No model, network, library modules, or external inference.
 % Embeddings are retrieval features, not mathematical proof.
 :- dynamic(ue_decl/4).

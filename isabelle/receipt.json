@@ -3,7 +3,7 @@
   "status": "ok",
   "toolchain": "Isabelle2026",
   "build_command": "isabelle build -d isabelle -j1 -o threads=1 -o parallel_proofs=0 UORW",
-  "built_at": "2026-11-28T10:58:45Z",
+  "built_at": "2026-11-29T19:04:44Z",
   "theories": [
     {"name": "UORW_Chain", "file": "isabelle/UORW_Chain.thy", "sha256": "22a7369e596b56aca5353e2196d7164e9ede21ecaa7cc690a23a94121c56c5cc"},
     {"name": "UORW_Quarantine", "file": "isabelle/UORW_Quarantine.thy", "sha256": "0740553dbd3cb96940af0c1109145ab48261ea184c8f1389f8116ce6ff085a57"},

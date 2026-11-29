@@ -27,7 +27,17 @@
 
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRATCH="/tmp/gate-negative-$$"
+# Scratch dir MUST NOT be /tmp: /tmp is a small tmpfs (512M) and the repo
+# copy alone is ~400M, so the gate's worktree checkout of the 999 originals
+# runs out of space there and the preservation check fails with
+# "cannot check out preserved/original-bridge" instead of detecting the
+# fault. Use a spacious location under $HOME, and point TMPDIR there too
+# so the gate's internal mktemp calls (refdir, worm_root) land on the
+# same filesystem instead of /tmp.
+SCRATCH_BASE="${HOME:-/tmp}/.cache"
+mkdir -p "$SCRATCH_BASE"
+export TMPDIR="$SCRATCH_BASE"
+SCRATCH="$SCRATCH_BASE/gate-negative-$$"
 PASS=0
 FAIL=0
 
