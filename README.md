@@ -28,9 +28,9 @@ A computational system that turns mathematical knowledge into checked, content-a
 | Composition | Relational synthesis (Prolog + Picat) | Trace identity composed; Hilbert–Pólya stays a conjecture |
 | Quantum Lemma Brain | Reversible QROM + Grover | 93 lemmas; 27 qubits; 18,426 gates, depth 9,921 |
 | Proof kernels | Lean 4, Coq/Rocq, Isabelle/HOL | 34 receipts; Isabelle 14 of 19 spec IDs proved |
-| Ledger | Content-addressed hash chain | 58 records, head `026efe99`; deterministic replay |
+| Ledger | Content-addressed hash chain | 63 records, head `5aae6ad2`; deterministic replay |
 
-**Status.** Isabelle UORW session green (build 9, exit 0, 1:53). Lean CI green. K1–K124 substrate 5,774 checks, 0 failures, freeze seal current (58 records, head `026efe99`). Open: Z3 checker, embedding sign (5/16 mismatch), Coq CI false positive. No blanket production claim. The full proof stack follows below.
+**Status.** Isabelle UORW session green (build 9, exit 0, 1:53). Lean CI green. K1–K124 substrate 5,774 checks, 0 failures, freeze seal current (63 records, head `5aae6ad2`). Full `./verify.sh` exit 0 (all 5 stages green). Embeddings resolved (`REFERENCE_COMPARE=PASS`). Open: Z3 checker. Coq CI false positive fixed in workflow, CI re-run pending. No blanket production claim. The full proof stack follows below.
 
 ```mermaid
 flowchart TB
@@ -45,7 +45,7 @@ flowchart TB
     LEAN["Lean 4.34.1<br/>proofs/formal/lean/<br/>7 files, 34 receipts"]
     COQ["Coq 8.18.0<br/>proofs/formal/coq/<br/>kernel-checked CRT"]
     ISA["Isabelle2026<br/>isabelle/<br/>UORW session, 14 spec IDs"]
-    LEDGER["UORW ledger<br/>uorw/ledger/<br/>58 records, head 026efe99"]
+    LEDGER["UORW ledger<br/>uorw/ledger/<br/>63 records, head 5aae6ad2"]
     OWL --> OLSL
     GRH --> OLSL
     OLSL --> KERNELS
@@ -97,7 +97,7 @@ The mathematical purpose is narrow and explicit: to decide, for each candidate p
 
 Symbolic computation and formal theorem proving play different roles here, and the architecture keeps them separate. Symbolic computation — the Janet kernels, the Racket lattice, the Prolog composition engine, the Picat search — explores, composes, and ranks. It produces candidate derivations, counterexamples, and measurements. Formal theorem proving — Lean, Coq, Isabelle — checks. A derivation that the symbolic side composes is a conjecture until a proof kernel accepts it and a receipt is written. The receipt is the only bridge between the two sides, and it carries the proposition, the proof artifact, the toolchain, the source digest, the axiom dependencies, and the kernel result. Nothing crosses without one.
 
-The K1–K124 substrate is the computational foundation: 124 numbered kernels, implemented in Janet, covering arithmetic, parsing, symbolic evaluation, relational logic, transformations, search, lowering, runtime semantics, and provenance. Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract. The substrate is frozen: 126 test files, 5,774 checks, 0 failures, sealed into the ledger (`audit/freeze-k1-k124.jdn`). The freeze is a snapshot, not a living claim — the seal file records 5,774 checks, 0 failures, sealed into the ledger (58 records, head `026efe99`).
+The K1–K124 substrate is the computational foundation: 124 numbered kernels, implemented in Janet, covering arithmetic, parsing, symbolic evaluation, relational logic, transformations, search, lowering, runtime semantics, and provenance. Each kernel carries a single-line mathematical invariant, recorded as a structured ISO Prolog contract. The substrate is frozen: 126 test files, 5,774 checks, 0 failures, sealed into the ledger (`audit/freeze-k1-k124.jdn`). The freeze is a snapshot, not a living claim — the seal file records 5,774 checks, 0 failures, sealed into the ledger (63 records, head `5aae6ad2`).
 
 Formal Concept Analysis organizes everything the system knows. Objects (lemmas, candidates, kernels) and attributes (invariant bits, evidence kinds, source repositories) form a formal context; Galois closure computes the concepts; NextClosure enumerates them in lectic order; the Hasse diagram gives the concept hierarchy. The lattice is not a visualization. It is the computational foundation of the invariant search: the Racket implementation is typed, so an inadmissible evidence state is unrepresentable, and a contradictory classification is routed to an uninhabited type rather than to a value.
 
@@ -115,14 +115,14 @@ This system is not an AGI, not a physical quantum computer, and not a universall
 
 ## 2. Repository metrics and evidence
 
-All counts are derived from remote main `df2b7078` (1,362 blobs). Historical freeze results are distinguished from current build results. Source presence is never counted as proof completion.
+All counts are derived from remote main `4fe1ad13` (1,653 blobs). Historical freeze results are distinguished from current build results. Source presence is never counted as proof completion.
 
 | Metric | Value | Source |
 |---|---|---|
-| Total tracked files (blobs) | 1,362 | remote main `df2b7078` |
+| Total tracked files (blobs) | 1,653 | remote main `4fe1ad13` |
 | Imported GRH corpus files | 807 | `proofs/grh-compact/` |
-| Maintained Janet source files | 269 | `.janet` files on main |
-| Lean source files | 820 | 807 GRH + 13 `lean-formalization/` |
+| Maintained Janet source files | 271 | `.janet` files on main |
+| Lean source files | 1,022 | 796 GRH + 201 `lean-formalization/lean2m2/` + 9 `lean-formalization/skclisp/` + 16 elsewhere |
 | Maintained kernel modules (K1–K124) | 124 | `kernels/` + `janet/` |
 | Test suites (freeze inventory) | 126 files | `audit/freeze-k1-k124.jdn` |
 | Assertion checks, freeze seal | 5,774, 0 failures | `audit/freeze-k1-k124.jdn` |
@@ -134,7 +134,7 @@ All counts are derived from remote main `df2b7078` (1,362 blobs). Historical fre
 | Alloy bounded counterexamples | 3 (QLB) | `proofs/formal/alloy/qlb-RESULTS.md` |
 | FCA objects / attributes / concepts / Hasse edges (QLB) | 93 / 19 / 43 / 93 | `audit/qlb-report.md` |
 | QROM table size / quantum registers | 93 rows / 27 qubits (addr 7 + data 19 + flag 1) | `qlb/` |
-| Ledger records / chain head | 58 / `026efe99…` | `uorw/ledger/`, verified true |
+| Ledger records / chain head | 63 / `5aae6ad2…` | `uorw/ledger/`, verified true |
 | Preserved original files | 999, byte-identical | branch `preserved/original-bridge` |
 
 The 999 preserved originals live on branch `preserved/original-bridge`, not in the active tree. The active tree holds the migrated Janet implementations, the formal artifacts, the imported GRH corpus, and the generated evidence. Section 20 gives the preservation inventory.
@@ -894,9 +894,9 @@ A receipt is verified by recomputing the blanked hash and comparing it to the st
 
 An existing receipt is not a newly reproduced proof. The following are recorded separately:
 
-- **Freeze seal (current).** `audit/freeze-k1-k124.jdn` records 5,774 checks, 0 failures, re-sealed after the convergence work (ledger 58 records, head `026efe99`). The freeze command (`janet main.janet freeze`) fails closed on the count mismatch, as designed.
+- **Freeze seal (current).** `audit/freeze-k1-k124.jdn` records 5,774 checks, 0 failures, re-sealed after the convergence work (ledger 63 records, head `5aae6ad2`). The freeze command (`janet main.janet freeze`) fails closed on the count mismatch, as designed.
 - **Coq four-file receipts (withdrawn).** The binding table's Coq "PROVED" column for `TheoremsFixed.v`, `SpectralOracle.v`, `ZMCandidates.v`, and `UORWMachine.v` is withdrawn: the files do not compile as written. Their 141 Qed-closed theorems are source-level only.
-- **Isabelle receipt (current).** `isabelle/receipt.json` is current for build 9 (df2b7078): all 8 per-theory SHA-256 values match the committed `.thy` files.
+- **Isabelle receipt (current).** `isabelle/receipt.json` is current for build 9 (4fe1ad13): all 8 per-theory SHA-256 values match the committed `.thy` files.
 - **Lean receipts (current).** All 27 Lean receipts verify against the current Lean sources (ok=34, bad=0 across Lean + Coq).
 
 ---
@@ -1004,7 +1004,7 @@ Let $P_i$ be the canonical payload bytes of record $i$ and $H_i$ its entry hash.
 $$P_i = \mathrm{SHA256}(\mathrm{canonical\_bytes}(\mathrm{payload}_i))$$
 $$H_i = \mathrm{SHA256}(\mathrm{envelope}(\mathrm{chain\_id}, i, \mathrm{opcode}_i, H_{i-1}, P_i))$$
 
-with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-256 over the canonical payload bytes. The entry hash $H_i$ is the SHA-256 over the 113-byte envelope. The chain head is $H_{57}$ for the 58-record production chain (`026efe99…`).
+with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-256 over the canonical payload bytes. The entry hash $H_i$ is the SHA-256 over the 113-byte envelope. The chain head is $H_{62}$ for the 63-record production chain (`5aae6ad2…`).
 
 ### 15.4 Genesis, append, continuity, checkpoint, resolution, replay
 
@@ -1012,13 +1012,13 @@ with $H_{-1} = 0^{256}$ (zeros at genesis). The payload digest $P_i$ is the SHA-
 
 **Append preservation.** An append is admitted exactly when its sequence is tip+1 and its `prev-hash` is the tip hash (`uorw/ledger.janet`, `append-record-if-new`). Duplicates are refused. Every `prev-hash` links to the previous entry hash; verification walks the chain and fails on the first broken link.
 
-**Predecessor continuity.** Verification checks, for every record, that `:prev-hash` equals the previous record's `:entry-hash`, starting from the zero hash at genesis. The production chain (58 records) verifies true.
+**Predecessor continuity.** Verification checks, for every record, that `:prev-hash` equals the previous record's `:entry-hash`, starting from the zero hash at genesis. The production chain (63 records) verifies true.
 
 **Checkpoint identity.** A `:checkpoint` record carries `:head` (the entry hash at checkpoint time), `:objects` (the object count), `:chain-id`, `:prev-run` (the previous run's checkpoint), `:state-digest`, and `:operation`. The freeze checkpoint (seq 53) carries `:head` = `6f239a5e…`, `:objects` 53, `:prev-run` `c9914e2d…`, `:state-digest` = the freeze SHA `ae8b797f…`, `:operation` `freeze-k1-k124`. Checkpoint files live in `uorw/ledger/checkpoints/`, named by their head hash.
 
 **Artifact resolution.** An `:artifact` record carries `:ref` (a reference), `:oid` (a `sha256:` content address), and `:bytes`. Resolution is by content address: the artifact is the bytes whose SHA-256 equals the `:oid`. The freeze artifact (seq 52) carries `:oid` `sha256:ae8b797f…` and `:bytes` 58782.
 
-**Deterministic reconstruction.** Replay (`uorw/replay.janet`) re-derives the chain from genesis and checks every predecessor digest; a replay that reproduces the committed head is identical. The production chain replays 58 records, identical, true. Hash-chain replay is record integrity, not re-execution: it does not re-run the computations. Computational replay (rebuilding the state from genesis in an empty workspace, `janet main.janet reconstruct`) is a separate, stronger check with its own obligations — it returns ADMIT or REJECT.
+**Deterministic reconstruction.** Replay (`uorw/replay.janet`) re-derives the chain from genesis and checks every predecessor digest; a replay that reproduces the committed head is identical. The production chain replays 63 records, identical, true. Hash-chain replay is record integrity, not re-execution: it does not re-run the computations. Computational replay (rebuilding the state from genesis in an empty workspace, `janet main.janet reconstruct`) is a separate, stronger check with its own obligations — it returns ADMIT or REJECT.
 
 ### 15.5 Canonical normalization rules
 
@@ -1030,7 +1030,7 @@ No SHA-256 injectivity is assumed, and artifact hashes alone do not prove semant
 
 ## 16. Repository navigation
 
-Every tracked file is accounted for by subsystem. Counts are from remote main `df2b7078` (1,362 blobs). The large imported GRH corpus is linked by inventory, not dumped file by file.
+Every tracked file is accounted for by subsystem. Counts are from remote main `4fe1ad13` (1,653 blobs). The large imported GRH corpus is linked by inventory, not dumped file by file.
 
 ```
 universal-object-reference-worm/
@@ -1051,50 +1051,52 @@ universal-object-reference-worm/
 ├── BUILD_SEQUENCE.md             # build sequence (additive)
 ├── ENGINE.md                     # engine documentation (additive)
 ├── SOVEREIGN_KNOWLEDGE_ENGINE.md # historical engine document (additive)
-├── audit/                        # 16 files: specs, bindings, catalog, freeze seal, QLB reports
+├── NOTICE.md                     # notices (additive)
+├── SECURITY.md                   # security policy (additive)
+├── audit/                        # 24 files: specs, bindings, catalog, freeze seal, QLB reports, embedding freeze
 ├── backend/                      # 8 files: Bifrost Lean policy (snap-os)
 ├── clojure/                      # 5 files: Lisp machine, resonance, Q(√5)
-├── coq/                          # 27 files: original Coq sources (Capability, Dump, Machine,
-│                                 #   Mutation, Proofs, World)
+├── coq/                          # 28 files: original Coq sources (Capability, Dump, Machine,
+│                                 #   Mutation, Proofs, World) + Qlam/LinearLemmas.v (102 lemmas)
 ├── dsssl-synthesis/              # 2 files: DSSSL input + Lean append certificate
 ├── funtan/                       # 4 files: deed-spec, language spec, lattice, test
 ├── graphs/                       # 22 files: 11 DOT + 11 SVG (dependency DAG, SCC, search, chain)
 ├── isabelle/                     # 15 files: UORW session (8 theories, receipt, build.sh)
 ├── janet/                        # 20 files: core Janet modules + tests (K1–K9)
-├── kernels/                      # 241 files: K1–K124 modules, tests, data, lowering
-├── lattice/                      # 12 files: Typed Racket lattice, ATS2, QLB table, tests
-├── lean-formalization/           # 13 files: original skclisp Lean sources
+├── kernels/                      # 244 files: K1–K124 modules, tests, data, lowering
+├── lattice/                      # 33 files: Typed Racket lattice, ATS2, QLB table, tests, LexLean lattice
+├── lean-formalization/           # 243 files: lean2m2/ (228, UniversalWord, Parr license) + skclisp/ (15, incl. WordDialectBridge wired into Skclisp.lean)
 ├── lisp/                         # 1 file: uor_lcf_kernel.lisp (LCF kernel)
 ├── olsl/                         # 18 files: OWL–LISP semantic lowering (Janet + Lisp + Clojure)
 ├── pli-formalization/            # 6 files: PL/I primitive-type formalization
-├── proofs/                       # 885 files: formal proofs, GRH corpus, GRH graph, receipts
-│   ├── formal/                   # 61 files: Lean (7), Coq (7 + 5 .aux), Alloy (2), receipts (35)
+├── proofs/                       # 895 files: formal proofs, GRH corpus, GRH graph, receipts
+│   ├── formal/                   # 69 files: Lean (7), Coq (7 + 5 .aux), Alloy (2), receipts (35)
 │   ├── grh-compact/              # 807 files: imported GRH Lean corpus (Apache 2.0)
-│   ├── grh-graph/                # 16 files: theorem graph, contracts, embeddings, composition
+│   ├── grh-graph/                # 18 files: theorem graph, contracts, embeddings, composition, forensic
 │   └── grh-oracle.owl            # GRH oracle ontology
 ├── qlb/                          # 7 files: QROM, oracle, Grover QASM, simulator, results
 ├── skclisp-formal/               # 9 files: skclisp formal artifacts + runtime Lisp
 ├── tests/                        # 2 files: gate negative test, pipeline replay test
-├── uorw/                         # 22 files: canonical ledger, C11 envelope, replay, payloads
+├── uorw/                         # 28 files: canonical ledger, C11 envelope, replay, payloads
 └── worm/                         # 9 files: worm chain (injected content, preserved, never executed)
 ```
 
 | Subsystem | Files | Contents |
 |---|---|---|
 | `proofs/grh-compact/` | 807 | Imported GRH Lean corpus (Apache 2.0, pinned `72fead10…`) |
-| `proofs/grh-graph/` | 16 | Theorem graph, contracts, embeddings, composition, reports |
+| `proofs/grh-graph/` | 18 | Theorem graph, contracts, embeddings, composition, reports, forensic |
 | `proofs/grh-oracle.owl` | 1 | GRH oracle ontology |
-| `kernels/` | 241 | K1–K124 modules and tests, `data/` (GRH + graph data), `lowering/` (OWL/WASM/Lean synthesis) |
-| `proofs/formal/` | 61 | Lean 7, Coq 7 (+ 5 `.aux`), Alloy 2, receipts 35, `lexlean-lattice.svg` |
-| `coq/` | 27 | Original Coq sources (not the checked kernel modules) |
-| `uorw/` | 22 | Ledger, canonical serialization, C11 envelope, replay, QLB payloads/demo chain |
+| `kernels/` | 244 | K1–K124 modules and tests, `data/` (GRH + graph data), `lowering/` (OWL/WASM/Lean synthesis) |
+| `proofs/formal/` | 69 | Lean 7, Coq 7 (+ 5 `.aux`), Alloy 2, receipts 35, `lexlean-lattice.svg` |
+| `coq/` | 28 | Original Coq sources (not the checked kernel modules) + `Qlam/LinearLemmas.v` (102 lemmas) |
+| `uorw/` | 28 | Ledger, canonical serialization, C11 envelope, replay, QLB payloads/demo chain |
 | `graphs/` | 22 | 11 DOT + 11 SVG from runtime state |
 | `janet/` | 20 | Core Janet modules (K1–K9) and their tests |
 | `olsl/` | 18 | OLSL lowering (Janet, Lisp IR, Clojure readers, WASM) |
-| `audit/` | 16 | Formal spec/bindings/catalog, freeze seal, QLB reports, inventories |
+| `audit/` | 24 | Formal spec/bindings/catalog, freeze seal, QLB reports, inventories, embedding freeze |
 | `isabelle/` | 15 | UORW session: 8 theories, `build.sh`, `receipt.json`, `LEAN_TO_ISABELLE.md` |
-| `lean-formalization/` | 13 | Original skclisp Lean sources (only `Basic.lean` compiles) |
-| `lattice/` | 12 | Typed Racket lattice, ATS2, QLB table, tests |
+| `lean-formalization/` | 243 | `lean2m2/` (228, UniversalWord, Parr license) + `skclisp/` (15, incl. WordDialectBridge wired into `Skclisp.lean`) |
+| `lattice/` | 33 | Typed Racket lattice, ATS2, QLB table, tests, LexLean lattice |
 | `worm/` | 9 | Worm chain (injected content, preserved, never executed) |
 | `skclisp-formal/` | 9 | skclisp formal artifacts, runtime Lisp, partition proof |
 | `backend/` | 8 | Bifrost Lean policy |
@@ -1106,7 +1108,7 @@ universal-object-reference-worm/
 | `tests/` | 2 | Gate negative test, pipeline replay test |
 | `dsssl-synthesis/` | 2 | DSSSL input, Lean append certificate |
 | `lisp/` | 1 | LCF kernel |
-| Root files | 16 | README, LICENSE, LICENSE-PARR, `.gitignore`, `.gitattributes`, `main.janet`, `build.sh`, `verify.sh`, `pipeline.janet`, `dot.janet`, `zeta-mirror.owl`, manifests, 3 additive docs |
+| Root files | 18 | README, LICENSE, LICENSE-PARR, `.gitignore`, `.gitattributes`, `main.janet`, `build.sh`, `verify.sh`, `pipeline.janet`, `dot.janet`, `zeta-mirror.owl`, manifests, NOTICE, SECURITY, 3 additive docs |
 
 ---
 
@@ -1276,7 +1278,7 @@ checks, 0 failures.
 
 ## 19. Verification status and research boundaries
 
-Current status at remote main `df2b7078`. No blanket production claim is made: the acceptance criteria are a green full `./verify.sh` run, a current freeze seal, and all delivered work verified and pushed. Those are not all met.
+Current status at remote main `4fe1ad13`. No blanket production claim is made: the acceptance criteria are a green full `./verify.sh` run, a current freeze seal, and all delivered work verified and pushed. Those are not all met.
 
 | Component | Status | Evidence |
 |---|---|---|
@@ -1288,11 +1290,11 @@ Current status at remote main `df2b7078`. No blanket production claim is made: t
 | Coq (3 checked modules) | Verified | All exit 0, zero axioms |
 | Isabelle UORW session (build 9) | Verified | Exit 0, 1:53; 14 of 19 spec IDs proved |
 | QLB | Verified | All parts measured; simulator 25/25; Lean/Coq exit 0 |
-| UORW ledger | Verified | 58 records, head `026efe99…`, verified true; replay identical true |
+| UORW ledger | Verified | 63 records, head `5aae6ad2…`, verified true; replay identical true |
 | OLSL lowering | Verified | 16/16 checks; integration 12/12; WASM read-back byte-identical |
 | GRH declaration index | Verified | 68/68 independent checks |
 | 34 formal receipts | Verified | ok=34, bad=0 |
-| Freeze seal | Sealed | Records 5,774 checks, 0 failures; ledger 58 records, head `026efe99…` |
+| Freeze seal | Sealed | Records 5,774 checks, 0 failures; ledger 63 records, head `5aae6ad2…` |
 | Full `./verify.sh` | Verified | Last full run finished exit=0 (all 5 stages green: Janet, structure gate, pipeline, negative gate 6/6, Isabelle2026 UORW session verified) |
 | Z3 checker | Open | 95 PASS / 2 FAIL, does not complete at CHAIN-02 (hangs); the 11 Q(√5) identities remain `:z3-pending` |
 | Embeddings | Resolved | `REFERENCE_COMPARE=PASS` (0 of 16 candidates mismatch, 0 diff coords; golden reference v2, SHA-256 `bbd3f51f…`; independent Janet derivation 1870/1870) |
