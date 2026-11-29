@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 SNAPKITTYWEST (Sovereign Kernel Project)
+# lean-m2 build and probe outputs
+build/
+results/
+lean-m2/build/
+
+# Lean / Lake (if a corpus is added)
+.lake/
+lake-packages/
+
+# Editors / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+# env
+.env
+.env.*
+*.pem
+
+# Python bytecode
+__pycache__/
+*.pyc

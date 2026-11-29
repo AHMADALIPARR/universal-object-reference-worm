@@ -1,0 +1,137 @@
+(*============================================================================
+  WORMCrypto.def – Definition Module
+
+  Write-Once / Read-Once (WORM) Encryption Primitive in pure Modula-2
+
+  Model:
+
+      SECRET
+        │
+        ▼
+   WORM ENCRYPT
+        │
+   ┌────┴────┐
+   │         │
+plaintext → CONSUMED
+   key → CONSUMED
+             │
+             ▼
+        WORM CIPHERTEXT
+             │
+             ▼
+          SEALED
+
+  Once Encrypt is called both the plaintext buffer and the key material
+  are cryptographically wiped. The resulting Ciphertext object is sealed:
+  it can be read (decrypted) under controlled conditions but never rewritten.
+  A second encryption attempt on the same object is impossible.
+
+  Compatible with classic Modula-2 (Wirth) and ISO Modula-2 dialects.
+  Educational stream cipher only – replace with AES/ChaCha20 for production.
+============================================================================*)
+
+DEFINITION MODULE WORMCrypto;
+
+IMPORT SYSTEM;
+
+(*------------------------------------------------------------
+  Basic types
+------------------------------------------------------------*)
+
+CONST
+  MaxPayloadLen = 4096;
+  MaxKeyLen     = 256;
+  MaxCipherLen  = MaxPayloadLen + 64;
+  MaxLabelLen   = 64;
+
+TYPE
+  Byte      = SYSTEM.CARD8;
+  ByteArray = ARRAY OF Byte;
+
+  PayloadIndex  = [0..MaxPayloadLen-1];
+  KeyIndex      = [0..MaxKeyLen-1];
+  CipherIndex   = [0..MaxCipherLen-1];
+
+  PayloadBuffer = ARRAY PayloadIndex OF Byte;
+  KeyBuffer     = ARRAY KeyIndex OF Byte;
+  CipherBuffer  = ARRAY CipherIndex OF Byte;
+
+  Ciphertext = POINTER TO CiphertextDesc;
+
+  WORMState = (Empty, Written, Encrypted, Sealed, Consumed, Destroyed);
+
+  WORMResult = (Ok,
+                AlreadyWritten,
+                AlreadyEncrypted,
+                AlreadySealed,
+                AlreadyConsumed,
+                InvalidState,
+                BufferTooSmall,
+                KeyTooShort,
+                IntegrityFail,
+                NotInitialized);
+
+(*------------------------------------------------------------
+  Lifecycle
+------------------------------------------------------------*)
+
+PROCEDURE Create  ()                  : Ciphertext;
+PROCEDURE Destroy (VAR c : Ciphertext);
+PROCEDURE GetState(c : Ciphertext)    : WORMState;
+
+(*------------------------------------------------------------
+  Write phase – once only
+------------------------------------------------------------*)
+
+PROCEDURE WritePlaintext(c    : Ciphertext;
+                          data : ARRAY OF Byte;
+                          len  : CARDINAL;
+                          VAR res : WORMResult);
+
+(*------------------------------------------------------------
+  Key supply – once only, while state = Written
+------------------------------------------------------------*)
+
+PROCEDURE SupplyKey(c      : Ciphertext;
+                    key    : ARRAY OF Byte;
+                    keyLen : CARDINAL;
+                    VAR res : WORMResult);
+
+(*------------------------------------------------------------
+  WORM ENCRYPT – consumes plaintext + key, seals ciphertext
+------------------------------------------------------------*)
+
+PROCEDURE Encrypt(c : Ciphertext; VAR res : WORMResult);
+
+(*------------------------------------------------------------
+  Single-use decrypt – after success state = Consumed
+------------------------------------------------------------*)
+
+PROCEDURE Decrypt(c      : Ciphertext;
+                  outBuf : ARRAY OF Byte;
+                  VAR outLen : CARDINAL;
+                  VAR res : WORMResult);
+
+(*------------------------------------------------------------
+  Inspection
+------------------------------------------------------------*)
+
+PROCEDURE IsSealed   (c : Ciphertext) : BOOLEAN;
+PROCEDURE IsConsumed (c : Ciphertext) : BOOLEAN;
+PROCEDURE CipherLength(c : Ciphertext) : CARDINAL;
+
+(*------------------------------------------------------------
+  Label support
+------------------------------------------------------------*)
+
+PROCEDURE SetLabel(c : Ciphertext; lab : ARRAY OF CHAR; labLen : CARDINAL);
+PROCEDURE GetLabel(c : Ciphertext; VAR lab : ARRAY OF CHAR; labLen : CARDINAL);
+
+(*------------------------------------------------------------
+  Utility exports
+------------------------------------------------------------*)
+
+PROCEDURE SecureZero    (VAR buf : ARRAY OF Byte; len : CARDINAL);
+PROCEDURE SecureZeroChar(VAR buf : ARRAY OF CHAR; len : CARDINAL);
+
+END WORMCrypto.

@@ -123,6 +123,7 @@ All counts are derived from remote main `4fe1ad13` (1,653 blobs). Historical fre
 | Imported GRH corpus files | 807 | `proofs/grh-compact/` |
 | Maintained Janet source files | 271 | `.janet` files on main |
 | Lean source files | 1,022 | 796 GRH + 201 `lean-formalization/lean2m2/` + 9 `lean-formalization/skclisp/` + 16 elsewhere |
+| Modula-2 source files | 57 | 29 `.mod` + 24 `.def` (`m2-workstation/`) + 2 `.mod` + 1 `.def` + 1 `.jov` (`worm-modula2/`) |
 | Maintained kernel modules (K1–K124) | 124 | `kernels/` + `janet/` |
 | Test suites (freeze inventory) | 126 files | `audit/freeze-k1-k124.jdn` |
 | Assertion checks, freeze seal | 5,774, 0 failures | `audit/freeze-k1-k124.jdn` |
@@ -1067,6 +1068,7 @@ universal-object-reference-worm/
 ├── lattice/                      # 33 files: Typed Racket lattice, ATS2, QLB table, tests, LexLean lattice
 ├── lean-formalization/           # 243 files: lean2m2/ (228, UniversalWord, Parr license) + skclisp/ (15, incl. WordDialectBridge wired into Skclisp.lean)
 ├── lisp/                         # 1 file: uor_lcf_kernel.lisp (LCF kernel)
+├── m2-workstation/               # 115 files: Lean 4 → Modula-2 pipeline (m2lib 390 procs, MathIR v20, AGPL)
 ├── olsl/                         # 18 files: OWL–LISP semantic lowering (Janet + Lisp + Clojure)
 ├── pli-formalization/            # 6 files: PL/I primitive-type formalization
 ├── proofs/                       # 895 files: formal proofs, GRH corpus, GRH graph, receipts
@@ -1078,7 +1080,8 @@ universal-object-reference-worm/
 ├── skclisp-formal/               # 9 files: skclisp formal artifacts + runtime Lisp
 ├── tests/                        # 2 files: gate negative test, pipeline replay test
 ├── uorw/                         # 28 files: canonical ledger, C11 envelope, replay, payloads
-└── worm/                         # 9 files: worm chain (injected content, preserved, never executed)
+├── worm/                         # 9 files: worm chain (injected content, preserved, never executed)
+└── worm-modula2/                 # 6 files: WORM crypto (Modula-2 + JOVIAL, FSL-1.1)
 ```
 
 | Subsystem | Files | Contents |
@@ -1096,12 +1099,14 @@ universal-object-reference-worm/
 | `audit/` | 24 | Formal spec/bindings/catalog, freeze seal, QLB reports, inventories, embedding freeze |
 | `isabelle/` | 15 | UORW session: 8 theories, `build.sh`, `receipt.json`, `LEAN_TO_ISABELLE.md` |
 | `lean-formalization/` | 243 | `lean2m2/` (228, UniversalWord, Parr license) + `skclisp/` (15, incl. WordDialectBridge wired into `Skclisp.lean`) |
+| `m2-workstation/` | 115 | Lean 4 → Modula-2 pipeline: `lean-m2/m2lib/` (390 procs, 14 modules, incl. ModArith `Crt`), MathIR v20 generator, tools, corpus lock |
 | `lattice/` | 33 | Typed Racket lattice, ATS2, QLB table, tests, LexLean lattice |
 | `worm/` | 9 | Worm chain (injected content, preserved, never executed) |
 | `skclisp-formal/` | 9 | skclisp formal artifacts, runtime Lisp, partition proof |
 | `backend/` | 8 | Bifrost Lean policy |
 | `qlb/` | 7 | QROM/oracle/Grover QASM, generator, simulator, results |
 | `pli-formalization/` | 6 | PL/I primitive-type formalization |
+| `worm-modula2/` | 6 | WORM crypto: `src/WORMCrypto.def/.mod` + `WORMDemo.mod` (Modula-2), `jovial/WORMJOV.jov` (JOVIAL J73/J3); FSL-1.1 |
 | `clojure/` | 5 | Lisp machine, resonance (TRS over Q(√5)), Q(√5) symbolic + Z3 |
 | `funtan/` | 4 | Deed-spec, language spec, lattice, test |
 | `.github/` | 3 | Lean + Coq CI workflows, repo config |
@@ -1318,7 +1323,7 @@ Current status at remote main `4fe1ad13`. No blanket production claim is made: t
 
 **The 999-file preservation inventory.** The original bridge repository (999 files) is preserved byte-identical on branch `preserved/original-bridge` (at `50bd20f`), with a path manifest (`original-manifest.txt`) and a SHA-256 manifest (`original-hashes.txt`) at the repository root. Preservation is verified by hash: 999/999 present, 999/999 SHA-256 match, 0 missing, 0 mismatches. The active tree need not contain all 999 files; the branch is the recovery source. Never edit a manifest-listed original in place — repairs go to new files with provenance. Suspected malicious files are preserved without running them.
 
-**Four provenances.** Every file in the tree is one of:
+**Six provenances.** Every file in the tree is one of:
 
 | Provenance | Description | License |
 |---|---|---|
@@ -1327,6 +1332,8 @@ Current status at remote main `4fe1ad13`. No blanket production claim is made: t
 | Generated artifacts | `uorw-embeddings-out.pl`, `uc-trace-phi3.smt2`, the QASM circuits, the WASM module, DOT/SVG diagrams, `uorw/ledger/*` | Generated data; exempt from the header gate where applicable |
 | Imported mathematical corpora | `proofs/grh-compact/` (807 Lean files) | Apache 2.0, preserved as-is |
 | Imported library | `lean-formalization/lean2m2/` (UniversalWord, 201 Lean files) | Parr Source License — No AI Training v1.0, preserved as-is; its own `License` file stays intact |
+| Imported library | `m2-workstation/` (Lean 4 → Modula-2 pipeline, 115 files: m2lib 390 procs + MathIR v20 + tools) | AGPL-3.0-only, preserved as-is; its own `LICENSE` stays intact; `Crt` in `ModArith` (non-coprime moduli) matches the UORW CRT kernel (`kernels/arithmetic/crt.janet`, moduli 977·983·991·997) |
+| Imported library | `worm-modula2/` (WORM crypto, 6 files: Modula-2 + JOVIAL) | Functional Source License v1.1 (FSL-1.1), preserved as-is; its own `LICENSE` stays intact; exempt from the AGPL header gate |
 
 **Author attribution.** The repository is authored by AHMADALIPARR. The HolyC core in `vm-abi/` (in the sibling monorepo) and the HolyC mini-interpreter (K58, `kernels/symbolic/holyc-interp.janet`) are his code, written in HolyC, a programming language. The `uorw/ledger/*` generated data and the `proofs/grh-compact/` corpus are attributed to their respective sources as documented in Section 7 and above. No retired code is reintroduced to make historical documentation examples work.
 
@@ -1334,7 +1341,7 @@ Current status at remote main `4fe1ad13`. No blanket production claim is made: t
 
 ## 21. License and citation
 
-**License.** This repository is dual-licensed under the GNU Affero General Public License v3.0 only OR the Parr Source License — No AI Training, Version 1.0. The canonical AGPL-3.0-only text is at [LICENSE](LICENSE) (661 lines); the Parr license text is at [LICENSE-PARR](LICENSE-PARR) (110 lines). You may use, copy, modify, and redistribute the repository under either license. Every file that can take one carries an AGPL-3.0-only header (`Copyright (C) 2026 AHMADALIPARR`, `SPDX-License-Identifier: AGPL-3.0-only`). The only exceptions are the preserved originals (no headers, exempt), the imported GRH corpus (Apache 2.0, preserved as-is), the imported Lean2M2 library (`lean-formalization/lean2m2/`, Parr Source License, preserved as-is), and generated data (`uorw/ledger/*`, exempt).
+**License.** This repository is dual-licensed under the GNU Affero General Public License v3.0 only OR the Parr Source License — No AI Training, Version 1.0. The canonical AGPL-3.0-only text is at [LICENSE](LICENSE) (661 lines); the Parr license text is at [LICENSE-PARR](LICENSE-PARR) (110 lines). You may use, copy, modify, and redistribute the repository under either license. Every file that can take one carries an AGPL-3.0-only header (`Copyright (C) 2026 AHMADALIPARR`, `SPDX-License-Identifier: AGPL-3.0-only`). The only exceptions are the preserved originals (no headers, exempt), the imported GRH corpus (Apache 2.0, preserved as-is), the imported Lean2M2 library (`lean-formalization/lean2m2/`, Parr Source License, preserved as-is), the imported worm-modula2 library (`worm-modula2/`, Functional Source License v1.1, preserved as-is; its files carry no AGPL header by design), and generated data (`uorw/ledger/*`, exempt).
 
 **Citation.** To cite this repository:
 
