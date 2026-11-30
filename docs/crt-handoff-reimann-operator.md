@@ -67,19 +67,39 @@ Proved in Lean (`GeneralCRT.lean`, all by `decide` unless noted):
 The `decide` facts depend on NO axioms. `zm02_idem_canonical_0` depends
 on propext, Classical.choice, Quot.sound.
 
-NOT proved anywhere (open work): the general (arbitrary-n) idempotent
-algebra, and the operator properties `P_i` idempotence / orthogonality /
-identity / selection (CRT-M2-013/014). Those are runtime-tested only
-(4706 Modula-2 tests). Do not treat them as proved.
+Proved in Lean in general form (arbitrary finite pairwise-coprime
+families, `1 < m_i`), v1.1.0 Gate 4:
+- `crtIdem` (defined via `Classical.choose` of `crt_list` on the
+  Kronecker-delta residues) + `crtIdem_spec` (bound + delta residues).
+- `crtIdem_idempotent`: `e_i^2 % M = e_i`.
+- `crtIdem_orthogonal`: `e_i*e_j % M = 0` for `i ≠ j`.
+- `crtIdem_partition`: `(Σ e_i) % M = 1` (nonempty modulus list; false
+  for the empty list, where the product is 1 and the sum is 0).
+- `crt_reconstruct_via_idem`: `(Σ r_k*e_k) % M = x` for `x < M` with
+  residues `r_k`.
+All depend on propext, Classical.choice, Quot.sound; no sorryAx.
 
-## 3. Operator properties (runtime-tested only)
+Still open: the explicit-formula bridge — the backend computes
+`e_i = M_i * u_i % M` from partial products, and that value is not
+proved equal to `crtIdem` (implementation refinement, see §7).
 
-`P_i(x) = e_i * x mod M`. Verified at runtime by the Modula-2 backend
-(`CRToperators`): `CheckOperatorIdempotence`, `CheckOperatorOrthogonality`,
+## 3. Operator properties (proved in Lean, general form)
+
+`P_i(x) = e_i * x mod M`, as `GeneralCRT.crtOp`. Proved in Lean
+(v1.1.0 Gate 4), arbitrary finite pairwise-coprime families:
+- `crtOp_residue`: `P_i(x) % m_j = (δ_ij * (x % m_j)) % m_j`.
+- `crtOp_idempotent`: `P_i(P_i(x)) = P_i(x)`.
+- `crtOp_orthogonal`: `P_i(P_j(x)) = 0` for `i ≠ j`.
+- `crtOp_identity`: `Σ_k P_k(x) % M = x % M`.
+- `crtOp_selection`: `P_i(x) = ((x % m_i) * e_i) % M`.
+All depend on propext, Classical.choice, Quot.sound; no sorryAx.
+Runtime evidence stands: the Modula-2 backend (`CRToperators`)
+`CheckOperatorIdempotence`, `CheckOperatorOrthogonality`,
 `CheckOperatorIdentity`, `CheckOperatorSelection`,
 `CheckOperatorProperties` — 4706 tests, 0 failures, incl. 1155
-exhaustive operator checks on moduli `[3, 5, 7, 11]`. No kernel proves
-these. The receiving repository must not cite them as theorems.
+exhaustive operator checks on moduli `[3, 5, 7, 11]`. The backend
+procedures are not formally tied to `crtOp` (implementation
+refinement open, see §7).
 
 ## 4. ZM-02 certificates
 
@@ -115,18 +135,23 @@ these. The receiving repository must not cite them as theorems.
 
 ## 6. Evidence manifest (artifact hashes)
 
-Hashes below are SHA-256 of the files as pushed in commit
-`8de8d2d93604e14161e1bfd97030c77d1933709d` (verified byte-identical
-against the remote tree).
+Hashes below are SHA-256 of the files in the working tree. The
+`WordRefinement.lean`, `UORW_CRT.thy`, and `crt-refinement.md` hashes
+are those pushed in commit `8de8d2d93604e14161e1bfd97030c77d1933709d`
+(verified byte-identical against the remote tree). `GeneralCRT.lean`,
+`GeneralCRT.v`, and `formal-catalog.md` changed after that push (the
+Coq CI fix and the v1.1.0 Gate 4 general idempotent/operator algebra);
+their hashes here are the current working-tree values, pending the
+next push.
 
 | Artifact | SHA-256 |
 |---|---|
-| `proofs/formal/lean/GeneralCRT.lean` | `ffe9e9d85afbd4e8ab076c112b4170318491ea2c89a8ac363f5ea36b9dcf98a8` |
+| `proofs/formal/lean/GeneralCRT.lean` | `a9cd11677df964d4cae11d8762e5c24c1df82e04ec2ebd16aa0ba768f3e36c23` |
 | `proofs/formal/lean/WordRefinement.lean` | `8a64ecc1b96f7b6f5ae9a925ab001c555083cfff56df48c439f41bec02513ebf` |
 | `isabelle/UORW_CRT.thy` | `18a22f8c0ca20faa7648ba5a7c68894f85aecd9fc832911e5ac46c69ec9a1d15` |
-| `proofs/formal/coq/GeneralCRT.v` | `b678da550a3e069d9e8b0df82e8034a8501a8f13724b3b1b3c615a71282605dc` |
+| `proofs/formal/coq/GeneralCRT.v` | `35b2259d4f4bea328b0255a2269900b459d12bb6b27bba6362e3c8ab40f18c70` |
 | `audit/crt-refinement.md` | `ce872abad26da7f98489aec2a0f77f9ae3b6dd5d61f698200ddd040905b02211` |
-| `audit/formal-catalog.md` | `e6ac11964ff2c200ec9e9e2a82ea98549dff1909967c7c5a7aede0b99d335e65` |
+| `audit/formal-catalog.md` | `6f98651cd1b583cd210174552167724370cd3e7cebd60c6f0c1291192ce8c958` |
 
 Kernel verification results (observed):
 - Lean: `GeneralCRT.lean` compiles with plain `lean` (v4.34.1), exit 0.
@@ -134,7 +159,9 @@ Kernel verification results (observed):
   anywhere; `bezout`/`crt_two` depend on propext/Quot.sound;
   `crt_two_unique`/`crt_list`/`crt_list_unique`/`zm02_crt_*` on
   propext/Classical.choice/Quot.sound; the `decide` idempotent facts
-  depend on no axioms.
+  depend on no axioms; the general idempotent theorems
+  (`crtIdem_*`, `crt_reconstruct_via_idem`) and operator theorems
+  (`crtOp_*`) on propext/Classical.choice/Quot.sound.
 - Isabelle: full UORW session build exit 0 (`./isabelle/build.sh`),
   receipt `isabelle/receipt.json` includes `UORW_CRT` and theorems
   `crt_two` (CRT-M2-001), `crt_two_unique` (CRT-M2-002),

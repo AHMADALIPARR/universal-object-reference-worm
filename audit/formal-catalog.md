@@ -940,61 +940,81 @@ and the kernel-check engineer's Coq 8.18.0 run producing
     Proposition: for pairwise-coprime moduli with product M, the
     idempotents `e_i = M_i * u_i mod M` exist (u_i the inverse of the
     partial product mod m_i).
-    Domain: ZM-02 concrete instance (Lean); general construction open.
+    Domain: arbitrary finite families (Lean, general construction).
     Preconditions: pairwise coprime, `1 < m_i`.
-    Artifact: Lean `zm02_idem_canonical_0` (derives `e_0` from
-    `crt_list_unique`); the values are `decide`-checked in
-    `zm02_idem_select`. Kernel: Lean exit 0; `zm02_idem_canonical_0`
-    axioms propext/Classical.choice/Quot.sound.
-    Dependencies: `crt_list_unique`.
-    Remaining assumption: no general (arbitrary-n) idempotent-existence
-    theorem; the backend's `Idempotents` procedure is runtime-tested.
-    Status: CONCRETE_INSTANCE_PROVED.
+    Artifact: Lean `GeneralCRT.crtIdem` (defined via `Classical.choose`
+    of `crt_list` on the Kronecker-delta residues) + `crtIdem_spec`
+    (bound + delta residues); ZM-02 instance `zm02_idem_canonical_0`
+    (derives `e_0` from `crt_list_unique`). Kernel: Lean exit 0;
+    axioms propext/Classical.choice/Quot.sound, no sorryAx.
+    Dependencies: `crt_list`, `crt_list_unique`.
+    Remaining assumption: the backend's `Idempotents` procedure is
+    runtime-tested, not formally tied to `crtIdem`; the explicit formula
+    `e_i = M_i * u_i % M` as computed by the backend is not proved
+    equal to `crtIdem` (implementation refinement open).
+    Status: GENERAL_THEOREM_PROVED.
   - CRT-M2-011 Idempotence + orthogonality.
     Proposition: `e_i^2 % M = e_i` and `e_i * e_j % M = 0` for `i /= j`.
-    Domain: ZM-02 concrete instance. Preconditions: ZM-02 moduli.
-    Artifact: Lean `zm02_idem_idempotent_0..3`,
-    `zm02_idem_orthogonal_01/02/03/12/13/23` (all by `decide`).
-    Kernel: Lean exit 0; these depend on NO axioms.
-    Dependencies: none (pure computation).
-    Remaining assumption: general (arbitrary-n) idempotence/orthogonality
-    not proved; backend `CheckIdempotence`/`CheckOrthogonality`
-    runtime-tested.
-    Status: CONCRETE_INSTANCE_PROVED.
+    Domain: arbitrary finite families (Lean, general form).
+    Preconditions: pairwise coprime, `1 < m_i`.
+    Artifact: Lean `GeneralCRT.crtIdem_idempotent`,
+    `crtIdem_orthogonal` (via `crt_eq_of_residues`); ZM-02 instances
+    `zm02_idem_idempotent_0..3`, `zm02_idem_orthogonal_01/02/03/12/13/23`
+    (all by `decide`, no axioms). Kernel: Lean exit 0; the general
+    theorems depend on propext/Classical.choice/Quot.sound, no sorryAx.
+    Dependencies: `crtIdem_spec`, `crt_eq_of_residues`.
+    Remaining assumption: backend `CheckIdempotence` /
+    `CheckOrthogonality` runtime-tested, not formally tied to the
+    theorems.
+    Status: GENERAL_THEOREM_PROVED.
   - CRT-M2-012 Partition of unity + component selection.
     Proposition: `(Σ e_i) % M = 1` and `e_i % m_j = δ_ij`.
-    Domain: ZM-02 concrete instance. Preconditions: ZM-02 moduli.
-    Artifact: Lean `zm02_idem_partition`, `zm02_idem_select`,
-    `zm02_idem_reconstruct` (all by `decide`). Kernel: Lean exit 0;
-    these depend on NO axioms.
-    Dependencies: none (pure computation).
-    Remaining assumption: general version not proved; backend
-    `CheckPartitionOfUnity`/`CheckComponentSelection`/
-    `ReconstructViaIdempotents` runtime-tested.
-    Status: CONCRETE_INSTANCE_PROVED.
+    Domain: arbitrary finite families (Lean, general form; partition
+    requires a nonempty modulus list — for the empty list the product
+    is 1 and the sum is 0, so the statement is false there).
+    Preconditions: pairwise coprime, `1 < m_i`.
+    Artifact: Lean `GeneralCRT.crtIdem_partition`,
+    `crt_reconstruct_via_idem` (via `crt_eq_of_residues` +
+    `range_sum_mod_delta`); ZM-02 instances `zm02_idem_partition`,
+    `zm02_idem_select`, `zm02_idem_reconstruct` (all by `decide`, no
+    axioms). Kernel: Lean exit 0; the general theorems depend on
+    propext/Classical.choice/Quot.sound, no sorryAx.
+    Dependencies: `crtIdem_spec`, `crt_eq_of_residues`,
+    `range_sum_mod_delta`.
+    Remaining assumption: backend `CheckPartitionOfUnity` /
+    `CheckComponentSelection` / `ReconstructViaIdempotents`
+    runtime-tested, not formally tied to the theorems.
+    Status: GENERAL_THEOREM_PROVED.
   - CRT-M2-013 Operator idempotence + orthogonality.
     Proposition: `P_i(P_i(x)) = P_i(x)` and `P_i(P_j(x)) = 0` for `i /= j`,
     where `P_i(x) = e_i * x mod M`.
-    Domain: ZM-02 + exhaustive small-modulus [3,5,7,11] (runtime).
-    Preconditions: ZM-02 moduli (or [3,5,7,11] for the exhaustive check).
-    Artifact: NONE in any kernel — the operator properties are not
-    formalized in Lean, Isabelle, or Coq. Evidence is runtime only:
-    `CheckOperatorIdempotence` / `CheckOperatorOrthogonality` (4706
-    tests, incl. 1155 exhaustive operator checks on [3,5,7,11]).
-    Kernel: none. Dependencies: CRT-M2-011 (the idempotent algebra,
-    which would imply the operator properties).
-    Remaining assumption: formalizing `P_i` as Lean theorems is open work.
-    Status: RUNTIME_TESTED.
+    Domain: arbitrary finite families (Lean, general form).
+    Preconditions: pairwise coprime, `1 < m_i`.
+    Artifact: Lean `GeneralCRT.crtOp` (def), `crtOp_residue`,
+    `crtOp_idempotent`, `crtOp_orthogonal` (via `crt_eq_of_residues`).
+    Runtime evidence stands: `CheckOperatorIdempotence` /
+    `CheckOperatorOrthogonality` (4706 tests, incl. 1155 exhaustive
+    operator checks on [3,5,7,11]). Kernel: Lean exit 0; the theorems
+    depend on propext/Classical.choice/Quot.sound, no sorryAx.
+    Dependencies: CRT-M2-011 (`crtIdem_spec`, `crt_eq_of_residues`).
+    Remaining assumption: backend `CRToperators` runtime-tested, not
+    formally tied to `crtOp` (implementation refinement open).
+    Status: GENERAL_THEOREM_PROVED.
   - CRT-M2-014 Operator identity + selection.
     Proposition: `Σ P_i(x) = x mod M` and `P_i(x) = (x mod m_i) * e_i
     mod M`.
-    Domain: as CRT-M2-013. Preconditions: as CRT-M2-013.
-    Artifact: NONE in any kernel. Evidence is runtime only:
-    `CheckOperatorIdentity` / `CheckOperatorSelection` /
-    `CheckOperatorProperties` (4706 tests).
-    Kernel: none. Dependencies: CRT-M2-012.
-    Remaining assumption: formalizing `P_i` as Lean theorems is open work.
-    Status: RUNTIME_TESTED.
+    Domain: arbitrary finite families (Lean, general form).
+    Preconditions: pairwise coprime, `1 < m_i`.
+    Artifact: Lean `GeneralCRT.crtOp_identity`, `crtOp_selection`
+    (via `crt_eq_of_residues` + `range_sum_mod_delta`). Runtime
+    evidence stands: `CheckOperatorIdentity` / `CheckOperatorSelection`
+    / `CheckOperatorProperties` (4706 tests). Kernel: Lean exit 0; the
+    theorems depend on propext/Classical.choice/Quot.sound, no sorryAx.
+    Dependencies: CRT-M2-012 (`crtIdem_spec`, `crt_eq_of_residues`,
+    `range_sum_mod_delta`).
+    Remaining assumption: backend `CRToperators` runtime-tested, not
+    formally tied to `crtOp` (implementation refinement open).
+    Status: GENERAL_THEOREM_PROVED.
 
   Coq note (2026-11-29): `proofs/formal/coq/GeneralCRT.v` (bezout_one_Z,
   crt_witness_eq_Z, crt_witness_eq2_Z, crt_two_Z, crt_two_unique_Z,
@@ -1005,4 +1025,21 @@ and the kernel-check engineer's Coq 8.18.0 run producing
   workflow (`.github/workflows/rocq_kernel_verification.yml`) now compiles
   both `KernelCheckNew.v` and `GeneralCRT.v` and fails the run if either
   fails. Do not mark any Coq entry proved until CI reports exit 0.
+
+  Coq CI result, first run (2026-11-29): CI run 46323356458 (job
+  coq-verify, on Phase III commit 8de8d2d9) completed FAILURE. The only
+  error was `GeneralCRT.v`, line 45: `destruct (Zis_gcd_bezout ...)`
+  used an existential pattern `[u [v Huv]]` on the inductive `Bezout`
+  (single constructor, 3 args); `KernelCheckNew.v` compiled fine.
+  Local fix (unpushed): coqc 8.18.0 installed on this host; the file
+  was repaired (Bezout pattern, missing `Lia` import, `Zmult_lt_0_compat`,
+  `Zminus_mod`, Gauss-based divisibility chain, `mod_mod_mul_left` /
+  `mod_mod_mul_right` nested-mod helpers, `crt_goals` Ltac for the mod
+  bounds) and now compiles locally exit 0; `KernelCheckNew.v` also
+  compiles exit 0; the workflow's forbidden-term grep is clean; `Print
+  Assumptions` on all six theorems reports "Closed under the global
+  context" (no axioms, no sorryAx). New SHA-256:
+  `35b2259d4f4bea328b0255a2269900b459d12bb6b27bba6362e3c8ab40f18c70`.
+  The Coq entries above stay pending CI until a CI run on the fixed file
+  reports exit 0.
 

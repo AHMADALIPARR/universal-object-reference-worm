@@ -31,10 +31,22 @@ What is proved here (all in @{typ int}, residues as integers):
     @{text "[0, m1 * m2)"} agreeing on both residues are equal.
   \<^item> zm02_crt_two: the ZM-02 congruences for the value 1111111110, by
     kernel evaluation: 1111111110 mod 977 = 274, mod 983 = 652,
-    mod 991 = 919, mod 997 = 472. The 4-modulus uniqueness (that
-    1111111110 is the ONLY value in [0, 948892238557) with those residues)
-    is proved in Lean (crt_list_unique in GeneralCRT.lean); the Isabelle
-    4-modulus uniqueness chain is open work.
+    mod 991 = 919, mod 997 = 472.
+  \<^item> prod_list_pos_int: the product of a list of positive integers
+    is positive (list induction; used by the n-ary CRT).
+  \<^item> crt_fun: n-ary CRT existence for an arbitrary finite family of
+    pairwise-coprime moduli, residues given as a function
+    @{text "f : nat \<Rightarrow> int"} (list induction, one modulus at a time
+    via @{text crt_two}; the function form avoids a list case-split on
+    the residues). This closes the general CRT existence obligation
+    CRT-M2-003 in the Isabelle kernel, and instantiates ZM-02.
+  \<^item> crt_list: n-ary CRT existence with residues as a list
+    (corollary of @{text crt_fun} with @{text "f := \<lambda>i. rs!i"}).
+    The n-ary uniqueness (CRT-M2-004 in the Isabelle kernel) is open
+    work: it needs the same induction combining @{text crt_two_unique}
+    at each step. The 4-modulus uniqueness (that 1111111110 is the ONLY
+    value in [0, 948892238557) with those residues) is proved in Lean
+    (crt_list_unique in GeneralCRT.lean).
 \<close>
 
 lemma bezout_one:
@@ -188,5 +200,171 @@ lemma zm02_crt_two:
   shows "1111111110 mod (977::int) = 274 \<and> 1111111110 mod (983::int) = 652
      \<and> 1111111110 mod (991::int) = 919 \<and> 1111111110 mod (997::int) = 472"
   by simp
+
+(* ---------------------------------------------------------------------------
+   N-ary CRT (Gate 4, v1.1.0). Proved from scratch in Main only, by list
+   induction, combining one modulus at a time with `crt_two`.
+   Key design: residues are a FUNCTION f : nat \<Rightarrow> int, not a list, so
+   the recursion needs NO list case-split (the tail is f \<circ> Suc).
+   Hypotheses are an implication in `shows`, stripped with `intro impI`,
+   each premise bound by a separate `assume h: "prop"`. Equation facts
+   are used via `using ... by simp` (antecedent form), never as
+   `simp add:` rewrite rules (simp orients `length rs = ...` the wrong
+   way). `cases` only on a fresh nat variable.
+   --------------------------------------------------------------------------- *)
+
+lemma prod_list_pos_int:
+  fixes ms :: "int list"
+  assumes h: "\<forall>m \<in> set ms. 0 < m"
+  shows "0 < prod_list ms"
+  using h
+proof (induction ms)
+  case Nil
+  show ?case by simp
+next
+  case (Cons a ms)
+  have ha: "0 < a" by (simp add: Cons.prems)
+  have hms: "0 < prod_list ms" by (rule Cons.IH, simp add: Cons.prems)
+  show ?case by (simp add: ha hms)
+qed
+
+lemma crt_fun:
+  fixes ms :: "int list" and f :: "nat \<Rightarrow> int"
+  shows "(\<forall>m \<in> set ms. 1 < m) \<longrightarrow> (\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y)
+    \<longrightarrow> distinct ms
+    \<longrightarrow> (\<forall>i < length ms. 0 \<le> f i \<and> f i < ms!i)
+    \<longrightarrow> (\<exists>x. 0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = f i))"
+proof (induction ms arbitrary: f)
+  case Nil
+  show ?case by (intro impI; rule exI[of _ 0]; simp)
+next
+  case (Cons a ms)
+  show ?case
+  proof (intro impI)
+    assume hpos': "\<forall>m \<in> set (a # ms). 1 < m"
+    assume hcop': "\<forall>x \<in> set (a # ms). \<forall>y \<in> set (a # ms). x \<noteq> y \<longrightarrow> coprime x y"
+    assume hdist': "distinct (a # ms)"
+    assume hres': "\<forall>i < length (a # ms). 0 \<le> f i \<and> f i < (a # ms)!i"
+    have hpos_ms: "\<forall>m \<in> set ms. 1 < m" using hpos' by simp
+    have hcop_ms: "\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y"
+      using hcop' by simp
+    have hdist_ms: "distinct ms" using hdist' by simp
+    have hres_g: "\<forall>i < length ms. 0 \<le> f (Suc i) \<and> f (Suc i) < ms!i"
+    proof (rule allI)
+      fix i
+      show "i < length ms \<longrightarrow> 0 \<le> f (Suc i) \<and> f (Suc i) < ms!i"
+      proof (rule impI)
+        assume hi: "i < length ms"
+        have hi': "Suc i < length (a # ms)" using hi by simp
+        have h: "0 \<le> f (Suc i) \<and> f (Suc i) < (a # ms)!(Suc i)" using hres' hi' by blast
+        have h1: "0 \<le> f (Suc i)" using h by simp
+        have h2a: "f (Suc i) < (a # ms)!(Suc i)" using h by simp
+        have heq: "(a # ms)!(Suc i) = ms!i" by simp
+        have h2: "f (Suc i) < ms!i" using h2a heq by simp
+        show "0 \<le> f (Suc i) \<and> f (Suc i) < ms!i"
+        proof (intro conjI)
+          show "0 \<le> f (Suc i)" by (rule h1)
+        next
+          show "f (Suc i) < ms!i" by (rule h2)
+        qed
+      qed
+    qed
+    have hex': "\<exists>x'. 0 \<le> x' \<and> x' < prod_list ms \<and> (\<forall>i < length ms. x' mod ms!i = f (Suc i))"
+      using Cons.IH[of "\<lambda>i. f (Suc i)"] hpos_ms hcop_ms hdist_ms hres_g by blast
+    obtain x' where hx': "0 \<le> x' \<and> x' < prod_list ms \<and> (\<forall>i < length ms. x' mod ms!i = f (Suc i))"
+      using hex' by blast
+    have hx'0: "0 \<le> x'" using hx' by simp
+    have hx'lt: "x' < prod_list ms" using hx' by simp
+    have hx'res: "\<forall>i < length ms. x' mod ms!i = f (Suc i)" using hx' by simp
+    have ha: "1 < a" by (simp add: hpos')
+    have ha0: "0 < a" using ha by presburger
+    have hpos0: "\<forall>m \<in> set ms. 0 < m"
+    proof (rule ballI)
+      fix m
+      assume hm: "m \<in> set ms"
+      have h1m: "1 < m" using hpos_ms hm by simp
+      show "0 < m" using h1m by presburger
+    qed
+    have hP: "0 < prod_list ms" by (rule prod_list_pos_int; simp add: hpos0)
+    have hcop_all: "\<forall>m \<in> set ms. coprime m a"
+    proof (rule ballI)
+      fix m
+      assume hm: "m \<in> set ms"
+      have hna: "a \<notin> set ms" using hdist' by simp
+      have hma: "m \<noteq> a" using hm hna by blast
+      show "coprime m a" by (simp add: hcop' hm hma)
+    qed
+    have hcopPa: "coprime (prod_list ms) a" by (rule prod_list_coprime_left; simp add: hcop_all)
+    have hgcd: "gcd (prod_list ms) a = 1" using hcopPa by (simp add: coprime_iff_gcd_eq_1)
+    have h0: "0 \<le> f 0 \<and> f 0 < (a # ms)!0" using hres' by blast
+    have hr0: "0 \<le> f 0 \<and> f 0 < a" using h0 by simp
+    have hex2: "\<exists>x. 0 \<le> x \<and> x < prod_list ms * a \<and> x mod prod_list ms = x' \<and> x mod a = f 0"
+      by (rule crt_two; simp add: hP ha0 hgcd hx'0 hx'lt hr0)
+    obtain x where hx: "0 \<le> x \<and> x < prod_list ms * a \<and> x mod prod_list ms = x' \<and> x mod a = f 0"
+      using hex2 by blast
+    have hx0: "0 \<le> x" using hx by simp
+    have hxlt: "x < prod_list ms * a" using hx by simp
+    have hxmodP: "x mod prod_list ms = x'" using hx by simp
+    have hxmoda: "x mod a = f 0" using hx by simp
+    have hprod: "prod_list (a # ms) = prod_list ms * a" by (simp add: algebra_simps)
+    have hres_final: "\<forall>i < length (a # ms). x mod (a # ms)!i = f i"
+    proof (rule allI)
+      fix i
+      show "i < length (a # ms) \<longrightarrow> x mod (a # ms)!i = f i"
+      proof (rule impI)
+        assume hi: "i < length (a # ms)"
+        show "x mod (a # ms)!i = f i"
+      proof (cases "i = 0")
+        case True
+        have hi0: "i = 0" by (simp add: True)
+        show "x mod (a # ms)!i = f i" by (simp add: hi0 hxmoda)
+      next
+        case False
+        obtain j where hij: "i = Suc j" by (metis False nat.exhaust)
+        have hj: "j < length ms" using hi hij by simp
+        have hdvdj: "ms!j dvd prod_list ms" by (rule prod_list_dvd; simp add: hj)
+        have h1: "x mod prod_list ms = x' mod prod_list ms" by (simp add: hxmodP hx'0 hx'lt)
+        have hdiff: "prod_list ms dvd (x - x')" using h1 by (simp add: mod_eq_dvd_iff)
+        have hdiffj: "ms!j dvd (x - x')" by (rule dvd_trans[OF hdvdj hdiff])
+        have heq: "x mod ms!j = x' mod ms!j" using hdiffj by (simp add: mod_eq_dvd_iff)
+        have hx'j: "x' mod ms!j = f (Suc j)" by (simp add: hx'res hj)
+        show "x mod (a # ms)!i = f i" by (simp add: hij heq hx'j)
+      qed
+    qed
+    qed
+    show "\<exists>x. 0 \<le> x \<and> x < prod_list (a # ms) \<and> (\<forall>i < length (a # ms). x mod (a # ms)!i = f i)"
+    proof (rule exI[of _ x])
+      show "0 \<le> x \<and> x < prod_list (a # ms) \<and> (\<forall>i < length (a # ms). x mod (a # ms)!i = f i)"
+      proof (intro conjI)
+        show "0 \<le> x" by (simp add: hx0)
+      next
+        show "x < prod_list (a # ms)" using hprod hxlt by presburger
+      next
+        show "\<forall>i < length (a # ms). x mod (a # ms)!i = f i" by (simp add: hres_final)
+      qed
+    qed
+  qed
+qed
+
+lemma crt_list:
+  fixes ms rs :: "int list"
+  shows "(\<forall>m \<in> set ms. 1 < m) \<longrightarrow> (\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y)
+    \<longrightarrow> distinct ms \<longrightarrow> length rs = length ms
+    \<longrightarrow> (\<forall>i < length ms. 0 \<le> rs!i \<and> rs!i < ms!i)
+    \<longrightarrow> (\<exists>x. 0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i))"
+proof (intro impI)
+  assume hpos: "\<forall>m \<in> set ms. 1 < m"
+  assume hcop: "\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y"
+  assume hdist: "distinct ms"
+  assume hlen: "length rs = length ms"
+  assume hres: "\<forall>i < length ms. 0 \<le> rs!i \<and> rs!i < ms!i"
+  have hresf: "\<forall>i < length ms. 0 \<le> (\<lambda>i. rs!i) i \<and> (\<lambda>i. rs!i) i < ms!i" by (simp add: hres)
+  obtain x where hx: "0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i)"
+    using crt_fun[of ms "\<lambda>i. rs!i"] hpos hcop hdist hresf by blast
+  show "\<exists>x. 0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i)"
+  proof (rule exI[of _ x])
+    show "0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i)" by (simp add: hx)
+  qed
+qed
 
 end

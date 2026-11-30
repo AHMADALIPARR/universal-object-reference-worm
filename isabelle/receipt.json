@@ -3,14 +3,14 @@
   "status": "ok",
   "toolchain": "Isabelle2026",
   "build_command": "isabelle build -d isabelle -j1 -o threads=1 -o parallel_proofs=0 UORW",
-  "built_at": "2026-11-29T23:21:09Z",
+  "built_at": "2026-11-30T01:50:58Z",
   "theories": [
     {"name": "UORW_Chain", "file": "isabelle/UORW_Chain.thy", "sha256": "22a7369e596b56aca5353e2196d7164e9ede21ecaa7cc690a23a94121c56c5cc"},
     {"name": "UORW_Quarantine", "file": "isabelle/UORW_Quarantine.thy", "sha256": "0740553dbd3cb96940af0c1109145ab48261ea184c8f1389f8116ce6ff085a57"},
     {"name": "UORW_Machine", "file": "isabelle/UORW_Machine.thy", "sha256": "f6a57626be6d66ee1d6db7eb3f468ae1dd437c1dd5ce8a985387ae7e3246763d"},
     {"name": "UORW_Pipeline", "file": "isabelle/UORW_Pipeline.thy", "sha256": "fffcdb64bd49252acc7b9c52d948e19aee4b09c87c7a34989a06d833d2cfefde"},
     {"name": "UORW_Oracle", "file": "isabelle/UORW_Oracle.thy", "sha256": "f1880dc4fa0e05609389010f788ca6b57f13b001663b7dfcc346c155b20a7423"},
-    {"name": "UORW_CRT", "file": "isabelle/UORW_CRT.thy", "sha256": "18a22f8c0ca20faa7648ba5a7c68894f85aecd9fc832911e5ac46c69ec9a1d15"},
+    {"name": "UORW_CRT", "file": "isabelle/UORW_CRT.thy", "sha256": "0d4c6739b05eb073fd6215a7ad318b95c45493a76a15ac63e587240dd287a1d2"},
     {"name": "UORW_Canon", "file": "isabelle/UORW_Canon.thy", "sha256": "21121a4ed594325d5b79f4e3a339bf3a0d151b6870f1111f1150047aa6832b32"},
     {"name": "UORW_Search", "file": "isabelle/UORW_Search.thy", "sha256": "781b51cb9506928851a4486706769474c1e18e4320da047e5bbb9328270a5cb1"},
     {"name": "UORW", "file": "isabelle/UORW.thy", "sha256": "9a2132b05306d71ff2489315e8e30e02633c57526f260a5e3488c7a286fbe578"}
