@@ -42,11 +42,15 @@ What is proved here (all in @{typ int}, residues as integers):
     CRT-M2-003 in the Isabelle kernel, and instantiates ZM-02.
   \<^item> crt_list: n-ary CRT existence with residues as a list
     (corollary of @{text crt_fun} with @{text "f := \<lambda>i. rs!i"}).
-    The n-ary uniqueness (CRT-M2-004 in the Isabelle kernel) is open
-    work: it needs the same induction combining @{text crt_two_unique}
-    at each step. The 4-modulus uniqueness (that 1111111110 is the ONLY
-    value in [0, 948892238557) with those residues) is proved in Lean
-    (crt_list_unique in GeneralCRT.lean).
+  \<^item> crt_fun_unique: n-ary CRT uniqueness for an arbitrary finite
+    family of pairwise-coprime moduli (list induction, one modulus at a
+    time via @{text crt_two_unique}; the tail step uses
+    @{text mod_mod_cancel} with @{term "ms!i dvd prod_list ms"}).
+    This closes the general CRT uniqueness obligation CRT-M2-004 in the
+    Isabelle kernel, and gives the 4-modulus uniqueness (that 1111111110
+    is the ONLY value in [0, 948892238557) with those residues) as a
+    corollary, matching the Lean proof (crt_list_unique in
+    GeneralCRT.lean).
 \<close>
 
 lemma bezout_one:
@@ -364,6 +368,99 @@ proof (intro impI)
   show "\<exists>x. 0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i)"
   proof (rule exI[of _ x])
     show "0 \<le> x \<and> x < prod_list ms \<and> (\<forall>i < length ms. x mod ms!i = rs!i)" by (simp add: hx)
+  qed
+qed
+
+lemma crt_fun_unique:
+  fixes ms :: "int list" and x y :: int
+  shows "(\<forall>m \<in> set ms. 1 < m) \<longrightarrow> (\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y)
+    \<longrightarrow> distinct ms \<longrightarrow> 0 \<le> x \<longrightarrow> x < prod_list ms \<longrightarrow> 0 \<le> y \<longrightarrow> y < prod_list ms
+    \<longrightarrow> (\<forall>i < length ms. x mod ms!i = y mod ms!i) \<longrightarrow> x = y"
+proof (induction ms arbitrary: x y)
+  case Nil
+  show ?case
+  proof (intro impI)
+    assume hpos: "\<forall>m \<in> set []. 1 < m"
+    assume hcop: "\<forall>x \<in> set []. \<forall>y \<in> set []. x \<noteq> y \<longrightarrow> coprime x y"
+    assume hdist: "distinct []"
+    assume hx0: "0 \<le> x"
+    assume hxlt: "x < prod_list []"
+    assume hy0: "0 \<le> y"
+    assume hylt: "y < prod_list []"
+    assume hagree: "\<forall>i < length []. x mod []!i = y mod []!i"
+    have h1: "x < 1" using hxlt by simp
+    have h2: "y < 1" using hylt by simp
+    show "x = y" using hx0 h1 hy0 h2 by presburger
+  qed
+next
+  case (Cons a ms)
+  show ?case
+  proof (intro impI)
+    assume hpos': "\<forall>m \<in> set (a # ms). 1 < m"
+    assume hcop': "\<forall>x \<in> set (a # ms). \<forall>y \<in> set (a # ms). x \<noteq> y \<longrightarrow> coprime x y"
+    assume hdist': "distinct (a # ms)"
+    assume hx0: "0 \<le> x"
+    assume hxlt: "x < prod_list (a # ms)"
+    assume hy0: "0 \<le> y"
+    assume hylt: "y < prod_list (a # ms)"
+    assume hagree: "\<forall>i < length (a # ms). x mod (a # ms)!i = y mod (a # ms)!i"
+    have ha0: "1 < a" using hpos' by simp
+    have hpos_ms: "\<forall>m \<in> set ms. 1 < m" using hpos' by simp
+    have hcop_ms: "\<forall>x \<in> set ms. \<forall>y \<in> set ms. x \<noteq> y \<longrightarrow> coprime x y"
+      using hcop' by simp
+    have hdist_ms: "distinct ms" using hdist' by simp
+    have hpos0: "\<forall>m \<in> set ms. 0 < m"
+    proof (rule ballI)
+      fix k
+      assume hk: "k \<in> set ms"
+      have h1k: "1 < k" by (simp add: hpos_ms hk)
+      show "0 < k" using h1k by presburger
+    qed
+    have hP: "0 < prod_list ms" by (simp add: prod_list_pos_int hpos0)
+    have hprod: "prod_list (a # ms) = prod_list ms * a" by simp
+    have hxltP: "x < prod_list ms * a" using hxlt hprod by presburger
+    have hyltP: "y < prod_list ms * a" using hylt hprod by presburger
+    have hxmodP0: "0 \<le> x mod prod_list ms" by (simp add: hx0 hP)
+    have hxmodPlt: "x mod prod_list ms < prod_list ms" by (simp add: hx0 hP)
+    have hymodP0: "0 \<le> y mod prod_list ms" by (simp add: hy0 hP)
+    have hymodPlt: "y mod prod_list ms < prod_list ms" by (simp add: hy0 hP)
+    have hagree_tail: "\<forall>i < length ms. (x mod prod_list ms) mod ms!i = (y mod prod_list ms) mod ms!i"
+    proof (rule allI)
+      fix i
+      show "i < length ms \<longrightarrow> (x mod prod_list ms) mod ms!i = (y mod prod_list ms) mod ms!i"
+      proof (rule impI)
+        assume hi: "i < length ms"
+        have hi': "Suc i < length (a # ms)" using hi by simp
+        have hag: "x mod (a # ms)!(Suc i) = y mod (a # ms)!(Suc i)" using hagree hi' by blast
+        have hdvd: "ms!i dvd prod_list ms" by (rule prod_list_dvd; simp add: hi)
+        have hag': "x mod ms!i = y mod ms!i" using hag by simp
+        show "(x mod prod_list ms) mod ms!i = (y mod prod_list ms) mod ms!i"
+          by (simp add: mod_mod_cancel[OF hdvd] hag')
+      qed
+    qed
+    have hmodP_eq: "x mod prod_list ms = y mod prod_list ms"
+      using Cons.IH hpos_ms hcop_ms hdist_ms hxmodP0 hxmodPlt hymodP0 hymodPlt hagree_tail by blast
+    have hagree0: "x mod a = y mod a"
+    proof -
+      have h0: "0 < length (a # ms)" by simp
+      have h1: "x mod (a # ms)!0 = y mod (a # ms)!0" using hagree h0 by blast
+      show "x mod a = y mod a" using h1 by simp
+    qed
+    have hgcd: "gcd (prod_list ms) a = 1"
+    proof -
+      have hcop_all: "\<forall>m \<in> set ms. coprime m a"
+      proof (rule ballI)
+        fix m
+        assume hm: "m \<in> set ms"
+        have hna: "a \<notin> set ms" using hdist' by simp
+        have hma: "m \<noteq> a" using hm hna by blast
+        show "coprime m a" by (simp add: hcop' hm hma)
+      qed
+      have hcopPa: "coprime (prod_list ms) a" by (rule prod_list_coprime_left; simp add: hcop_all)
+      show "gcd (prod_list ms) a = 1" using hcopPa by (simp add: coprime_iff_gcd_eq_1)
+    qed
+    have ha0': "0 < a" using ha0 by presburger
+    show "x = y" by (rule crt_two_unique[OF hP ha0' hgcd hx0 hxltP hy0 hyltP hmodP_eq hagree0])
   qed
 qed
 

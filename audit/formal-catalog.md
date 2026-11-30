@@ -866,12 +866,15 @@ and the kernel-check engineer's Coq 8.18.0 run producing
     Status: GENERAL_THEOREM_PROVED.
   - CRT-M2-004 Reconstruction uniqueness.
     Proposition: two numbers in [0, M) agreeing on all residues are equal.
-    Domain: arbitrary finite families (Lean); two moduli (Isabelle, Coq).
+    Domain: arbitrary finite families (Lean, Isabelle); two moduli (Coq).
     Preconditions: as CRT-M2-003, plus both numbers in [0, M).
     Artifact: Lean `GeneralCRT.crt_list_unique`; Isabelle
+    `UORW_CRT.crt_fun_unique` (general n-ary, list induction via
+    `crt_two_unique` + `mod_mod_cancel` with `ms!i dvd prod_list ms`;
+    closes CRT-M2-004 in the Isabelle kernel) and
     `UORW_CRT.crt_two_unique`; Coq `GeneralCRT.crt_two_unique_Z`
     (CI run 46338209846 on 68fbc74: success, exit 0). Kernel: Lean
-    exit 0; Isabelle session build exit 0 (receipt CRT-M2-002 entry);
+    exit 0; Isabelle session build exit 0 (receipt CRT-M2-004 entry);
     Coq CI success (run 46338209846).
     Dependencies: `crt_list`, `prod_dvd_of_all_dvd`.
     Remaining assumption: as CRT-M2-003.
