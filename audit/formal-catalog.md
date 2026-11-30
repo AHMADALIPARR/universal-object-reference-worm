@@ -855,10 +855,11 @@ and the kernel-check engineer's Coq 8.18.0 run producing
     (Isabelle, Coq). Preconditions: `0 < m_i`, pairwise coprime,
     `0 <= r_i < m_i`.
     Artifact: Lean `GeneralCRT.crt_list`; Isabelle `UORW_CRT.crt_two`;
-    Coq `GeneralCRT.crt_two_Z` (submitted to CI, result pending — see
-    Coq note below). Kernel: Lean exit 0 (axioms propext/Classical.choice/
-    Quot.sound, no sorryAx); Isabelle2026 session build exit 0, receipt
-    `isabelle/receipt.json` (CRT-M2-001 entry); Coq CI pending.
+    Coq `GeneralCRT.crt_two_Z` (CI run 46338209846 on 68fbc74: success,
+    exit 0 — see Coq note below). Kernel: Lean exit 0 (axioms
+    propext/Classical.choice/Quot.sound, no sorryAx); Isabelle2026
+    session build exit 0, receipt `isabelle/receipt.json` (CRT-M2-001
+    entry); Coq CI success (run 46338209846).
     Dependencies: `bezout`, `crt_witness_sub`, `crt_two`.
     Remaining assumption: the backend's two algorithms (ClassicalCRT,
     IncrementalCRT) are not formally tied to `crt_list`.
@@ -869,8 +870,9 @@ and the kernel-check engineer's Coq 8.18.0 run producing
     Preconditions: as CRT-M2-003, plus both numbers in [0, M).
     Artifact: Lean `GeneralCRT.crt_list_unique`; Isabelle
     `UORW_CRT.crt_two_unique`; Coq `GeneralCRT.crt_two_unique_Z`
-    (submitted to CI, result pending). Kernel: Lean exit 0; Isabelle
-    session build exit 0 (receipt CRT-M2-002 entry); Coq CI pending.
+    (CI run 46338209846 on 68fbc74: success, exit 0). Kernel: Lean
+    exit 0; Isabelle session build exit 0 (receipt CRT-M2-002 entry);
+    Coq CI success (run 46338209846).
     Dependencies: `crt_list`, `prod_dvd_of_all_dvd`.
     Remaining assumption: as CRT-M2-003.
     Status: GENERAL_THEOREM_PROVED.
@@ -927,15 +929,15 @@ and the kernel-check engineer's Coq 8.18.0 run producing
     Domain: the ZM-02 fixture. Preconditions: none beyond the fixture.
     Artifact: Lean `zm02_crt_general` + `zm02_crt_value`; Isabelle
     `UORW_CRT.zm02_crt_two`; Coq `GeneralCRT.zm02_crt_Z` +
-    `zm02_crt_value_Z` (CI pending); Janet `crt.janet` oracle;
-    Modula-2 `CRTCertificate` (4706 tests). Kernel: Lean exit 0;
-    Isabelle session build exit 0 (receipt CRT-M2-003 entry); Coq CI
-    pending; Janet differential `crt-m2-diff.janet` PASS.
+    `zm02_crt_value_Z` (CI run 46338209846 on 68fbc74: success, exit 0);
+    Janet `crt.janet` oracle; Modula-2 `CRTCertificate` (4706 tests).
+    Kernel: Lean exit 0; Isabelle session build exit 0 (receipt
+    CRT-M2-003 entry); Coq CI success (run 46338209846); Janet
+    differential `crt-m2-diff.janet` PASS.
     Dependencies: CRT-M2-003, 004 (Lean/Isabelle); the Coq chain.
-    Remaining assumption: the Coq ZM-02 value theorem is unverified
-    until CI reports; the Modula-2 side is runtime evidence.
-    Status: CONCRETE_INSTANCE_PROVED (Lean + Isabelle) / RUNTIME_TESTED
-    (Coq pending CI; Modula-2 runtime).
+    Remaining assumption: the Modula-2 side is runtime evidence.
+    Status: CONCRETE_INSTANCE_PROVED (Lean + Isabelle + Coq) /
+    RUNTIME_TESTED (Modula-2 runtime).
   - CRT-M2-010 Idempotent existence.
     Proposition: for pairwise-coprime moduli with product M, the
     idempotents `e_i = M_i * u_i mod M` exist (u_i the inverse of the
@@ -1021,7 +1023,8 @@ and the kernel-check engineer's Coq 8.18.0 run producing
   zm02_crt_Z, zm02_crt_value_Z) and the workflow change to compile it were
   written in Phase III but coqc is NOT installed on this host, so the file
   was NOT checked locally. Its status is whatever the CI run on the push
-  reports; the ledger above records the Coq entries as pending CI. The
+  reports; the ledger above now records the Coq entries as CI-verified
+  (run 46338209846, below). The
   workflow (`.github/workflows/rocq_kernel_verification.yml`) now compiles
   both `KernelCheckNew.v` and `GeneralCRT.v` and fails the run if either
   fails. Do not mark any Coq entry proved until CI reports exit 0.
@@ -1040,6 +1043,10 @@ and the kernel-check engineer's Coq 8.18.0 run producing
   Assumptions` on all six theorems reports "Closed under the global
   context" (no axioms, no sorryAx). New SHA-256:
   `35b2259d4f4bea328b0255a2269900b459d12bb6b27bba6362e3c8ab40f18c70`.
-  The Coq entries above stay pending CI until a CI run on the fixed file
-  reports exit 0.
+  Coq CI result, second run (2026-11-30): CI run 46338209846 (job
+  coq-verify, on Gate 4 commit 68fbc74) completed SUCCESS, exit 0.
+  Both `KernelCheckNew.v` and the fixed `GeneralCRT.v` compile in CI.
+  The Coq entries above (CRT-M2-003 `crt_two_Z`, CRT-M2-004
+  `crt_two_unique_Z`, CRT-M2-009 `zm02_crt_Z` + `zm02_crt_value_Z`)
+  are now CI-verified; the "pending CI" caveat is closed.
 
