@@ -32,9 +32,25 @@ jobs:
           echo "/tmp/lean-4.34.1-linux/bin" >> "$GITHUB_PATH"
           /tmp/lean-4.34.1-linux/bin/lean --version
 
+      - name: Build lean2m2 WordDialect
+        run: |
+          set -euo pipefail
+          # proofs/formal/lean/WordRefinement.lean imports WordDialect.Word.
+          # The lean2m2 project has no external dependencies (no [[require]]
+          # in its lakefile), so this builds offline from the checkout.
+          # Only the WordDialect lib is needed; it does not depend on the
+          # other lean2m2 libs. The .lake build dir is gitignored.
+          cd lean-formalization/lean2m2
+          lake build WordDialect
+          test -f .lake/build/lib/lean/WordDialect/Word.olean
+
       - name: Kernel-check every Lean file
         run: |
           set -euo pipefail
+          # WordRefinement.lean needs the lean2m2 build output on the
+          # search path; the toolchain lib is listed explicitly too so
+          # the search path does not depend on lean's built-in default.
+          export LEAN_PATH="$PWD/lean-formalization/lean2m2/.lake/build/lib/lean:/tmp/lean-4.34.1-linux/lib/lean"
           lean --version
           : > lean-results.txt
           fail=0
